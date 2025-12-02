@@ -55,7 +55,6 @@ const generateWeeks = (today: Date): WeekData[] => {
   const weeks: WeekData[] = [];
   const startOfCurrentWeek = getStartOfWeek(today);
 
-  // Generate past weeks + current week + future weeks
   for (let i = -PAST_WEEKS; i <= FUTURE_WEEKS; i++) {
     const weekStart = new Date(startOfCurrentWeek);
     weekStart.setDate(weekStart.getDate() + i * 7);
@@ -90,7 +89,6 @@ const generateDays = (today: Date): DayData[] => {
   const todayNormalized = new Date(today);
   todayNormalized.setHours(0, 0, 0, 0);
 
-  // Generate past days + today + future days
   for (let i = -PAST_DAYS; i <= FUTURE_DAYS; i++) {
     const date = new Date(todayNormalized);
     date.setDate(date.getDate() + i);
@@ -177,7 +175,7 @@ export const WeekPicker = () => {
         selectedElement.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       }
     }
-  }, [viewMode]);
+  }, [viewMode, isPickerOpen]);
 
   const handleDayClick = (day: DayData) => {
     if (day.isFuture) return;
@@ -189,7 +187,6 @@ export const WeekPicker = () => {
     setSelectedDate(week.startDate);
   };
 
-  // Format selected date for display
   const formatSelectedDate = () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -228,16 +225,11 @@ export const WeekPicker = () => {
       selectedWeekEnd.setDate(selectedWeekEnd.getDate() + 6);
       selectedWeekEnd.setHours(23, 59, 59, 999);
 
-      // Check if selected week is this week
       if (selectedDate >= thisWeekStart && selectedDate <= thisWeekEnd) {
         return 'Top Products launching this week';
-      }
-      // Check if selected week is last week
-      else if (selectedDate >= lastWeekStart && selectedDate <= lastWeekEnd) {
+      } else if (selectedDate >= lastWeekStart && selectedDate <= lastWeekEnd) {
         return 'Top Products launched last week';
-      }
-      // Otherwise show the date
-      else {
+      } else {
         const isPast = selectedWeekEnd < today;
         return `Top Products ${isPast ? 'launched' : 'launching'}`;
       }
@@ -273,7 +265,9 @@ export const WeekPicker = () => {
               </button>
             </div>
             <button
-              onClick={() => setIsPickerOpen(!isPickerOpen)}
+              onClick={() => {
+                setIsPickerOpen((a) => !a);
+              }}
               className="p-1.5 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
               aria-label={isPickerOpen ? 'Close picker' : 'Open picker'}
             >
@@ -292,7 +286,6 @@ export const WeekPicker = () => {
           </div>
         </div>
 
-        {/* Scrollable Picker */}
         {isPickerOpen && (
           <div className="flex items-center gap-2">
             <button

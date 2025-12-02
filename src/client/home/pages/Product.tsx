@@ -1,13 +1,11 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from '../context/RouterContext';
+import { useState, useEffect, lazy } from 'react';
 import { useProduct, useProducts } from '../context/ProductContext';
 import { useUser } from '../context/AppContext';
 import { ProxiedImage } from '../components/ProxiedImage';
 import { BiSolidUpvote, BiUpvote } from 'react-icons/bi';
-import { HiChevronLeft } from 'react-icons/hi';
 import { Product as ProductClass } from '../../../shared/types/Product';
 import { ProductData } from '../../../shared/types/api';
-import MarkdownPreview from '@uiw/react-markdown-preview';
+const MarkdownPreview = lazy(() => import('@uiw/react-markdown-preview'));
 import { navigateTo } from '@devvit/web/client';
 import { FiArrowUpRight } from 'react-icons/fi';
 
@@ -16,7 +14,6 @@ type ProductProps = {
 };
 
 export const Product = ({ id }: ProductProps) => {
-  const navigate = useNavigate();
   const productFromContext = useProduct(id);
   const { updateProduct } = useProducts();
   const user = useUser();
