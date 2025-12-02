@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@devvit/web": "0.12.4",
+    "@uiw/react-markdown-preview": "^5.1.5",
     "clsx": "2.1.1",
     "devvit": "0.12.4",
     "express": "5.1.0",

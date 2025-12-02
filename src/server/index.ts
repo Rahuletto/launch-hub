@@ -4,6 +4,7 @@ import { reddit, createServer, context, getServerPort, media } from '@devvit/web
 import { createPost } from './core/post';
 import {
   getProductsBySubreddit,
+  getProductById,
   upvoteProduct,
   removeUpvoteProduct,
   createProduct,
@@ -11,9 +12,10 @@ import {
 
 const app = express();
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.text());
+// Increase payload size limit for image uploads (base64 can be large)
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.text({ limit: '10mb' }));
 
 const router = express.Router();
 
@@ -94,6 +96,25 @@ router.get('/api/products', async (req, res): Promise<void> => {
     res.json(products);
   } catch (error) {
     console.error('Error fetching products:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.get('/api/products/:id', async (req, res): Promise<void> => {
+  const productId = req.params.id;
+
+  try {
+    const product = await getProductById(productId);
+    if (!product) {
+      res.status(404).json({ status: 'error', message: 'Product not found' });
+      return;
+    }
+    res.json(product);
+  } catch (error) {
+    console.error('Error fetching product:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -205,6 +226,44 @@ router.delete('/api/products/:id/upvote', async (req, res): Promise<void> => {
     });
   } catch (error) {
     console.error('Error removing upvote:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.post('/api/upload-image', async (req, res): Promise<void> => {
+  const { imageData } = req.body as { imageData?: string };
+
+  if (!imageData) {
+    res.status(400).json({ status: 'error', message: 'imageData is required' });
+    return;
+  }
+
+  try {
+    // Determine media type from data URL
+    const getMediaType = (dataUrl: string): 'gif' | 'image' | 'video' => {
+      if (dataUrl.includes('data:image/gif')) return 'gif';
+      if (dataUrl.includes('data:video/')) return 'video';
+      return 'image';
+    };
+
+    const mediaType = getMediaType(imageData);
+
+    // Upload to Reddit using media API
+    const mediaResponse = await media.upload({
+      url: imageData, // Data URL works with media.upload
+      type: mediaType,
+    });
+
+    res.json({
+      status: 'success',
+      url: mediaResponse.mediaUrl,
+      mediaId: mediaResponse.mediaId,
+    });
+  } catch (error) {
+    console.error('Image upload error:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
+import { HiCalendar, HiX } from 'react-icons/hi';
 import { useDatePicker, useDateRange } from '../context/DatePickerContext';
 
 type WeekData = {
@@ -147,6 +148,7 @@ export const WeekPicker = () => {
   const [weeks] = useState(() => generateWeeks(new Date()));
   const [days] = useState(() => generateDays(new Date()));
   const [countdown, setCountdown] = useState('');
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   const votingEndDate = useMemo(() => dateRange.end, [dateRange.end]);
 
@@ -187,132 +189,209 @@ export const WeekPicker = () => {
     setSelectedDate(week.startDate);
   };
 
+  // Format selected date for display
+  const formatSelectedDate = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    const thisWeekStart = getStartOfWeek(today);
+    const thisWeekEnd = new Date(thisWeekStart);
+    thisWeekEnd.setDate(thisWeekEnd.getDate() + 6);
+    thisWeekEnd.setHours(23, 59, 59, 999);
+
+    const lastWeekStart = new Date(thisWeekStart);
+    lastWeekStart.setDate(lastWeekStart.getDate() - 7);
+    const lastWeekEnd = new Date(lastWeekStart);
+    lastWeekEnd.setDate(lastWeekEnd.getDate() + 6);
+    lastWeekEnd.setHours(23, 59, 59, 999);
+
+    if (viewMode === 'daily') {
+      const selectedDateNormalized = new Date(selectedDate);
+      selectedDateNormalized.setHours(0, 0, 0, 0);
+
+      if (isSameDay(selectedDateNormalized, today)) {
+        return 'Top Products launching Today';
+      } else if (isSameDay(selectedDateNormalized, yesterday)) {
+        return 'Top Products launching Yesterday';
+      } else {
+        const month = MONTHS[selectedDate.getMonth()];
+        const day = selectedDate.getDate();
+        const isPast = selectedDateNormalized < today;
+        return `Top Products ${isPast ? 'launched' : 'launching'} at ${month} ${day}`;
+      }
+    } else {
+      const selectedWeekStart = getStartOfWeek(selectedDate);
+      const selectedWeekEnd = new Date(selectedWeekStart);
+      selectedWeekEnd.setDate(selectedWeekEnd.getDate() + 6);
+      selectedWeekEnd.setHours(23, 59, 59, 999);
+
+      // Check if selected week is this week
+      if (selectedDate >= thisWeekStart && selectedDate <= thisWeekEnd) {
+        return 'Top Products launching this week';
+      }
+      // Check if selected week is last week
+      else if (selectedDate >= lastWeekStart && selectedDate <= lastWeekEnd) {
+        return 'Top Products launched last week';
+      }
+      // Otherwise show the date
+      else {
+        const isPast = selectedWeekEnd < today;
+        return `Top Products ${isPast ? 'launched' : 'launching'}`;
+      }
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-3 px-3 py-2 border-b border-gray-200/30">
-      {/* Mode Toggle */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1 p-0.5 bg-gray-100 rounded-lg text-sm">
-          <button
-            onClick={() => setViewMode('daily')}
-            className={`px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 ${
-              viewMode === 'daily'
-                ? 'bg-accent text-white font-medium'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Daily
-          </button>
-          <button
-            onClick={() => setViewMode('weekly')}
-            className={`px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 ${
-              viewMode === 'weekly'
-                ? 'bg-accent text-white font-medium'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Weekly
-          </button>
-        </div>
-        <div className="text-xs text-gray-500">
-          Voting{' '}
-          <span className="font-medium text-gray-700">
-            {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
-          </span>
-        </div>
-      </div>
-
-      {/* Scrollable Picker */}
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => scroll('left')}
-          className="p-2 rounded-full hover:bg-gray-100 cursor-pointer transition-colors flex-shrink-0"
-          aria-label="Scroll left"
-        >
-          <FaChevronLeft className="w-3 h-3 text-gray-500" />
-        </button>
-
-        <div
-          ref={scrollRef}
-          className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth flex-1"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {viewMode === 'weekly' ? (
-            weeks.map((week) => {
-              const isSelected = isSameWeek(week, selectedDate) && !week.isFuture;
-              return (
-                <div
-                  key={week.weekNumber}
-                  className={`flex flex-col items-center gap-1 ${week.isFuture ? 'opacity-50' : ''}`}
-                >
-                  <button
-                    data-selected={isSelected}
-                    disabled={week.isFuture}
-                    onClick={() => handleWeekClick(week)}
-                    className={`flex flex-col items-center px-3 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] ${
-                      week.isFuture
-                        ? 'bg-transparent border-2 border-transparent cursor-not-allowed'
-                        : isSelected
-                          ? 'bg-accent border-2 border-accent cursor-pointer'
-                          : week.isCurrentWeek
-                            ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 border border-transparent cursor-pointer'
-                            : 'bg-transparent border-2 border-transparent hover:bg-gray-100 cursor-pointer'
-                    }`}
-                  >
-                    <span
-                      className={`text-sm font-medium ${isSelected ? 'text-white' : week.isCurrentWeek ? 'text-accent' : 'text-gray-700'}`}
-                    >
-                      {week.label}
-                    </span>
-                  </button>
-                  <span className={`text-xs ${isSelected ? 'text-accent/70' : 'text-gray-500'}`}>
-                    {week.dateRange}
-                  </span>
-                </div>
-              );
-            })
-          ) : (
-            <div className="flex items-center gap-1 flex-shrink-0">
-              {days.map((day, index) => {
-                const isSelected = isSameDay(day.date, selectedDate) && !day.isFuture;
-                const isFirstOfMonth = day.day === 1 || index === 0;
-                return (
-                  <>
-                    {isFirstOfMonth && (
-                      <div className="sticky left-0 z-10 flex items-center px-2 py-1 rounded-md bg-gray-100 text-gray-700 font-medium text-sm">
-                        {day.month}
-                      </div>
-                    )}
-                    <button
-                      data-selected={isSelected}
-                      disabled={day.isFuture}
-                      onClick={() => handleDayClick(day)}
-                      className={`flex flex-col items-center justify-center w-10 h-10 rounded-lg transition-all duration-200 ${
-                        day.isFuture
-                          ? 'opacity-60 cursor-not-allowed text-gray-400'
-                          : isSelected
-                            ? 'bg-accent text-white cursor-pointer'
-                            : day.isToday
-                              ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
-                              : 'text-gray-700 hover:bg-gray-100 cursor-pointer'
-                      }`}
-                    >
-                      <span className="text-sm font-medium">{day.day}</span>
-                    </button>
-                  </>
-                );
-              })}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 px-3 py-2 border-b border-gray-200/30">
+        {/* Mode Toggle */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 p-0.5 bg-gray-100 rounded-lg text-sm">
+              <button
+                onClick={() => setViewMode('daily')}
+                className={`px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 ${
+                  viewMode === 'daily'
+                    ? 'bg-accent text-white font-medium'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                Daily
+              </button>
+              <button
+                onClick={() => setViewMode('weekly')}
+                className={`px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 ${
+                  viewMode === 'weekly'
+                    ? 'bg-accent text-white font-medium'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                Weekly
+              </button>
             </div>
-          )}
+            <button
+              onClick={() => setIsPickerOpen(!isPickerOpen)}
+              className="p-1.5 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
+              aria-label={isPickerOpen ? 'Close picker' : 'Open picker'}
+            >
+              {isPickerOpen ? (
+                <HiX className="w-4 h-4 text-gray-600" />
+              ) : (
+                <HiCalendar className="w-4 h-4 text-gray-600" />
+              )}
+            </button>
+          </div>
+          <div className="text-xs text-gray-500">
+            Voting{' '}
+            <span className="font-medium text-gray-700">
+              {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
+            </span>
+          </div>
         </div>
 
-        <button
-          onClick={() => scroll('right')}
-          className="p-2 rounded-full hover:bg-gray-100 cursor-pointer transition-colors flex-shrink-0"
-          aria-label="Scroll right"
-        >
-          <FaChevronRight className="w-3 h-3 text-gray-500" />
-        </button>
+        {/* Scrollable Picker */}
+        {isPickerOpen && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => scroll('left')}
+              className="p-2 rounded-full hover:bg-gray-100 cursor-pointer transition-colors flex-shrink-0"
+              aria-label="Scroll left"
+            >
+              <FaChevronLeft className="w-3 h-3 text-gray-500" />
+            </button>
+
+            <div
+              ref={scrollRef}
+              className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth flex-1"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
+              {viewMode === 'weekly' ? (
+                weeks.map((week) => {
+                  const isSelected = isSameWeek(week, selectedDate) && !week.isFuture;
+                  return (
+                    <div
+                      key={week.weekNumber}
+                      className={`flex flex-col items-center gap-1 ${week.isFuture ? 'opacity-50' : ''}`}
+                    >
+                      <button
+                        data-selected={isSelected}
+                        disabled={week.isFuture}
+                        onClick={() => handleWeekClick(week)}
+                        className={`flex flex-col items-center px-3 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] ${
+                          week.isFuture
+                            ? 'bg-transparent border-2 border-transparent cursor-not-allowed'
+                            : isSelected
+                              ? 'bg-accent border-2 border-accent cursor-pointer'
+                              : week.isCurrentWeek
+                                ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 border border-transparent cursor-pointer'
+                                : 'bg-transparent border-2 border-transparent hover:bg-gray-100 cursor-pointer'
+                        }`}
+                      >
+                        <span
+                          className={`text-sm font-medium ${isSelected ? 'text-white' : week.isCurrentWeek ? 'text-accent' : 'text-gray-700'}`}
+                        >
+                          {week.label}
+                        </span>
+                      </button>
+                      <span
+                        className={`text-xs ${isSelected ? 'text-accent/70' : 'text-gray-500'}`}
+                      >
+                        {week.dateRange}
+                      </span>
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {days.map((day, index) => {
+                    const isSelected = isSameDay(day.date, selectedDate) && !day.isFuture;
+                    const isFirstOfMonth = day.day === 1 || index === 0;
+                    return (
+                      <>
+                        {isFirstOfMonth && (
+                          <div className="sticky left-0 z-10 flex items-center px-2 py-1 rounded-md bg-gray-100 text-gray-700 font-medium text-sm">
+                            {day.month}
+                          </div>
+                        )}
+                        <button
+                          data-selected={isSelected}
+                          disabled={day.isFuture}
+                          onClick={() => handleDayClick(day)}
+                          className={`flex flex-col items-center justify-center w-10 h-10 rounded-lg transition-all duration-200 ${
+                            day.isFuture
+                              ? 'opacity-60 cursor-not-allowed text-gray-400'
+                              : isSelected
+                                ? 'bg-accent text-white cursor-pointer'
+                                : day.isToday
+                                  ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
+                                  : 'text-gray-700 hover:bg-gray-100 cursor-pointer'
+                          }`}
+                        >
+                          <span className="text-sm font-medium">{day.day}</span>
+                        </button>
+                      </>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => scroll('right')}
+              className="p-2 rounded-full hover:bg-gray-100 cursor-pointer transition-colors flex-shrink-0"
+              aria-label="Scroll right"
+            >
+              <FaChevronRight className="w-3 h-3 text-gray-500" />
+            </button>
+          </div>
+        )}
       </div>
+      {!isPickerOpen && (
+        <div className="text-2xl px-3 font-bold text-gray-700">{formatSelectedDate()}</div>
+      )}
     </div>
   );
 };

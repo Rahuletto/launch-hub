@@ -20,13 +20,16 @@ export const Header = () => {
           </button>
         )}
         <button
-          className={`px-3 py-1 text-sm font-semibold rounded-lg hover:bg-gray-200/50 cursor-pointer transition-all duration-300 bg-transparent`}
+          className={`px-3 py-1 text-sm font-semibold rounded-lg hover:bg-gray-200/50 cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => navigate('/')}
         >
           Launch
+          {route.page === 'home' && (
+            <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-accent rounded-full" />
+          )}
         </button>
         <button
-          className={`px-3 py-1 text-sm font-semibold rounded-lg hover:bg-gray-200/50 cursor-pointer transition-all duration-300 bg-transparent`}
+          className={`px-3 py-1 text-sm font-semibold rounded-lg hover:bg-gray-200/50 cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => navigate('/explore')}
         >
           Explore

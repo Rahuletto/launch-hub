@@ -2,6 +2,7 @@ import { ChangeEvent, FormEvent, useState } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useUser } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
+import { ImageUpload } from '../components/ImageUpload';
 
 export const Submit = () => {
   const navigate = useNavigate();
@@ -160,20 +161,11 @@ export const Submit = () => {
             />
           </div>
 
-          <div>
-            <label htmlFor="logo" className="block text-sm font-semibold mb-2">
-              Logo URL
-            </label>
-            <input
-              type="url"
-              id="logo"
-              name="logo"
-              value={formData.logo}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-              placeholder="https://example.com/logo.png"
-            />
-          </div>
+          <ImageUpload
+            value={formData.logo}
+            onChange={(url) => setFormData((prev) => ({ ...prev, logo: url }))}
+            label="Logo"
+          />
 
           <div>
             <label htmlFor="readme" className="block text-sm font-semibold mb-2">

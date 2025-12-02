@@ -28,7 +28,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <div
       onClick={() => navigate(`/product/${product.id}`)}
-      className="flex flex-row gap-8 justify-between group hover:bg-gray-100/30 rounded-lg p-1"
+      className="flex flex-row gap-8 justify-between group hover:bg-gray-300/30 rounded-lg p-1"
     >
       <div className="flex items-center gap-4">
         <ProxiedImage src={product.logo} alt={product.title} className="w-14 h-14 rounded-xl" />
