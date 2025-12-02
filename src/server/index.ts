@@ -1,7 +1,13 @@
 import express from 'express';
 import { InitResponse } from '../shared/types/api';
-import { reddit, createServer, context, getServerPort } from '@devvit/web/server';
+import { reddit, createServer, context, getServerPort, media } from '@devvit/web/server';
 import { createPost } from './core/post';
+import {
+  getProductsBySubreddit,
+  upvoteProduct,
+  removeUpvoteProduct,
+  createProduct,
+} from './core/products';
 
 const app = express();
 
@@ -72,6 +78,193 @@ router.post('/internal/menu/post-create', async (_req, res): Promise<void> => {
   } catch (error) {
     console.error(`Error creating post: ${error}`);
     res.status(400).json({ status: 'error', message: 'Failed to create post' });
+  }
+});
+
+router.get('/api/products', async (req, res): Promise<void> => {
+  const subreddit = req.query.subreddit as string;
+
+  if (!subreddit) {
+    res.status(400).json({ status: 'error', message: 'subreddit query parameter is required' });
+    return;
+  }
+
+  try {
+    const products = await getProductsBySubreddit(subreddit);
+    res.json(products);
+  } catch (error) {
+    console.error('Error fetching products:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.post('/api/products', async (req, res): Promise<void> => {
+  try {
+    const { subredditId, subredditName } = context;
+    const username = await reddit.getCurrentUsername();
+
+    const { title, description, genre, tags, readme, images, link, logo } = req.body as {
+      title: string;
+      description: string;
+      genre: string;
+      tags: string[];
+      readme: string;
+      images: string[];
+      link: string;
+      logo: string;
+    };
+
+    if (!title || !description) {
+      res.status(400).json({ status: 'error', message: 'Title and description are required' });
+      return;
+    }
+
+    const product = await createProduct({
+      title,
+      description,
+      genre: genre || 'General',
+      tags: tags || [],
+      readme: readme || '',
+      images: images || [],
+      link: link || '',
+      logo: logo || '/default-icon.png',
+      subredditId: subredditId ?? '',
+      subredditName: subredditName ?? '',
+      authorId: username ?? 'anonymous',
+      authorName: username ?? 'anonymous',
+    });
+
+    res.json(product);
+  } catch (error) {
+    console.error('Error creating product:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.post('/api/products/:id/upvote', async (req, res): Promise<void> => {
+  const productId = req.params.id;
+
+  // Safely extract userId from body
+  let userId: string | undefined;
+  if (req.body && typeof req.body === 'object') {
+    userId = (req.body as { userId?: string }).userId;
+  }
+
+  if (!userId) {
+    res.status(400).json({ status: 'error', message: 'userId is required' });
+    return;
+  }
+
+  try {
+    const updatedProduct = await upvoteProduct(productId, userId);
+    if (!updatedProduct) {
+      res.status(404).json({ status: 'error', message: 'Product not found' });
+      return;
+    }
+
+    res.json({
+      upvotes: updatedProduct.upvotes,
+      upvotedBy: updatedProduct.upvotedBy,
+    });
+  } catch (error) {
+    console.error('Error upvoting product:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.delete('/api/products/:id/upvote', async (req, res): Promise<void> => {
+  const productId = req.params.id;
+  // For DELETE requests, try body first, then query params as fallback
+  const body = req.body as { userId?: string } | undefined;
+  const userId = body?.userId || (req.query.userId as string | undefined);
+
+  if (!userId) {
+    res.status(400).json({ status: 'error', message: 'userId is required' });
+    return;
+  }
+
+  try {
+    const updatedProduct = await removeUpvoteProduct(productId, userId);
+    if (!updatedProduct) {
+      res.status(404).json({ status: 'error', message: 'Product not found' });
+      return;
+    }
+
+    res.json({
+      upvotes: updatedProduct.upvotes,
+      upvotedBy: updatedProduct.upvotedBy,
+    });
+  } catch (error) {
+    console.error('Error removing upvote:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.get('/api/image-proxy', async (req, res): Promise<void> => {
+  const imageUrl = req.query.url as string;
+
+  if (!imageUrl) {
+    res.status(400).json({ status: 'error', message: 'url query parameter is required' });
+    return;
+  }
+
+  if (imageUrl.startsWith('/') || imageUrl.startsWith('./')) {
+    res.redirect(imageUrl);
+    return;
+  }
+
+  try {
+    const url = new URL(imageUrl);
+    const allowedProtocols = ['http:', 'https:'];
+    if (!allowedProtocols.includes(url.protocol)) {
+      res.status(400).json({ status: 'error', message: 'Invalid URL protocol' });
+      return;
+    }
+
+    const redditDomains = ['www.redditstatic.com', 'i.redd.it', 'preview.redd.it', 'reddit.com'];
+    if (redditDomains.some((domain) => url.hostname.includes(domain))) {
+      res.redirect(imageUrl);
+      return;
+    }
+
+    // Determine media type from URL
+    const getMediaType = (url: string): 'gif' | 'image' | 'video' => {
+      const pathname = url.toLowerCase();
+      if (pathname.includes('.gif')) return 'gif';
+      if (pathname.includes('.mp4') || pathname.includes('.webm')) return 'video';
+      return 'image';
+    };
+
+    const mediaType = getMediaType(imageUrl);
+
+    const mediaResponse = await media.upload({
+      url: imageUrl,
+      type: mediaType,
+    });
+
+    res.json({
+      status: 'success',
+      mediaId: mediaResponse.mediaId,
+      url: mediaResponse.mediaUrl,
+    });
+  } catch (error) {
+    console.error('Image proxy error:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
   }
 });
 

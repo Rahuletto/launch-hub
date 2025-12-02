@@ -9,11 +9,12 @@ export type InitResponse = {
 
 export const DEFAULT_PRODUCT_LOGO = '/default-icon.png';
 
-export type Product = {
+export type ProductData = {
   id: string;
   title: string;
   description: string;
   upvotes: number;
+  upvotedBy: string[]; // Array of user IDs who upvoted
   genre: string;
   tags: string[];
   readme: string;
@@ -27,3 +28,6 @@ export type Product = {
   createdAt: string;
   updatedAt: string;
 };
+
+// Keep Product as alias for backward compatibility
+export type Product = ProductData;

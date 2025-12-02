@@ -18,7 +18,13 @@
     "dir": "assets"
   },
   "permissions": {
-    "reddit": true
+    "reddit": true,
+    "media": true,
+    "redis": true,
+    "http": {
+      "enable": true,
+      "domains": ["i.ibb.co", "images.unsplash.com"]
+    }
   },
   "menu": {
     "items": [

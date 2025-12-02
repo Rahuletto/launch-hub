@@ -2,6 +2,7 @@ import { Header } from './components/Header';
 import { AppProvider, useApp } from './context/AppContext';
 import { DatePickerProvider } from './context/DatePickerContext';
 import { RouterProvider } from './context/RouterContext';
+import { ProductProvider } from './context/ProductContext';
 import { Router } from './Router';
 
 const AppContent = () => {
@@ -36,7 +37,9 @@ export const App = () => {
     <AppProvider>
       <DatePickerProvider>
         <RouterProvider>
-          <AppContent />
+          <ProductProvider>
+            <AppContent />
+          </ProductProvider>
         </RouterProvider>
       </DatePickerProvider>
     </AppProvider>

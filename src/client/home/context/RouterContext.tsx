@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 
-export type Route = { page: 'home' } | { page: 'product'; id: string };
+export type Route = { page: 'home' } | { page: 'product'; id: string } | { page: 'submit' };
 
 type RouterContextValue = {
   route: Route;
@@ -12,6 +12,10 @@ const RouterContext = createContext<RouterContextValue | null>(null);
 const parseHash = (): Route => {
   const hash = window.location.hash.slice(1);
   if (!hash || hash === '/') return { page: 'home' };
+
+  if (hash === '/submit') {
+    return { page: 'submit' };
+  }
 
   const productMatch = hash.match(/^\/product\/(.+)$/);
   if (productMatch) {

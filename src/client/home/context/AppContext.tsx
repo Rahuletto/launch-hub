@@ -4,8 +4,10 @@ import { InitResponse } from '../../../shared/types/api';
 type AppData = {
   postId: string;
   username: string;
+  userId: string; // Add userId for upvoting
   userAvatar: string | null;
   subredditName: string;
+  subredditId: string;
 };
 
 type AppContextValue = {
@@ -37,8 +39,10 @@ export const AppProvider = ({ children }: AppProviderProps) => {
         setData({
           postId: json.postId,
           username: json.username,
+          userId: json.username, // Using username as userId for now, can be updated if API provides actual userId
           userAvatar: json.userAvatar,
           subredditName: json.subredditName,
+          subredditId: json.subredditId,
         });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
@@ -61,7 +65,7 @@ export const useApp = () => {
 
 export const useUser = () => {
   const { data } = useApp();
-  return data ? { username: data.username, avatar: data.userAvatar } : null;
+  return data ? { username: data.username, userId: data.userId, avatar: data.userAvatar } : null;
 };
 
 export const usePostId = () => {
