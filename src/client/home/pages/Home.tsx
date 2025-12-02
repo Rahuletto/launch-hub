@@ -1,4 +1,3 @@
-import { Header } from '../components/Header';
 import { WeekPicker } from '../components/WeekPicker';
 import { useNavigate } from '../context/RouterContext';
 
@@ -7,7 +6,6 @@ export const Home = () => {
 
   return (
     <main className="min-h-screen">
-      <Header navigate={navigate} />
       <WeekPicker />
       <div className="flex relative flex-col justify-center items-center px-6 py-4">
         <h1 className="text-2xl font-bold">HOME PAGE</h1>

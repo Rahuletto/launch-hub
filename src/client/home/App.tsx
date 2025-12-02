@@ -1,3 +1,4 @@
+import { Header } from './components/Header';
 import { AppProvider, useApp } from './context/AppContext';
 import { DatePickerProvider } from './context/DatePickerContext';
 import { RouterProvider } from './context/RouterContext';
@@ -22,7 +23,12 @@ const AppContent = () => {
     );
   }
 
-  return <Router />;
+  return (
+    <>
+      <Header />
+      <Router />
+    </>
+  );
 };
 
 export const App = () => {

@@ -259,7 +259,7 @@ export const WeekPicker = () => {
                     }`}
                   >
                     <span
-                      className={`text-sm font-medium ${isSelected ? 'text-white' : 'text-gray-700'}`}
+                      className={`text-sm font-medium ${isSelected ? 'text-white' : week.isCurrentWeek ? 'text-accent' : 'text-gray-700'}`}
                     >
                       {week.label}
                     </span>
