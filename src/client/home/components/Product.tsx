@@ -28,10 +28,14 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <div
       onClick={() => navigate(`/product/${product.id}`)}
-      className="flex flex-row gap-8 justify-between group hover:bg-gray-300/30 rounded-lg p-1"
+      className="flex flex-row gap-8 justify-between group hover:bg-gray-300/30 rounded-xl p-1 pl-1.5 cursor-pointer"
     >
       <div className="flex items-center gap-4">
-        <ProxiedImage src={product.logo} alt={product.title} className="w-14 h-14 rounded-xl" />
+        <ProxiedImage
+          src={product.logo}
+          alt={product.title}
+          className="w-14 h-14 rounded-lg object-cover bg-gray-500"
+        />
         <div>
           <h3 className="text-base font-bold">{product.title}</h3>
           <p className="text-xs text-gray-500">{product.description}</p>
@@ -41,7 +45,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
         onClick={handleUpvoteClick}
         disabled={!user || isUpvoting}
         className={`flex items-center group cursor-pointer min-w-[64px] max-w-[64px] rounded-lg p-2 flex-col justify-center gap-2 ${
-          isUpvoted ? 'bg-accent hover:bg-accent/80' : 'hover:bg-accent/10 bg-gray-100'
+          isUpvoted ? 'bg-accent hover:bg-accent/80' : 'hover:bg-accent/10 bg-gray-50'
         } ${!user || isUpvoting ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
         {isUpvoted ? (

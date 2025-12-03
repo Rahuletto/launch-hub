@@ -1,4 +1,4 @@
-import { ProductData } from './api';
+import { ProductData, ProductStatus, Report } from './api';
 
 // Browser globals available in client environment
 declare const fetch: typeof globalThis.fetch;
@@ -16,6 +16,11 @@ export class Product {
   public readonly images: string[];
   public readonly link: string;
   public readonly logo: string;
+  public readonly youtubeUrl: string;
+  public readonly launchDate: string;
+  public status: ProductStatus;
+  public reports: Report[];
+  public readonly reviewNotes: string;
   public readonly subredditId: string;
   public readonly subredditName: string;
   public readonly authorId: string;
@@ -37,6 +42,11 @@ export class Product {
     this.images = [...data.images];
     this.link = data.link;
     this.logo = data.logo;
+    this.youtubeUrl = data.youtubeUrl || '';
+    this.launchDate = data.launchDate || '';
+    this.status = data.status || 'launched';
+    this.reports = [...(data.reports || [])];
+    this.reviewNotes = data.reviewNotes || '';
     this.subredditId = data.subredditId;
     this.subredditName = data.subredditName;
     this.authorId = data.authorId;
@@ -142,6 +152,11 @@ export class Product {
       images: [...this.images],
       link: this.link,
       logo: this.logo,
+      youtubeUrl: this.youtubeUrl,
+      launchDate: this.launchDate,
+      status: this.status,
+      reports: [...this.reports],
+      reviewNotes: this.reviewNotes,
       subredditId: this.subredditId,
       subredditName: this.subredditName,
       authorId: this.authorId,

@@ -1,6 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 
-export type Route = { page: 'home' } | { page: 'product'; id: string } | { page: 'submit' };
+export type Route =
+  | { page: 'home' }
+  | { page: 'product'; id: string }
+  | { page: 'submit'; editProductId?: string }
+  | { page: 'account'; username: string }
+  | { page: 'mod' };
 
 type RouterContextValue = {
   route: Route;
@@ -17,9 +22,26 @@ const parseHash = (): Route => {
     return { page: 'submit' };
   }
 
+  if (hash === '/mod') {
+    return { page: 'mod' };
+  }
+
+  // Edit product route: /submit/:productId
+  const editMatch = hash.match(/^\/submit\/(.+)$/);
+  if (editMatch) {
+    return { page: 'submit', editProductId: editMatch[1]! };
+  }
+
+  // Product route: /product/:id
   const productMatch = hash.match(/^\/product\/(.+)$/);
   if (productMatch) {
     return { page: 'product', id: productMatch[1]! };
+  }
+
+  // Account route: /account/:username
+  const accountMatch = hash.match(/^\/account\/(.+)$/);
+  if (accountMatch) {
+    return { page: 'account', username: accountMatch[1]! };
   }
 
   return { page: 'home' };

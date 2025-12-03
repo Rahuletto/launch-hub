@@ -1,30 +1,233 @@
-import { ChangeEvent, FormEvent, useState } from 'react';
+import { ChangeEvent, FormEvent, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useUser } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
 import { ImageUpload } from '../components/ImageUpload';
+import { MultiImageUpload } from '../components/MultiImageUpload';
+import { DEFAULT_RULES, SubredditSettings } from '../../../shared/types/api';
+import { HiCheck, HiChevronLeft, HiChevronRight } from 'react-icons/hi';
 
-export const Submit = () => {
+type SubmitProps = {
+  editProductId?: string;
+};
+
+// Week data type for scheduling
+type WeekOption = {
+  value: string;
+  label: string;
+  startDate: Date;
+  endDate: Date;
+};
+
+// Generate weeks for scheduling (next 12 weeks)
+const generateWeekOptions = (): WeekOption[] => {
+  const weeks: WeekOption[] = [];
+  const today = new Date();
+  const startOfWeek = new Date(today);
+  const day = startOfWeek.getDay();
+  startOfWeek.setDate(startOfWeek.getDate() - day + (day === 0 ? -6 : 1));
+  startOfWeek.setHours(0, 0, 0, 0); // Normalize time
+
+  for (let i = 0; i < 12; i++) {
+    const weekStart = new Date(startOfWeek);
+    weekStart.setDate(weekStart.getDate() + i * 7);
+    weekStart.setHours(0, 0, 0, 0); // Ensure consistent time
+
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    weekEnd.setHours(23, 59, 59, 999);
+
+    const weekNum = getWeekNumber(weekStart);
+    const startMonth = weekStart.toLocaleDateString('en-US', { month: 'short' });
+    const endMonth = weekEnd.toLocaleDateString('en-US', { month: 'short' });
+
+    const dateRange =
+      startMonth === endMonth
+        ? `${startMonth} ${weekStart.getDate()}-${weekEnd.getDate()}`
+        : `${startMonth} ${weekStart.getDate()}-${endMonth} ${weekEnd.getDate()}`;
+
+    // Use a stable string value (YYYY-MM-DD format) instead of full ISO
+    const valueKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
+
+    weeks.push({
+      value: valueKey,
+      label: `Week ${weekNum} (${dateRange})`,
+      startDate: weekStart,
+      endDate: weekEnd,
+    });
+  }
+
+  return weeks;
+};
+
+const getWeekNumber = (date: Date): number => {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+};
+
+// Generate days for selected week
+const generateDaysForWeek = (weekStart: Date): { value: string; label: string }[] => {
+  const days: { value: string; label: string }[] = [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  for (let i = 0; i < 7; i++) {
+    const day = new Date(weekStart);
+    day.setDate(weekStart.getDate() + i);
+    day.setHours(0, 0, 0, 0);
+
+    // Skip past days
+    if (day < today) continue;
+
+    // Use stable YYYY-MM-DD format for value
+    const valueKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+
+    days.push({
+      value: valueKey,
+      label: day.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+      }),
+    });
+  }
+
+  return days;
+};
+
+export const Submit = ({ editProductId }: SubmitProps) => {
   const navigate = useNavigate();
   const user = useUser();
   const { refresh } = useProducts();
+
+  const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [settings, setSettings] = useState<SubredditSettings | null>(null);
+  const [rulesAccepted, setRulesAccepted] = useState(false);
 
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     genre: '',
-    tags: '',
+    otherGenre: '',
+    tags: [] as string[],
+    otherTags: '',
     readme: '',
     link: '',
     logo: '',
+    youtubeUrl: '',
+    images: [] as string[],
+    selectedWeek: '',
+    launchDate: '',
   });
 
-  const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const weekOptions = useMemo(() => generateWeekOptions(), []);
+
+  // Fetch settings on mount
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const res = await fetch('/api/settings');
+        if (res.ok) {
+          const data = await res.json();
+          setSettings(data);
+        }
+      } catch (err) {
+        console.error('Error fetching settings:', err);
+      }
+    };
+    void fetchSettings();
+  }, []);
+
+  // Fetch product data if editing
+  useEffect(() => {
+    if (!editProductId) return;
+
+    const fetchProduct = async () => {
+      try {
+        const res = await fetch(`/api/products/${editProductId}`);
+        if (res.ok) {
+          const product = await res.json();
+          setFormData({
+            title: product.title,
+            description: product.description,
+            genre: product.genre,
+            otherGenre: '',
+            tags: product.tags,
+            otherTags: '',
+            readme: product.readme,
+            link: product.link,
+            logo: product.logo,
+            youtubeUrl: product.youtubeUrl || '',
+            images: product.images || [],
+            selectedWeek: '',
+            launchDate: product.launchDate || '',
+          });
+          // Skip rules step when editing
+          setStep(1);
+          setRulesAccepted(true);
+        }
+      } catch (err) {
+        console.error('Error fetching product:', err);
+      }
+    };
+    void fetchProduct();
+  }, [editProductId]);
+
+  const effectiveRules = settings?.rules ?? DEFAULT_RULES;
+  const categories = settings?.categories ?? [
+    'General',
+    'Productivity',
+    'Developer Tools',
+    'Design',
+    'AI/ML',
+    'SaaS',
+    'Other',
+  ];
+  const availableTags = settings?.tags ?? [
+    'Free',
+    'Freemium',
+    'Paid',
+    'Open Source',
+    'Beta',
+    'New',
+  ];
+
+  const handleChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
+
+  const handleTagToggle = (tag: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      tags: prev.tags.includes(tag) ? prev.tags.filter((t) => t !== tag) : [...prev.tags, tag],
+    }));
+  };
+
+  const handleWeekChange = (weekValue: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      selectedWeek: weekValue,
+      launchDate: '', // Reset day when week changes
+    }));
+  };
+
+  const selectedWeekData = useMemo(
+    () => weekOptions.find((w) => w.value === formData.selectedWeek),
+    [weekOptions, formData.selectedWeek]
+  );
+
+  const daysForWeek = useMemo(
+    () => (selectedWeekData ? generateDaysForWeek(selectedWeekData.startDate) : []),
+    [selectedWeekData]
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -37,32 +240,52 @@ export const Submit = () => {
     setError(null);
 
     try {
-      const tagsArray = formData.tags
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter((tag) => tag.length > 0);
+      // Combine tags
+      const allTags = [...formData.tags];
+      if (formData.otherTags) {
+        const otherTagsArray = formData.otherTags
+          .split(',')
+          .map((t) => t.trim())
+          .filter((t) => t.length > 0);
+        allTags.push(...otherTagsArray);
+      }
 
-      const response = await fetch('/api/products', {
-        method: 'POST',
+      // Determine genre
+      const genre =
+        formData.genre === 'Other' && formData.otherGenre ? formData.otherGenre : formData.genre;
+
+      // Convert YYYY-MM-DD to ISO string for API
+      const launchDateISO = formData.launchDate
+        ? new Date(formData.launchDate + 'T00:00:00').toISOString()
+        : new Date().toISOString();
+
+      const payload = {
+        title: formData.title,
+        description: formData.description,
+        genre: genre || 'General',
+        tags: allTags,
+        readme: formData.readme,
+        images: formData.images,
+        link: formData.link,
+        logo: formData.logo || '/default-icon.png',
+        youtubeUrl: formData.youtubeUrl,
+        launchDate: launchDateISO,
+      };
+
+      const url = editProductId ? `/api/products/${editProductId}` : '/api/products';
+      const method = editProductId ? 'PUT' : 'POST';
+
+      const response = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: formData.title,
-          description: formData.description,
-          genre: formData.genre || 'General',
-          tags: tagsArray,
-          readme: formData.readme,
-          images: [],
-          link: formData.link,
-          logo: formData.logo || '/default-icon.png',
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const err = await response.json();
-        throw new Error(err.message || 'Failed to create product');
+        throw new Error(err.message || 'Failed to save product');
       }
 
-      // Refresh products list and navigate home
       await refresh();
       navigate('/');
     } catch (err) {
@@ -72,10 +295,325 @@ export const Submit = () => {
     }
   };
 
+  const canProceed = () => {
+    switch (step) {
+      case 0:
+        return rulesAccepted;
+      case 1:
+        return formData.title.trim() && formData.description.trim();
+      case 2:
+        return formData.genre.trim() && (formData.genre !== 'Other' || formData.otherGenre.trim());
+      case 3:
+        return formData.selectedWeek && formData.launchDate;
+      default:
+        return false;
+    }
+  };
+
+  const renderStep = () => {
+    switch (step) {
+      case 0:
+        return (
+          <div className="flex flex-col gap-6">
+            <div>
+              <h2 className="text-xl font-bold mb-4">Submission Rules</h2>
+              <p className="text-sm text-gray-600 mb-4">
+                Please read and accept the rules before submitting your product.
+              </p>
+            </div>
+
+            <div className="bg-gray-50 rounded-lg p-4">
+              <h3 className="font-semibold mb-3">Rules</h3>
+              <ul className="space-y-2">
+                {effectiveRules.map((rule, index) => (
+                  <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                    <span className="text-accent font-medium">{index + 1}.</span>
+                    {rule}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <label className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+              <input
+                type="checkbox"
+                checked={rulesAccepted}
+                onChange={(e) => setRulesAccepted(e.target.checked)}
+                className="w-5 h-5 accent-accent cursor-pointer"
+              />
+              <span className="text-sm">I have read and accept the submission rules</span>
+            </label>
+          </div>
+        );
+
+      case 1:
+        return (
+          <div className="flex flex-col gap-4">
+            <h2 className="text-xl font-bold">Product Information</h2>
+
+            <div>
+              <label htmlFor="title" className="block text-sm font-semibold mb-2">
+                Name *
+              </label>
+              <input
+                type="text"
+                id="title"
+                name="title"
+                value={formData.title}
+                onChange={handleChange}
+                required
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="Product name"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="description" className="block text-sm font-semibold mb-2">
+                Tagline *
+              </label>
+              <textarea
+                id="description"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                required
+                rows={2}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="Brief description of your product"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="link" className="block text-sm font-semibold mb-2">
+                Product Link
+              </label>
+              <input
+                type="url"
+                id="link"
+                name="link"
+                value={formData.link}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="https://example.com"
+              />
+            </div>
+
+            <ImageUpload
+              value={formData.logo}
+              onChange={(url) => setFormData((prev) => ({ ...prev, logo: url }))}
+              label="Logo"
+            />
+
+            <div>
+              <label htmlFor="readme" className="block text-sm font-semibold mb-2">
+                Description (Markdown)
+              </label>
+              <textarea
+                id="readme"
+                name="readme"
+                value={formData.readme}
+                onChange={handleChange}
+                rows={4}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent font-mono text-sm"
+                placeholder="# Product Name&#10;&#10;Description..."
+              />
+            </div>
+
+            <div>
+              <label htmlFor="youtubeUrl" className="block text-sm font-semibold mb-2">
+                YouTube Demo Video
+              </label>
+              <input
+                type="url"
+                id="youtubeUrl"
+                name="youtubeUrl"
+                value={formData.youtubeUrl}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="https://youtube.com/watch?v=..."
+              />
+            </div>
+
+            <MultiImageUpload
+              value={formData.images}
+              onChange={(urls) => setFormData((prev) => ({ ...prev, images: urls }))}
+              label="Product Images"
+              maxImages={4}
+            />
+          </div>
+        );
+
+      case 2:
+        return (
+          <div className="flex flex-col gap-4">
+            <h2 className="text-xl font-bold">Category & Tags</h2>
+
+            <div>
+              <label htmlFor="genre" className="block text-sm font-semibold mb-2">
+                Category *
+              </label>
+              <select
+                id="genre"
+                name="genre"
+                value={formData.genre}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer"
+              >
+                <option value="">Select a category</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {formData.genre === 'Other' && (
+              <div>
+                <label htmlFor="otherGenre" className="block text-sm font-semibold mb-2">
+                  Specify Category *
+                </label>
+                <input
+                  type="text"
+                  id="otherGenre"
+                  name="otherGenre"
+                  value={formData.otherGenre}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                  placeholder="Enter category"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-semibold mb-2">Tags</label>
+              <div className="flex flex-wrap gap-2">
+                {availableTags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => handleTagToggle(tag)}
+                    className={`px-3 py-1.5 rounded-full text-sm cursor-pointer transition-colors ${
+                      formData.tags.includes(tag)
+                        ? 'bg-accent text-white'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {formData.tags.includes(tag) && <HiCheck className="inline w-4 h-4 mr-1" />}
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="otherTags" className="block text-sm font-semibold mb-2">
+                Other Tags (comma-separated)
+              </label>
+              <input
+                type="text"
+                id="otherTags"
+                name="otherTags"
+                value={formData.otherTags}
+                onChange={handleChange}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="AI, Automation, No-code"
+              />
+            </div>
+          </div>
+        );
+
+      case 3:
+        return (
+          <div className="flex flex-col gap-4">
+            <h2 className="text-xl font-bold">Schedule Launch</h2>
+            <p className="text-sm text-gray-600">
+              Choose when your product will be visible to the community.
+            </p>
+
+            <div>
+              <label htmlFor="selectedWeek" className="block text-sm font-semibold mb-2">
+                Select Week to Launch
+              </label>
+              <select
+                id="selectedWeek"
+                name="selectedWeek"
+                value={formData.selectedWeek}
+                onChange={(e) => handleWeekChange(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer"
+              >
+                <option value="">Select a week</option>
+                {weekOptions.map((week) => (
+                  <option key={week.value} value={week.value}>
+                    {week.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {formData.selectedWeek && (
+              <div>
+                <label htmlFor="launchDate" className="block text-sm font-semibold mb-2">
+                  Pick Date of Launch
+                </label>
+                <select
+                  id="launchDate"
+                  name="launchDate"
+                  value={formData.launchDate}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer"
+                >
+                  <option value="">Select a day</option>
+                  {daysForWeek.map((day) => (
+                    <option key={day.value} value={day.value}>
+                      {day.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {formData.launchDate && (
+              <div className="bg-accent/10 rounded-lg p-4">
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold">Scheduled launch:</span>{' '}
+                  {new Date(formData.launchDate + 'T00:00:00').toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </p>
+              </div>
+            )}
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  const totalSteps = 4;
+
   return (
     <div className="flex flex-col items-center min-h-screen px-6 py-8">
       <div className="w-full max-w-2xl">
-        <h1 className="text-3xl font-bold mb-6">Submit a Product</h1>
+        <h1 className="text-3xl font-bold mb-2">
+          {editProductId ? 'Edit Product' : 'Submit a Product'}
+        </h1>
+
+        {/* Progress indicator */}
+        <div className="flex items-center gap-2 mb-6">
+          {Array.from({ length: totalSteps }).map((_, i) => (
+            <div
+              key={i}
+              className={`h-1.5 flex-1 rounded-full transition-colors ${
+                i <= step ? 'bg-accent' : 'bg-gray-200'
+              }`}
+            />
+          ))}
+        </div>
 
         {error && (
           <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
@@ -83,120 +621,42 @@ export const Submit = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div>
-            <label htmlFor="title" className="block text-sm font-semibold mb-2">
-              Title *
-            </label>
-            <input
-              type="text"
-              id="title"
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              required
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-              placeholder="Product name"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          {renderStep()}
 
-          <div>
-            <label htmlFor="description" className="block text-sm font-semibold mb-2">
-              Description *
-            </label>
-            <textarea
-              id="description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              required
-              rows={4}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-              placeholder="Brief description of your product"
-            />
-          </div>
+          <div className="flex gap-4 mt-4 pt-4 border-t border-gray-200">
+            {step > 0 && (
+              <button
+                type="button"
+                onClick={() => setStep((s) => s - 1)}
+                className="flex items-center gap-2 px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 cursor-pointer font-semibold"
+              >
+                <HiChevronLeft className="w-5 h-5" />
+                Back
+              </button>
+            )}
 
-          <div>
-            <label htmlFor="genre" className="block text-sm font-semibold mb-2">
-              Genre
-            </label>
-            <input
-              type="text"
-              id="genre"
-              name="genre"
-              value={formData.genre}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-              placeholder="e.g., Productivity, Developer Tools, Design"
-            />
-          </div>
+            <div className="flex-1" />
 
-          <div>
-            <label htmlFor="tags" className="block text-sm font-semibold mb-2">
-              Tags (comma-separated)
-            </label>
-            <input
-              type="text"
-              id="tags"
-              name="tags"
-              value={formData.tags}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-              placeholder="AI, SaaS, Productivity"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="link" className="block text-sm font-semibold mb-2">
-              Product Link
-            </label>
-            <input
-              type="url"
-              id="link"
-              name="link"
-              value={formData.link}
-              onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-              placeholder="https://example.com"
-            />
-          </div>
-
-          <ImageUpload
-            value={formData.logo}
-            onChange={(url) => setFormData((prev) => ({ ...prev, logo: url }))}
-            label="Logo"
-          />
-
-          <div>
-            <label htmlFor="readme" className="block text-sm font-semibold mb-2">
-              Readme (Markdown)
-            </label>
-            <textarea
-              id="readme"
-              name="readme"
-              value={formData.readme}
-              onChange={handleChange}
-              rows={6}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent font-mono text-sm"
-              placeholder="# Product Name&#10;&#10;Description..."
-            />
-          </div>
-
-          <div className="flex gap-4 mt-4">
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 cursor-pointer font-semibold"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 px-6 py-3 bg-accent text-white rounded-lg hover:bg-accent/90 cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Submitting...' : 'Submit Product'}
-            </button>
+            {step < totalSteps - 1 ? (
+              <button
+                type="button"
+                onClick={() => setStep((s) => s + 1)}
+                disabled={!canProceed()}
+                className="flex items-center gap-2 px-6 py-3 bg-accent text-white rounded-lg hover:bg-accent/90 cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Continue
+                <HiChevronRight className="w-5 h-5" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={loading || !canProceed()}
+                className="flex items-center gap-2 px-6 py-3 bg-accent text-white rounded-full hover:bg-accent/90 cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Submitting...' : editProductId ? 'Save Changes' : 'Submit Product'}
+              </button>
+            )}
           </div>
         </form>
       </div>

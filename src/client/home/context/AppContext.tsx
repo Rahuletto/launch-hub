@@ -4,10 +4,12 @@ import { InitResponse } from '../../../shared/types/api';
 type AppData = {
   postId: string;
   username: string;
-  userId: string; // Add userId for upvoting
+  userId: string;
   userAvatar: string | null;
   subredditName: string;
   subredditId: string;
+  isMod: boolean;
+  isAdmin: boolean;
 };
 
 type AppContextValue = {
@@ -36,13 +38,16 @@ export const AppProvider = ({ children }: AppProviderProps) => {
           throw new Error(err.message || 'Failed to initialize');
         }
         const json: InitResponse = await res.json();
+        console.log(json);
         setData({
           postId: json.postId,
           username: json.username,
-          userId: json.username, // Using username as userId for now, can be updated if API provides actual userId
+          userId: json.username,
           userAvatar: json.userAvatar,
           subredditName: json.subredditName,
           subredditId: json.subredditId,
+          isMod: json.isMod,
+          isAdmin: json.isAdmin,
         });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');

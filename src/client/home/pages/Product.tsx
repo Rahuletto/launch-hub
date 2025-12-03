@@ -1,13 +1,19 @@
 import { useState, useEffect, lazy } from 'react';
 import { useProduct, useProducts } from '../context/ProductContext';
 import { useUser } from '../context/AppContext';
+import { useNavigate } from '../context/RouterContext';
 import { ProxiedImage } from '../components/ProxiedImage';
-import { BiSolidUpvote, BiUpvote } from 'react-icons/bi';
+import { BiCategoryAlt, BiSolidUpvote, BiUpvote } from 'react-icons/bi';
 import { Product as ProductClass } from '../../../shared/types/Product';
-import { ProductData } from '../../../shared/types/api';
+import { ProductData, REPORT_REASONS, ReportReason } from '../../../shared/types/api';
 const MarkdownPreview = lazy(() => import('@uiw/react-markdown-preview'));
 import { navigateTo } from '@devvit/web/client';
 import { FiArrowUpRight } from 'react-icons/fi';
+import { HiHashtag } from 'react-icons/hi2';
+import { Carousel } from 'react-responsive-carousel';
+import { TbMessageReport } from 'react-icons/tb';
+import { FaYoutube } from 'react-icons/fa';
+import { HiX } from 'react-icons/hi';
 
 type ProductProps = {
   id: string;
@@ -17,9 +23,16 @@ export const Product = ({ id }: ProductProps) => {
   const productFromContext = useProduct(id);
   const { updateProduct } = useProducts();
   const user = useUser();
+  const navigate = useNavigate();
   const [product, setProduct] = useState<ProductClass | null>(productFromContext);
   const [loading, setLoading] = useState(!productFromContext);
   const [isUpvoting, setIsUpvoting] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState<ReportReason | ''>('');
+  const [reportNotes, setReportNotes] = useState('');
+  const [isReporting, setIsReporting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportSuccess, setReportSuccess] = useState(false);
 
   const isUpvoted = user && product ? product.hasUpvoted(user.userId) : false;
 
@@ -54,6 +67,44 @@ export const Product = ({ id }: ProductProps) => {
     setIsUpvoting(false);
   };
 
+  const handleReport = async () => {
+    if (!user || !product || !reportReason) return;
+
+    setIsReporting(true);
+    setReportError(null);
+
+    try {
+      const response = await fetch(`/api/products/${product.id}/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reportReason, notes: reportNotes }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.message || 'Failed to submit report');
+      }
+
+      setReportSuccess(true);
+      setTimeout(() => {
+        setShowReportModal(false);
+        setReportSuccess(false);
+        setReportReason('');
+        setReportNotes('');
+      }, 2000);
+    } catch (err) {
+      setReportError(err instanceof Error ? err.message : 'Failed to submit report');
+    } finally {
+      setIsReporting(false);
+    }
+  };
+
+  const handleYouTubeClick = () => {
+    if (product?.youtubeUrl) {
+      navigateTo(product.youtubeUrl);
+    }
+  };
+
   if (loading || !product) {
     return (
       <div className="flex flex-col justify-center items-center min-h-screen gap-4">
@@ -66,86 +117,217 @@ export const Product = ({ id }: ProductProps) => {
   return (
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 px-6 pb-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex flex-col md:flex-row gap-4 mt-3">
-            <div className="flex-shrink-0">
+        {/* Floating action bar */}
+        <div className="fixed pointer-events-none bottom-6 w-full flex justify-center items-center z-10">
+          <div className="pointer-events-auto flex bg-white border border-gray-200 shadow-xl rounded-xl p-2 items-center justify-center w-fit gap-2">
+            {product.youtubeUrl && (
+              <button
+                onClick={handleYouTubeClick}
+                className="flex items-center justify-center px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 cursor-pointer"
+                title="Watch Demo"
+              >
+                <FaYoutube className="w-5 h-5" />
+              </button>
+            )}
+            {product.link && (
+              <button
+                onClick={() => navigateTo(product.link)}
+                className="flex flex-row justify-center items-center gap-2 px-4 py-1.5 bg-accent text-white rounded-lg hover:bg-accent/90 cursor-pointer font-semibold"
+              >
+                Visit Product <FiArrowUpRight className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              onClick={handleUpvote}
+              disabled={!user || isUpvoting}
+              className={`flex items-center group cursor-pointer rounded-lg px-3 py-2 flex-row justify-center gap-2 ${
+                isUpvoted ? 'bg-accent hover:bg-accent/80' : 'hover:bg-accent/10 bg-gray-100'
+              } ${!user || isUpvoting ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              {isUpvoted ? (
+                <BiSolidUpvote className="w-4 h-4 text-white" />
+              ) : (
+                <BiUpvote className="w-4 h-4 text-gray-500" />
+              )}
+              <span
+                className={`text-sm ${isUpvoted ? 'text-white font-semibold' : 'text-gray-500'}`}
+              >
+                {product.upvotes}
+              </span>
+            </button>
+          </div>
+        </div>
+        <div className="max-w-4xl mx-auto flex flex-col gap-4">
+          <div className="flex-1">
+            <div className="flex flex-row gap-4 mt-3">
               <ProxiedImage
                 src={product.logo}
                 alt={product.title}
-                className="w-32 h-32 rounded-xl object-cover"
+                className="w-18 h-18 rounded-xl object-cover"
               />
-            </div>
 
-            <div className="flex-1">
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div className="flex-1">
-                  <h1 className="text-2xl font-bold mb-2">{product.title}</h1>
-                  <div className="text-gray-600 text-sm max-w-none">
-                    <p>{product.description}</p>
-                  </div>
-                  <div className="flex flex-wrap gap-2 my-3">
-                    {product.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+              <div className="flex-1">
+                <h1 className="text-2xl font-bold mb-2">{product.title}</h1>
+                <div className="text-gray-600 text-sm max-w-none">
+                  <p>{product.description}</p>
                 </div>
-              </div>
-
-              <div className="fixed bottom-6 w-full flex justify-center items-center">
-                <div className="flex bg-white border border-gray-200 shadow-xl rounded-xl p-2 items-center justify-center w-fit gap-2">
-                  {product.link && (
-                    <button
-                      onClick={() => navigateTo(product.link)}
-                      className="flex flex-row justify-center items-center gap-2 px-4 py-1.5 bg-accent text-white rounded-lg hover:bg-accent/90 cursor-pointer font-semibold"
-                    >
-                      Visit Product <FiArrowUpRight className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button
-                    onClick={handleUpvote}
-                    disabled={!user || isUpvoting}
-                    className={`flex items-center group cursor-pointer rounded-lg px-3 py-2 flex-row justify-center gap-2 ${
-                      isUpvoted ? 'bg-accent hover:bg-accent/80' : 'hover:bg-accent/10 bg-gray-100'
-                    } ${!user || isUpvoting ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  >
-                    {isUpvoted ? (
-                      <BiSolidUpvote className="w-4 h-4 text-white" />
-                    ) : (
-                      <BiUpvote className="w-4 h-4 text-gray-500" />
-                    )}
-                    <span
-                      className={`text-sm ${isUpvoted ? 'text-white font-semibold' : 'text-gray-500'}`}
-                    >
-                      {product.upvotes}
+                <div className="flex flex-wrap gap-2 my-3">
+                  <span className="text-gray-700 text-xs flex items-center gap-1">
+                    <BiCategoryAlt className="w-4 h-4" /> {product.genre.split(',')[0]!}
+                  </span>
+                  {product.tags.map((tag) => (
+                    <span key={tag} className="text-gray-700 text-xs flex items-center gap-1">
+                      <HiHashtag className="w-4 h-4" /> {tag}
                     </span>
-                  </button>
+                  ))}
                 </div>
               </div>
-
-              {product.readme && (
-                <div className="mt-8 px-4">
-                  <MarkdownPreview
-                    source={product.readme}
-                    style={{ backgroundColor: 'transparent', color: 'inherit' }}
-                  />
-                </div>
-              )}
-
-              <div className="mt-6 pt-6 border-t border-gray-200">
-                <p className="text-sm text-gray-500">
-                  By <span className="font-semibold">{product.authorName}</span> •{' '}
-                  {new Date(product.createdAt).toLocaleDateString()}
-                </p>
+            </div>
+            {product.readme && (
+              <div className="mt-8">
+                <MarkdownPreview
+                  source={product.readme}
+                  style={{ backgroundColor: 'transparent', color: 'inherit' }}
+                />
               </div>
+            )}
+
+            {product.images.length > 0 && (
+              <Carousel>
+                {product.images.map((image) => (
+                  <div key={image}>
+                    <ProxiedImage
+                      src={image}
+                      alt={product.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+              </Carousel>
+            )}
+
+            <div className="mt-6 pt-6 pb-16 w-full flex items-center justify-between border-t border-gray-200">
+              <p className="text-sm text-gray-500">
+                By{' '}
+                <button
+                  onClick={() => navigate(`/account/${product.authorName}`)}
+                  className="font-semibold text-accent hover:underline cursor-pointer"
+                >
+                  {product.authorName}
+                </button>{' '}
+                • {new Date(product.createdAt).toLocaleDateString()}
+              </p>
+              <button
+                onClick={() => setShowReportModal(true)}
+                disabled={!user}
+                className="text-sm text-gray-500 px-3 py-1 rounded-lg hover:bg-gray-100 flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <TbMessageReport className="w-4 h-4" /> Report Issues
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Report Modal */}
+      {showReportModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
+            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+              <h3 className="text-lg font-semibold">Report Product</h3>
+              <button
+                onClick={() => {
+                  setShowReportModal(false);
+                  setReportReason('');
+                  setReportNotes('');
+                  setReportError(null);
+                }}
+                className="p-1 hover:bg-gray-100 rounded-lg cursor-pointer"
+              >
+                <HiX className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 flex flex-col gap-4">
+              {reportSuccess ? (
+                <div className="text-center py-8">
+                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg
+                      className="w-6 h-6 text-green-600"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  </div>
+                  <p className="text-gray-700 font-medium">Report submitted successfully</p>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Thank you for helping keep our community safe.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">Select a reason *</label>
+                    <select
+                      value={reportReason}
+                      onChange={(e) => setReportReason(e.target.value as ReportReason)}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer"
+                    >
+                      <option value="">Choose a reason</option>
+                      {REPORT_REASONS.map((reason) => (
+                        <option key={reason} value={reason}>
+                          {reason}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold mb-2">Additional notes</label>
+                    <textarea
+                      value={reportNotes}
+                      onChange={(e) => setReportNotes(e.target.value)}
+                      rows={3}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                      placeholder="Provide additional details..."
+                    />
+                  </div>
+
+                  {reportError && <p className="text-sm text-red-600">{reportError}</p>}
+
+                  <div className="flex gap-3 pt-2">
+                    <button
+                      onClick={() => {
+                        setShowReportModal(false);
+                        setReportReason('');
+                        setReportNotes('');
+                        setReportError(null);
+                      }}
+                      className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 cursor-pointer font-medium"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleReport}
+                      disabled={!reportReason || isReporting}
+                      className="flex-1 px-4 py-2 bg-accent text-white rounded-full hover:bg-accent/90 cursor-pointer font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isReporting ? 'Submitting...' : 'Submit Report'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

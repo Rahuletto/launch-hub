@@ -1,0 +1,616 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from '../context/RouterContext';
+import { useApp } from '../context/AppContext';
+import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../shared/types/api';
+import { ProxiedImage } from '../components/ProxiedImage';
+import { HiPlus, HiX, HiTrash, HiCheck, HiRefresh } from 'react-icons/hi';
+import { BiUpvote } from 'react-icons/bi';
+import { TbMessageReport } from 'react-icons/tb';
+
+type TabType = 'rules' | 'categories' | 'tags' | 'admins' | 'reviews';
+
+export const ModSettings = () => {
+  const navigate = useNavigate();
+  const { data } = useApp();
+  const [settings, setSettings] = useState<SubredditSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabType>('rules');
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  // Edit states
+  const [editedRules, setEditedRules] = useState<string[]>([]);
+  const [useCustomRules, setUseCustomRules] = useState(false);
+  const [editedCategories, setEditedCategories] = useState<string[]>([]);
+  const [editedTags, setEditedTags] = useState<string[]>([]);
+  const [newItem, setNewItem] = useState('');
+
+  // Admin management
+  const [newAdminUsername, setNewAdminUsername] = useState('');
+  const [addingAdmin, setAddingAdmin] = useState(false);
+
+  // Reviews
+  const [reviewProducts, setReviewProducts] = useState<ProductData[]>([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
+  const isMod = data?.isMod ?? false;
+  const isAdmin = data?.isAdmin ?? false;
+  const canManage = isMod || isAdmin;
+
+  useEffect(() => {
+    if (!canManage) {
+      navigate('/');
+      return;
+    }
+
+    const fetchSettings = async () => {
+      try {
+        const res = await fetch('/api/settings');
+        if (res.ok) {
+          const data = await res.json();
+          setSettings(data);
+          setEditedRules(data.rules ?? DEFAULT_RULES);
+          setUseCustomRules(data.rules !== null);
+          setEditedCategories(data.categories);
+          setEditedTags(data.tags);
+        }
+      } catch (err) {
+        console.error('Error fetching settings:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void fetchSettings();
+  }, [canManage, navigate]);
+
+  useEffect(() => {
+    if (activeTab === 'reviews' && canManage) {
+      fetchReviews();
+    }
+  }, [activeTab, canManage]);
+
+  const fetchReviews = async () => {
+    setLoadingReviews(true);
+    try {
+      const res = await fetch('/api/mod/reviews');
+      if (res.ok) {
+        const data = await res.json();
+        setReviewProducts(data);
+      }
+    } catch (err) {
+      console.error('Error fetching reviews:', err);
+    } finally {
+      setLoadingReviews(false);
+    }
+  };
+
+  const handleSaveSettings = async (updates: Partial<SubredditSettings>) => {
+    setSaving(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to save settings');
+      }
+
+      const updated = await res.json();
+      setSettings(updated);
+      setSuccess('Settings saved successfully');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveRules = () => {
+    handleSaveSettings({ rules: useCustomRules ? editedRules : null });
+  };
+
+  const handleSaveCategories = () => {
+    handleSaveSettings({ categories: editedCategories });
+  };
+
+  const handleSaveTags = () => {
+    handleSaveSettings({ tags: editedTags });
+  };
+
+  const handleAddItem = (type: 'rules' | 'categories' | 'tags') => {
+    if (!newItem.trim()) return;
+
+    if (type === 'rules') {
+      setEditedRules([...editedRules, newItem.trim()]);
+    } else if (type === 'categories') {
+      setEditedCategories([...editedCategories, newItem.trim()]);
+    } else {
+      setEditedTags([...editedTags, newItem.trim()]);
+    }
+    setNewItem('');
+  };
+
+  const handleRemoveItem = (type: 'rules' | 'categories' | 'tags', index: number) => {
+    if (type === 'rules') {
+      setEditedRules(editedRules.filter((_, i) => i !== index));
+    } else if (type === 'categories') {
+      setEditedCategories(editedCategories.filter((_, i) => i !== index));
+    } else {
+      setEditedTags(editedTags.filter((_, i) => i !== index));
+    }
+  };
+
+  const handleAddAdmin = async () => {
+    if (!newAdminUsername.trim() || !isMod) return;
+
+    setAddingAdmin(true);
+    setError(null);
+
+    try {
+      const res = await fetch('/api/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminUsername: newAdminUsername.trim() }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to add admin');
+      }
+
+      const updated = await res.json();
+      setSettings(updated);
+      setNewAdminUsername('');
+      setSuccess('Admin added successfully');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add admin');
+    } finally {
+      setAddingAdmin(false);
+    }
+  };
+
+  const handleRemoveAdmin = async (username: string) => {
+    if (!isMod) return;
+
+    try {
+      const res = await fetch(`/api/admins/${username}`, {
+        method: 'DELETE',
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to remove admin');
+      }
+
+      const updated = await res.json();
+      setSettings(updated);
+      setSuccess('Admin removed');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove admin');
+    }
+  };
+
+  const handleUpdateProductStatus = async (
+    productId: string,
+    status: 'launched' | 'removed',
+    reviewNotes?: string
+  ) => {
+    try {
+      const res = await fetch(`/api/mod/products/${productId}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, reviewNotes }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to update status');
+      }
+
+      // Refresh reviews
+      fetchReviews();
+      setSuccess(`Product ${status === 'removed' ? 'removed' : 'approved'}`);
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update status');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col justify-center items-center min-h-screen gap-4">
+        <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full" />
+        <p className="text-gray-600">Loading settings...</p>
+      </div>
+    );
+  }
+
+  if (!canManage) {
+    return (
+      <div className="flex flex-col justify-center items-center min-h-screen gap-4">
+        <p className="text-gray-600">You don't have permission to access this page.</p>
+        <button
+          onClick={() => navigate('/')}
+          className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer"
+        >
+          Go Home
+        </button>
+      </div>
+    );
+  }
+
+  const tabs: { id: TabType; label: string; modOnly?: boolean }[] = [
+    { id: 'rules', label: 'Rules' },
+    { id: 'categories', label: 'Categories' },
+    { id: 'tags', label: 'Tags' },
+    { id: 'admins', label: 'Admins', modOnly: true },
+    { id: 'reviews', label: 'Reviews' },
+  ];
+
+  return (
+    <div className="flex flex-col min-h-screen px-6 py-8">
+      <div className="max-w-4xl mx-auto w-full">
+        <h1 className="text-2xl font-bold mb-2">Moderation Settings</h1>
+        <p className="text-gray-600 mb-6">
+          {isMod ? 'Moderator' : 'Admin'} access for r/{data?.subredditName}
+        </p>
+
+        {/* Status messages */}
+        {error && (
+          <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">{error}</div>
+        )}
+        {success && (
+          <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm">{success}</div>
+        )}
+
+        {/* Tabs */}
+        <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-lg mb-6 overflow-x-auto">
+          {tabs
+            .filter((tab) => !tab.modOnly || isMod)
+            .map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'bg-white shadow text-gray-900'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+        </div>
+
+        {/* Rules Tab */}
+        {activeTab === 'rules' && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Submission Rules</h2>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useCustomRules}
+                  onChange={(e) => {
+                    setUseCustomRules(e.target.checked);
+                    if (!e.target.checked) {
+                      setEditedRules(DEFAULT_RULES);
+                    }
+                  }}
+                  className="w-4 h-4 accent-accent cursor-pointer"
+                />
+                <span className="text-sm text-gray-600">Use custom rules</span>
+              </label>
+            </div>
+
+            {!useCustomRules && (
+              <p className="text-sm text-gray-500">
+                Using default rules. Enable custom rules to modify.
+              </p>
+            )}
+
+            <div className="flex flex-col gap-2">
+              {editedRules.map((rule, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg"
+                >
+                  <span className="text-sm text-accent font-medium">{index + 1}.</span>
+                  <span className="flex-1 text-sm">{rule}</span>
+                  {useCustomRules && (
+                    <button
+                      onClick={() => handleRemoveItem('rules', index)}
+                      className="p-1 hover:bg-red-100 rounded cursor-pointer text-gray-400 hover:text-red-600"
+                    >
+                      <HiX className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {useCustomRules && (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newItem}
+                  onChange={(e) => setNewItem(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddItem('rules')}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                  placeholder="Add a new rule..."
+                />
+                <button
+                  onClick={() => handleAddItem('rules')}
+                  className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent/90"
+                >
+                  <HiPlus className="w-5 h-5" />
+                </button>
+              </div>
+            )}
+
+            <button
+              onClick={handleSaveRules}
+              disabled={saving}
+              className="self-end px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent/90 font-medium disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save Rules'}
+            </button>
+          </div>
+        )}
+
+        {/* Categories Tab */}
+        {activeTab === 'categories' && (
+          <div className="flex flex-col gap-4">
+            <h2 className="text-lg font-semibold">Product Categories</h2>
+
+            <div className="flex flex-wrap gap-2">
+              {editedCategories.map((cat, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-full"
+                >
+                  <span className="text-sm">{cat}</span>
+                  <button
+                    onClick={() => handleRemoveItem('categories', index)}
+                    className="p-0.5 hover:bg-red-200 rounded-full cursor-pointer text-gray-400 hover:text-red-600"
+                  >
+                    <HiX className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newItem}
+                onChange={(e) => setNewItem(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleAddItem('categories')}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="Add a category..."
+              />
+              <button
+                onClick={() => handleAddItem('categories')}
+                className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent/90"
+              >
+                <HiPlus className="w-5 h-5" />
+              </button>
+            </div>
+
+            <button
+              onClick={handleSaveCategories}
+              disabled={saving}
+              className="self-end px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent/90 font-medium disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save Categories'}
+            </button>
+          </div>
+        )}
+
+        {/* Tags Tab */}
+        {activeTab === 'tags' && (
+          <div className="flex flex-col gap-4">
+            <h2 className="text-lg font-semibold">Available Tags</h2>
+
+            <div className="flex flex-wrap gap-2">
+              {editedTags.map((tag, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-full"
+                >
+                  <span className="text-sm">{tag}</span>
+                  <button
+                    onClick={() => handleRemoveItem('tags', index)}
+                    className="p-0.5 hover:bg-red-200 rounded-full cursor-pointer text-gray-400 hover:text-red-600"
+                  >
+                    <HiX className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newItem}
+                onChange={(e) => setNewItem(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleAddItem('tags')}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="Add a tag..."
+              />
+              <button
+                onClick={() => handleAddItem('tags')}
+                className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent/90"
+              >
+                <HiPlus className="w-5 h-5" />
+              </button>
+            </div>
+
+            <button
+              onClick={handleSaveTags}
+              disabled={saving}
+              className="self-end px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent/90 font-medium disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save Tags'}
+            </button>
+          </div>
+        )}
+
+        {/* Admins Tab (Mod only) */}
+        {activeTab === 'admins' && isMod && (
+          <div className="flex flex-col gap-4">
+            <h2 className="text-lg font-semibold">Manage Admins</h2>
+            <p className="text-sm text-gray-600">
+              Admins can manage product listings but don't need to be Reddit moderators.
+            </p>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newAdminUsername}
+                onChange={(e) => setNewAdminUsername(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleAddAdmin()}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="Reddit username..."
+              />
+              <button
+                onClick={handleAddAdmin}
+                disabled={addingAdmin || !newAdminUsername.trim()}
+                className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent/90 disabled:opacity-50"
+              >
+                {addingAdmin ? '...' : <HiPlus className="w-5 h-5" />}
+              </button>
+            </div>
+
+            {settings?.admins && settings.admins.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                {settings.admins.map((admin) => (
+                  <div
+                    key={admin}
+                    className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                  >
+                    <span className="text-sm font-medium">u/{admin}</span>
+                    <button
+                      onClick={() => handleRemoveAdmin(admin)}
+                      className="p-2 hover:bg-red-100 rounded-lg cursor-pointer text-gray-400 hover:text-red-600"
+                    >
+                      <HiTrash className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500 text-center py-4">No admins added yet</p>
+            )}
+          </div>
+        )}
+
+        {/* Reviews Tab */}
+        {activeTab === 'reviews' && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Reported Products</h2>
+              <button
+                onClick={fetchReviews}
+                disabled={loadingReviews}
+                className="p-2 hover:bg-gray-100 rounded-lg cursor-pointer"
+              >
+                <HiRefresh className={`w-5 h-5 ${loadingReviews ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+
+            {loadingReviews ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
+              </div>
+            ) : reviewProducts.length === 0 ? (
+              <p className="text-sm text-gray-500 text-center py-8">No products to review</p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {reviewProducts.map((product) => (
+                  <div
+                    key={product.id}
+                    className="border border-gray-200 rounded-xl p-4"
+                  >
+                    <div className="flex items-start gap-4">
+                      <ProxiedImage
+                        src={product.logo}
+                        alt={product.title}
+                        className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold">{product.title}</h3>
+                        <p className="text-sm text-gray-600 truncate">{product.description}</p>
+                        <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                          <span>by u/{product.authorName}</span>
+                          <span className="flex items-center gap-1">
+                            <BiUpvote className="w-3.5 h-3.5" /> {product.upvotes}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {product.reports.length > 0 && (
+                      <div className="mt-4 pt-4 border-t border-gray-100">
+                        <p className="text-sm font-medium mb-2 flex items-center gap-1">
+                          <TbMessageReport className="w-4 h-4" /> {product.reports.length} Report
+                          {product.reports.length > 1 ? 's' : ''}
+                        </p>
+                        <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
+                          {product.reports.map((report) => (
+                            <div
+                              key={report.id}
+                              className="text-xs p-2 bg-gray-50 rounded-lg"
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="font-medium text-red-600">{report.reason}</span>
+                                <span className="text-gray-400">
+                                  {new Date(report.createdAt).toLocaleDateString()}
+                                </span>
+                              </div>
+                              {report.notes && (
+                                <p className="text-gray-600">{report.notes}</p>
+                              )}
+                              <p className="text-gray-400 mt-1">by u/{report.reporterName}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex gap-2 mt-4">
+                      <button
+                        onClick={() => handleUpdateProductStatus(product.id, 'launched')}
+                        className="flex items-center gap-1 px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 cursor-pointer text-sm font-medium"
+                      >
+                        <HiCheck className="w-4 h-4" /> Approve
+                      </button>
+                      <button
+                        onClick={() => handleUpdateProductStatus(product.id, 'removed', 'Removed by moderator')}
+                        className="flex items-center gap-1 px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 cursor-pointer text-sm font-medium"
+                      >
+                        <HiTrash className="w-4 h-4" /> Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
