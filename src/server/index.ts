@@ -1,6 +1,12 @@
 import express from 'express';
 import { InitResponse, ReportReason, ProductStatus } from '../shared/types/api';
-import { reddit, createServer, context, getServerPort, media } from '@devvit/web/server';
+import {
+  reddit,
+  createServer,
+  context,
+  getServerPort,
+  media,
+} from '@devvit/web/server';
 import { createPost } from './core/post';
 import {
   getProductsBySubreddit,
@@ -25,11 +31,15 @@ import {
   removeSubredditAdmin,
 } from './core/settings';
 
-const checkIsModerator = async (subredditName: string, username: string): Promise<boolean> => {
+const checkIsModerator = async (
+  subredditName: string,
+  username: string
+): Promise<boolean> => {
   try {
     const subreddit = await reddit.getSubredditByName(subredditName);
-    const mods = await subreddit.getModerators();
-    return mods.children.some((mod) => mod.username === username);
+    const mods = subreddit.getModerators();
+    const modsListing = await mods.all();
+    return modsListing.some((mod) => mod.username === username);
   } catch (error) {
     console.error('Error checking moderator status:', error);
     return false;
@@ -88,7 +98,9 @@ router.get<object, InitResponse | { status: string; message: string }>(
     } catch (error) {
       console.error(`API Init Error for post ${postId}:`, error);
       const errorMessage =
-        error instanceof Error ? `Initialization failed: ${error.message}` : 'Unknown error';
+        error instanceof Error
+          ? `Initialization failed: ${error.message}`
+          : 'Unknown error';
       res.status(400).json({ status: 'error', message: errorMessage });
     }
   }
@@ -123,7 +135,10 @@ router.get('/api/products', async (req, res): Promise<void> => {
   const subreddit = req.query.subreddit as string;
 
   if (!subreddit) {
-    res.status(400).json({ status: 'error', message: 'subreddit query parameter is required' });
+    res.status(400).json({
+      status: 'error',
+      message: 'subreddit query parameter is required',
+    });
     return;
   }
 
@@ -163,22 +178,35 @@ router.post('/api/products', async (req, res): Promise<void> => {
     const { subredditId, subredditName } = context;
     const username = await reddit.getCurrentUsername();
 
-    const { title, description, genre, tags, readme, images, link, logo, youtubeUrl, launchDate } =
-      req.body as {
-        title: string;
-        description: string;
-        genre: string;
-        tags: string[];
-        readme: string;
-        images: string[];
-        link: string;
-        logo: string;
-        youtubeUrl: string;
-        launchDate: string;
-      };
+    const {
+      title,
+      description,
+      genre,
+      tags,
+      readme,
+      images,
+      link,
+      logo,
+      youtubeUrl,
+      launchDate,
+    } = req.body as {
+      title: string;
+      description: string;
+      genre: string;
+      tags: string[];
+      readme: string;
+      images: string[];
+      link: string;
+      logo: string;
+      youtubeUrl: string;
+      launchDate: string;
+    };
 
     if (!title || !description) {
-      res.status(400).json({ status: 'error', message: 'Title and description are required' });
+      res.status(400).json({
+        status: 'error',
+        message: 'Title and description are required',
+      });
       return;
     }
 
@@ -285,130 +313,6 @@ router.delete('/api/products/:id/upvote', async (req, res): Promise<void> => {
   }
 });
 
-router.post('/api/upload-image', async (req, res): Promise<void> => {
-  const { imageData } = req.body as { imageData?: string };
-
-  if (!imageData) {
-    res.status(400).json({ status: 'error', message: 'imageData is required' });
-    return;
-  }
-
-  try {
-    // Determine media type from data URL
-    const getMediaType = (dataUrl: string): 'gif' | 'image' | 'video' => {
-      if (dataUrl.includes('data:image/gif')) return 'gif';
-      if (dataUrl.includes('data:video/')) return 'video';
-      return 'image';
-    };
-
-    const mediaType = getMediaType(imageData);
-
-    // Extract base64 data (remove data:image/xxx;base64, prefix)
-    const base64Data = imageData.replace(/^data:image\/\w+;base64,/, '');
-
-    // First upload to imgbb to get a URL
-    const imgbbApiKey = '15845f4d480b0eb1a48b97e6e5f42391'; // Free API key
-    const imgbbFormData = new URLSearchParams();
-    imgbbFormData.append('key', imgbbApiKey);
-    imgbbFormData.append('image', base64Data);
-
-    const imgbbResponse = await fetch('https://api.imgbb.com/1/upload', {
-      method: 'POST',
-      body: imgbbFormData,
-    });
-
-    if (!imgbbResponse.ok) {
-      throw new Error('Failed to upload to imgbb');
-    }
-
-    const imgbbData = (await imgbbResponse.json()) as {
-      success: boolean;
-      data?: { url: string; display_url: string };
-      error?: { message: string };
-    };
-
-    if (!imgbbData.success || !imgbbData.data) {
-      throw new Error(imgbbData.error?.message || 'imgbb upload failed');
-    }
-
-    const imgbbUrl = imgbbData.data.display_url;
-
-    // Now upload the imgbb URL to Reddit media
-    const mediaResponse = await media.upload({
-      url: imgbbUrl,
-      type: mediaType,
-    });
-
-    res.json({
-      status: 'success',
-      url: mediaResponse.mediaUrl,
-      mediaId: mediaResponse.mediaId,
-    });
-  } catch (error) {
-    console.error('Image upload error:', error);
-    res.status(500).json({
-      status: 'error',
-      message: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-});
-
-router.get('/api/image-proxy', async (req, res): Promise<void> => {
-  const imageUrl = req.query.url as string;
-
-  if (!imageUrl) {
-    res.status(400).json({ status: 'error', message: 'url query parameter is required' });
-    return;
-  }
-
-  if (imageUrl.startsWith('/') || imageUrl.startsWith('./')) {
-    res.redirect(imageUrl);
-    return;
-  }
-
-  try {
-    const url = new URL(imageUrl);
-    const allowedProtocols = ['http:', 'https:'];
-    if (!allowedProtocols.includes(url.protocol)) {
-      res.status(400).json({ status: 'error', message: 'Invalid URL protocol' });
-      return;
-    }
-
-    const redditDomains = ['www.redditstatic.com', 'i.redd.it', 'preview.redd.it', 'reddit.com'];
-    if (redditDomains.some((domain) => url.hostname.includes(domain))) {
-      res.redirect(imageUrl);
-      return;
-    }
-
-    // Determine media type from URL
-    const getMediaType = (url: string): 'gif' | 'image' | 'video' => {
-      const pathname = url.toLowerCase();
-      if (pathname.includes('.gif')) return 'gif';
-      if (pathname.includes('.mp4') || pathname.includes('.webm')) return 'video';
-      return 'image';
-    };
-
-    const mediaType = getMediaType(imageUrl);
-
-    const mediaResponse = await media.upload({
-      url: imageUrl,
-      type: mediaType,
-    });
-
-    res.json({
-      status: 'success',
-      mediaId: mediaResponse.mediaId,
-      url: mediaResponse.mediaUrl,
-    });
-  } catch (error) {
-    console.error('Image proxy error:', error);
-    res.status(500).json({
-      status: 'error',
-      message: error instanceof Error ? error.message : 'Unknown error',
-    });
-  }
-});
-
 // ============== Settings Endpoints ==============
 
 // Get subreddit settings
@@ -416,7 +320,9 @@ router.get('/api/settings', async (_req, res): Promise<void> => {
   const { subredditName } = context;
 
   if (!subredditName) {
-    res.status(400).json({ status: 'error', message: 'subredditName is required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'subredditName is required' });
     return;
   }
 
@@ -439,7 +345,9 @@ router.put('/api/settings', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!subredditName || !username) {
-    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
@@ -448,7 +356,9 @@ router.put('/api/settings', async (req, res): Promise<void> => {
   const isAdmin = await isSubredditAdmin(subredditName, username);
 
   if (!isMod && !isAdmin) {
-    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator or admin access required' });
     return;
   }
 
@@ -459,7 +369,11 @@ router.put('/api/settings', async (req, res): Promise<void> => {
       tags?: string[];
     };
 
-    const updates: { rules?: string[] | null; categories?: string[]; tags?: string[] } = {};
+    const updates: {
+      rules?: string[] | null;
+      categories?: string[];
+      tags?: string[];
+    } = {};
     if (rules !== undefined) updates.rules = rules;
     if (categories !== undefined) updates.categories = categories;
     if (tags !== undefined) updates.tags = tags;
@@ -483,14 +397,18 @@ router.post('/api/admins', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!subredditName || !username) {
-    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
   // Only mods can add admins
   const isMod = await checkIsModerator(subredditName, username);
   if (!isMod) {
-    res.status(403).json({ status: 'error', message: 'Moderator access required' });
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator access required' });
     return;
   }
 
@@ -498,11 +416,17 @@ router.post('/api/admins', async (req, res): Promise<void> => {
     const { adminUsername } = req.body as { adminUsername: string };
 
     if (!adminUsername) {
-      res.status(400).json({ status: 'error', message: 'adminUsername is required' });
+      res
+        .status(400)
+        .json({ status: 'error', message: 'adminUsername is required' });
       return;
     }
 
-    const settings = await addSubredditAdmin(subredditName, adminUsername, username);
+    const settings = await addSubredditAdmin(
+      subredditName,
+      adminUsername,
+      username
+    );
     res.json(settings);
   } catch (error) {
     console.error('Error adding admin:', error);
@@ -520,14 +444,18 @@ router.delete('/api/admins/:adminUsername', async (req, res): Promise<void> => {
   const adminUsername = req.params.adminUsername;
 
   if (!subredditName || !username) {
-    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
   // Only mods can remove admins
   const isMod = await checkIsModerator(subredditName, username);
   if (!isMod) {
-    res.status(403).json({ status: 'error', message: 'Moderator access required' });
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator access required' });
     return;
   }
 
@@ -568,7 +496,9 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!username) {
-    res.status(401).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(401)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
@@ -581,22 +511,34 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
 
     // Check ownership
     if (product.authorName !== username) {
-      res.status(403).json({ status: 'error', message: 'You can only edit your own products' });
+      res.status(403).json({
+        status: 'error',
+        message: 'You can only edit your own products',
+      });
       return;
     }
 
-    const { title, description, genre, tags, readme, images, link, logo, youtubeUrl } =
-      req.body as {
-        title?: string;
-        description?: string;
-        genre?: string;
-        tags?: string[];
-        readme?: string;
-        images?: string[];
-        link?: string;
-        logo?: string;
-        youtubeUrl?: string;
-      };
+    const {
+      title,
+      description,
+      genre,
+      tags,
+      readme,
+      images,
+      link,
+      logo,
+      youtubeUrl,
+    } = req.body as {
+      title?: string;
+      description?: string;
+      genre?: string;
+      tags?: string[];
+      readme?: string;
+      images?: string[];
+      link?: string;
+      logo?: string;
+      youtubeUrl?: string;
+    };
 
     const updates: Record<string, unknown> = {};
     if (title !== undefined) updates.title = title;
@@ -626,7 +568,9 @@ router.delete('/api/products/:id', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!username) {
-    res.status(401).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(401)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
@@ -639,7 +583,10 @@ router.delete('/api/products/:id', async (req, res): Promise<void> => {
 
     // Check ownership
     if (product.authorName !== username) {
-      res.status(403).json({ status: 'error', message: 'You can only delete your own products' });
+      res.status(403).json({
+        status: 'error',
+        message: 'You can only delete your own products',
+      });
       return;
     }
 
@@ -660,7 +607,9 @@ router.put('/api/products/:id/reschedule', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!username) {
-    res.status(401).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(401)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
@@ -683,7 +632,9 @@ router.put('/api/products/:id/reschedule', async (req, res): Promise<void> => {
     const { launchDate } = req.body as { launchDate: string };
 
     if (!launchDate) {
-      res.status(400).json({ status: 'error', message: 'launchDate is required' });
+      res
+        .status(400)
+        .json({ status: 'error', message: 'launchDate is required' });
       return;
     }
 
@@ -704,19 +655,30 @@ router.post('/api/products/:id/report', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!username) {
-    res.status(401).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(401)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
   try {
-    const { reason, notes } = req.body as { reason: ReportReason; notes: string };
+    const { reason, notes } = req.body as {
+      reason: ReportReason;
+      notes: string;
+    };
 
     if (!reason) {
       res.status(400).json({ status: 'error', message: 'reason is required' });
       return;
     }
 
-    const updatedProduct = await reportProduct(productId, username, username, reason, notes || '');
+    const updatedProduct = await reportProduct(
+      productId,
+      username,
+      username,
+      reason,
+      notes || ''
+    );
     if (!updatedProduct) {
       res.status(404).json({ status: 'error', message: 'Product not found' });
       return;
@@ -740,7 +702,9 @@ router.get('/api/mod/reviews', async (_req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!subredditName || !username) {
-    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
@@ -748,7 +712,9 @@ router.get('/api/mod/reviews', async (_req, res): Promise<void> => {
   const isAdmin = await isSubredditAdmin(subredditName, username);
 
   if (!isMod && !isAdmin) {
-    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator or admin access required' });
     return;
   }
 
@@ -771,7 +737,9 @@ router.put('/api/mod/products/:id/status', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!subredditName || !username) {
-    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
@@ -779,19 +747,28 @@ router.put('/api/mod/products/:id/status', async (req, res): Promise<void> => {
   const isAdmin = await isSubredditAdmin(subredditName, username);
 
   if (!isMod && !isAdmin) {
-    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator or admin access required' });
     return;
   }
 
   try {
-    const { status, reviewNotes } = req.body as { status: ProductStatus; reviewNotes?: string };
+    const { status, reviewNotes } = req.body as {
+      status: ProductStatus;
+      reviewNotes?: string;
+    };
 
     if (!status) {
       res.status(400).json({ status: 'error', message: 'status is required' });
       return;
     }
 
-    const updatedProduct = await updateProductStatus(productId, status, reviewNotes);
+    const updatedProduct = await updateProductStatus(
+      productId,
+      status,
+      reviewNotes
+    );
     if (!updatedProduct) {
       res.status(404).json({ status: 'error', message: 'Product not found' });
       return;

@@ -16,14 +16,27 @@ const getAdminsKey = (subredditName: string): string =>
 const getDefaultSettings = (subredditName: string): SubredditSettings => ({
   subredditName,
   rules: null, // null means use DEFAULT_RULES
-  categories: ['General', 'Productivity', 'Developer Tools', 'Design', 'AI/ML', 'SaaS', 'Mobile', 'Gaming', 'Education', 'Other'],
+  categories: [
+    'General',
+    'Productivity',
+    'Developer Tools',
+    'Design',
+    'AI/ML',
+    'SaaS',
+    'Mobile',
+    'Gaming',
+    'Education',
+    'Other',
+  ],
   tags: ['Free', 'Freemium', 'Paid', 'Open Source', 'Beta', 'New'],
   admins: [],
   updatedAt: new Date().toISOString(),
 });
 
 // Get subreddit settings
-export const getSubredditSettings = async (subredditName: string): Promise<SubredditSettings> => {
+export const getSubredditSettings = async (
+  subredditName: string
+): Promise<SubredditSettings> => {
   const settingsKey = getSettingsKey(subredditName);
   const settingsJson = await redis.get(settingsKey);
 
@@ -35,7 +48,9 @@ export const getSubredditSettings = async (subredditName: string): Promise<Subre
 };
 
 // Get effective rules (custom or default)
-export const getEffectiveRules = async (subredditName: string): Promise<string[]> => {
+export const getEffectiveRules = async (
+  subredditName: string
+): Promise<string[]> => {
   const settings = await getSubredditSettings(subredditName);
   return settings.rules ?? DEFAULT_RULES;
 };
@@ -60,7 +75,6 @@ export const updateSubredditSettings = async (
   return updatedSettings;
 };
 
-// Check if a user is an admin for the subreddit
 export const isSubredditAdmin = async (
   subredditName: string,
   username: string
@@ -69,7 +83,6 @@ export const isSubredditAdmin = async (
   return settings.admins.includes(username);
 };
 
-// Add an admin to the subreddit
 export const addSubredditAdmin = async (
   subredditName: string,
   username: string,
@@ -119,4 +132,3 @@ export const updateTags = async (
 ): Promise<SubredditSettings> => {
   return updateSubredditSettings(subredditName, { tags });
 };
-

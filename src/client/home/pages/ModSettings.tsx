@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useApp } from '../context/AppContext';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../shared/types/api';
-import { ProxiedImage } from '../components/ProxiedImage';
 import { HiPlus, HiX, HiTrash, HiCheck, HiRefresh } from 'react-icons/hi';
 import { BiUpvote } from 'react-icons/bi';
 import { TbMessageReport } from 'react-icons/tb';
@@ -544,7 +543,7 @@ export const ModSettings = () => {
                     className="border border-gray-200 rounded-xl p-4"
                   >
                     <div className="flex items-start gap-4">
-                      <ProxiedImage
+                      <img
                         src={product.logo}
                         alt={product.title}
                         className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
@@ -613,4 +612,7 @@ export const ModSettings = () => {
     </div>
   );
 };
+
+
+
 

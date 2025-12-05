@@ -1,9 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useUser } from '../context/AppContext';
-import { ProxiedImage } from '../components/ProxiedImage';
 import { ProductData } from '../../../shared/types/api';
-import { FiArrowUpRight, FiEdit2, FiTrash2, FiCalendar, FiExternalLink } from 'react-icons/fi';
+import {
+  FiArrowUpRight,
+  FiEdit2,
+  FiTrash2,
+  FiCalendar,
+  FiExternalLink,
+} from 'react-icons/fi';
 import { BiUpvote } from 'react-icons/bi';
 import { HiX } from 'react-icons/hi';
 import { navigateTo } from '@devvit/web/client';
@@ -19,6 +24,7 @@ type WeekOption = {
   value: string;
   label: string;
   startDate: Date;
+  endDate: Date;
 };
 
 const generateWeekOptions = (): WeekOption[] => {
@@ -27,15 +33,21 @@ const generateWeekOptions = (): WeekOption[] => {
   const startOfWeek = new Date(today);
   const day = startOfWeek.getDay();
   startOfWeek.setDate(startOfWeek.getDate() - day + (day === 0 ? -6 : 1));
+  startOfWeek.setHours(0, 0, 0, 0); // Normalize time
 
   for (let i = 0; i < 12; i++) {
     const weekStart = new Date(startOfWeek);
     weekStart.setDate(weekStart.getDate() + i * 7);
+    weekStart.setHours(0, 0, 0, 0); // Ensure consistent time
+
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 6);
+    weekEnd.setHours(23, 59, 59, 999);
 
     const weekNum = getWeekNumber(weekStart);
-    const startMonth = weekStart.toLocaleDateString('en-US', { month: 'short' });
+    const startMonth = weekStart.toLocaleDateString('en-US', {
+      month: 'short',
+    });
     const endMonth = weekEnd.toLocaleDateString('en-US', { month: 'short' });
 
     const dateRange =
@@ -43,10 +55,14 @@ const generateWeekOptions = (): WeekOption[] => {
         ? `${startMonth} ${weekStart.getDate()}-${weekEnd.getDate()}`
         : `${startMonth} ${weekStart.getDate()}-${endMonth} ${weekEnd.getDate()}`;
 
+    // Use a stable string value (YYYY-MM-DD format) instead of full ISO
+    const valueKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
+
     weeks.push({
-      value: weekStart.toISOString(),
+      value: valueKey,
       label: `Week ${weekNum} (${dateRange})`,
       startDate: weekStart,
+      endDate: weekEnd,
     });
   }
 
@@ -54,27 +70,35 @@ const generateWeekOptions = (): WeekOption[] => {
 };
 
 const getWeekNumber = (date: Date): number => {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const d = new Date(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  );
   const dayNum = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 };
 
-const generateDaysForWeek = (weekStart: Date): { value: string; label: string }[] => {
+const generateDaysForWeek = (
+  weekStart: Date
+): { value: string; label: string }[] => {
   const days: { value: string; label: string }[] = [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   for (let i = 0; i < 7; i++) {
     const day = new Date(weekStart);
-    day.setDate(day.getDate() + i);
+    day.setDate(weekStart.getDate() + i);
     day.setHours(0, 0, 0, 0);
 
+    // Skip past days
     if (day < today) continue;
 
+    // Use stable YYYY-MM-DD format for value
+    const valueKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+
     days.push({
-      value: day.toISOString(),
+      value: valueKey,
       label: day.toLocaleDateString('en-US', {
         weekday: 'long',
         month: 'short',
@@ -96,7 +120,9 @@ export const Account = ({ username }: AccountProps) => {
   // Modal states
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(
+    null
+  );
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRescheduling, setIsRescheduling] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -107,7 +133,9 @@ export const Account = ({ username }: AccountProps) => {
   const [selectedDay, setSelectedDay] = useState('');
   const weekOptions = generateWeekOptions();
   const selectedWeekData = weekOptions.find((w) => w.value === selectedWeek);
-  const daysForWeek = selectedWeekData ? generateDaysForWeek(selectedWeekData.startDate) : [];
+  const daysForWeek = selectedWeekData
+    ? generateDaysForWeek(selectedWeekData.startDate)
+    : [];
 
   const isOwnProfile = currentUser?.username === username;
 
@@ -136,7 +164,9 @@ export const Account = ({ username }: AccountProps) => {
   });
 
   const launchedCount = products.filter((p) => p.status === 'launched').length;
-  const scheduledCount = products.filter((p) => p.status === 'scheduled').length;
+  const scheduledCount = products.filter(
+    (p) => p.status === 'scheduled'
+  ).length;
 
   const handleDelete = async () => {
     if (!selectedProduct) return;
@@ -171,11 +201,14 @@ export const Account = ({ username }: AccountProps) => {
     setRescheduleError(null);
 
     try {
-      const res = await fetch(`/api/products/${selectedProduct.id}/reschedule`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ launchDate: selectedDay }),
-      });
+      const res = await fetch(
+        `/api/products/${selectedProduct.id}/reschedule`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ launchDate: selectedDay }),
+        }
+      );
 
       if (!res.ok) {
         const err = await res.json();
@@ -183,13 +216,17 @@ export const Account = ({ username }: AccountProps) => {
       }
 
       const updated = await res.json();
-      setProducts((prev) => prev.map((p) => (p.id === selectedProduct.id ? updated : p)));
+      setProducts((prev) =>
+        prev.map((p) => (p.id === selectedProduct.id ? updated : p))
+      );
       setShowRescheduleModal(false);
       setSelectedProduct(null);
       setSelectedWeek('');
       setSelectedDay('');
     } catch (err) {
-      setRescheduleError(err instanceof Error ? err.message : 'Failed to reschedule');
+      setRescheduleError(
+        err instanceof Error ? err.message : 'Failed to reschedule'
+      );
     } finally {
       setIsRescheduling(false);
     }
@@ -240,7 +277,8 @@ export const Account = ({ username }: AccountProps) => {
               </button>
             </div>
             <p className="text-gray-600 text-sm">
-              {launchedCount} launch{launchedCount !== 1 ? 'es' : ''} • {scheduledCount} scheduled
+              {launchedCount} launch{launchedCount !== 1 ? 'es' : ''} •{' '}
+              {scheduledCount} scheduled
             </p>
           </div>
         </div>
@@ -250,7 +288,9 @@ export const Account = ({ username }: AccountProps) => {
           <button
             onClick={() => setActiveTab('all')}
             className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-              activeTab === 'all' ? 'bg-white shadow text-gray-900' : 'text-gray-600 hover:text-gray-900'
+              activeTab === 'all'
+                ? 'bg-white shadow text-gray-900'
+                : 'text-gray-600 hover:text-gray-900'
             }`}
           >
             All ({products.length})
@@ -258,7 +298,9 @@ export const Account = ({ username }: AccountProps) => {
           <button
             onClick={() => setActiveTab('launched')}
             className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-              activeTab === 'launched' ? 'bg-white shadow text-gray-900' : 'text-gray-600 hover:text-gray-900'
+              activeTab === 'launched'
+                ? 'bg-white shadow text-gray-900'
+                : 'text-gray-600 hover:text-gray-900'
             }`}
           >
             Launched ({launchedCount})
@@ -266,7 +308,9 @@ export const Account = ({ username }: AccountProps) => {
           <button
             onClick={() => setActiveTab('scheduled')}
             className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-              activeTab === 'scheduled' ? 'bg-white shadow text-gray-900' : 'text-gray-600 hover:text-gray-900'
+              activeTab === 'scheduled'
+                ? 'bg-white shadow text-gray-900'
+                : 'text-gray-600 hover:text-gray-900'
             }`}
           >
             Scheduled ({scheduledCount})
@@ -285,7 +329,7 @@ export const Account = ({ username }: AccountProps) => {
                 key={product.id}
                 className="flex items-center gap-4 p-4 border border-gray-200 rounded-xl hover:border-gray-300 transition-colors"
               >
-                <ProxiedImage
+                <img
                   src={product.logo}
                   alt={product.title}
                   className="w-14 h-14 rounded-xl object-cover flex-shrink-0"
@@ -308,7 +352,9 @@ export const Account = ({ username }: AccountProps) => {
                       </button>
                     )}
                   </div>
-                  <p className="text-sm text-gray-600 truncate">{product.description}</p>
+                  <p className="text-sm text-gray-600 truncate">
+                    {product.description}
+                  </p>
                   <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                     <span className="flex items-center gap-1">
                       <BiUpvote className="w-3.5 h-3.5" /> {product.upvotes}
@@ -380,11 +426,14 @@ export const Account = ({ username }: AccountProps) => {
 
             <div className="p-4">
               <p className="text-gray-600 mb-4">
-                Are you sure you want to delete <strong>{selectedProduct.title}</strong>? This action
-                cannot be undone.
+                Are you sure you want to delete{' '}
+                <strong>{selectedProduct.title}</strong>? This action cannot be
+                undone.
               </p>
 
-              {deleteError && <p className="text-sm text-red-600 mb-4">{deleteError}</p>}
+              {deleteError && (
+                <p className="text-sm text-red-600 mb-4">{deleteError}</p>
+              )}
 
               <div className="flex gap-3">
                 <button
@@ -426,11 +475,14 @@ export const Account = ({ username }: AccountProps) => {
 
             <div className="p-4 flex flex-col gap-4">
               <p className="text-sm text-gray-600">
-                Select a new launch date for <strong>{selectedProduct.title}</strong>
+                Select a new launch date for{' '}
+                <strong>{selectedProduct.title}</strong>
               </p>
 
               <div>
-                <label className="block text-sm font-semibold mb-2">Select Week</label>
+                <label className="block text-sm font-semibold mb-2">
+                  Select Week
+                </label>
                 <select
                   value={selectedWeek}
                   onChange={(e) => {
@@ -450,7 +502,9 @@ export const Account = ({ username }: AccountProps) => {
 
               {selectedWeek && (
                 <div>
-                  <label className="block text-sm font-semibold mb-2">Select Day</label>
+                  <label className="block text-sm font-semibold mb-2">
+                    Select Day
+                  </label>
                   <select
                     value={selectedDay}
                     onChange={(e) => setSelectedDay(e.target.value)}
@@ -466,7 +520,9 @@ export const Account = ({ username }: AccountProps) => {
                 </div>
               )}
 
-              {rescheduleError && <p className="text-sm text-red-600">{rescheduleError}</p>}
+              {rescheduleError && (
+                <p className="text-sm text-red-600">{rescheduleError}</p>
+              )}
 
               <div className="flex gap-3 pt-2">
                 <button
@@ -494,4 +550,3 @@ export const Account = ({ username }: AccountProps) => {
     </div>
   );
 };
-

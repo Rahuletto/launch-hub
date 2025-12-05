@@ -2,7 +2,6 @@ import { useState, type MouseEvent } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { Product } from '../../../shared/types/Product';
 import { BiSolidUpvote, BiUpvote } from 'react-icons/bi';
-import { ProxiedImage } from './ProxiedImage';
 import { useUser } from '../context/AppContext';
 
 type ProductCardProps = {
@@ -31,7 +30,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
       className="flex flex-row gap-8 justify-between group hover:bg-gray-300/30 rounded-xl p-1 pl-1.5 cursor-pointer"
     >
       <div className="flex items-center gap-4">
-        <ProxiedImage
+        <img
           src={product.logo}
           alt={product.title}
           className="w-14 h-14 rounded-lg object-cover bg-gray-500"

@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { FaPlus } from 'react-icons/fa6';
-import { context } from '@devvit/web/client';
+import { context, showForm } from '@devvit/web/client';
 import { useUser, useApp } from '../context/AppContext';
 import { useNavigate, useRoute } from '../context/RouterContext';
 import { HiChevronLeft, HiCog, HiUser, HiShieldCheck } from 'react-icons/hi';
+import { SubredditSettings } from '../../../shared/types/api';
 
 export const Header = () => {
   const navigate = useNavigate();
@@ -53,16 +54,6 @@ export const Header = () => {
         </button>
       </div>
       <div className="flex items-center gap-2">
-        {canAccessMod && (
-          <button
-            onClick={() => navigate('/mod')}
-            className="p-2 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
-            title="Mod Tools"
-          >
-            <HiShieldCheck className="w-5 h-5 text-accent" />
-          </button>
-        )}
-
         <button
           className={`px-3 py-1 flex items-center bg-accent text-white gap-2 font-semibold rounded-lg hover:bg-accent/70 cursor-pointer transition-all duration-300`}
           onClick={() => navigate('/submit')}
@@ -85,7 +76,9 @@ export const Header = () => {
           {showMenu && (
             <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50">
               <div className="px-4 py-2 border-b border-gray-100">
-                <p className="text-sm font-semibold truncate">{user?.username || 'Guest'}</p>
+                <p className="text-sm font-semibold truncate">
+                  {user?.username || 'Guest'}
+                </p>
               </div>
 
               <button

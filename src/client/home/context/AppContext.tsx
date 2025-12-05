@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from 'react';
 import { InitResponse } from '../../../shared/types/api';
 
 type AppData = {
@@ -59,7 +65,11 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     void fetchInit();
   }, []);
 
-  return <AppContext.Provider value={{ data, loading, error }}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={{ data, loading, error }}>
+      {children}
+    </AppContext.Provider>
+  );
 };
 
 export const useApp = () => {
@@ -70,7 +80,9 @@ export const useApp = () => {
 
 export const useUser = () => {
   const { data } = useApp();
-  return data ? { username: data.username, userId: data.userId, avatar: data.userAvatar } : null;
+  return data
+    ? { username: data.username, userId: data.userId, avatar: data.userAvatar }
+    : null;
 };
 
 export const usePostId = () => {

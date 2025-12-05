@@ -2,16 +2,16 @@ import { ChangeEvent, FormEvent, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useUser } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
-import { ImageUpload } from '../components/ImageUpload';
-import { MultiImageUpload } from '../components/MultiImageUpload';
+
 import { DEFAULT_RULES, SubredditSettings } from '../../../shared/types/api';
 import { HiCheck, HiChevronLeft, HiChevronRight } from 'react-icons/hi';
+import { DevvitImagePicker } from '../components/DevvitImagePicker';
+import { DevvitMultiImagePicker } from '../components/DevvitMultiimagePicker';
 
 type SubmitProps = {
   editProductId?: string;
 };
 
-// Week data type for scheduling
 type WeekOption = {
   value: string;
   label: string;
@@ -19,7 +19,7 @@ type WeekOption = {
   endDate: Date;
 };
 
-// Generate weeks for scheduling (next 12 weeks)
+
 const generateWeekOptions = (): WeekOption[] => {
   const weeks: WeekOption[] = [];
   const today = new Date();
@@ -38,7 +38,9 @@ const generateWeekOptions = (): WeekOption[] => {
     weekEnd.setHours(23, 59, 59, 999);
 
     const weekNum = getWeekNumber(weekStart);
-    const startMonth = weekStart.toLocaleDateString('en-US', { month: 'short' });
+    const startMonth = weekStart.toLocaleDateString('en-US', {
+      month: 'short',
+    });
     const endMonth = weekEnd.toLocaleDateString('en-US', { month: 'short' });
 
     const dateRange =
@@ -61,15 +63,19 @@ const generateWeekOptions = (): WeekOption[] => {
 };
 
 const getWeekNumber = (date: Date): number => {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const d = new Date(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  );
   const dayNum = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() + 4 - dayNum);
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 };
 
-// Generate days for selected week
-const generateDaysForWeek = (weekStart: Date): { value: string; label: string }[] => {
+
+const generateDaysForWeek = (
+  weekStart: Date
+): { value: string; label: string }[] => {
   const days: { value: string; label: string }[] = [];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -207,7 +213,9 @@ export const Submit = ({ editProductId }: SubmitProps) => {
   const handleTagToggle = (tag: string) => {
     setFormData((prev) => ({
       ...prev,
-      tags: prev.tags.includes(tag) ? prev.tags.filter((t) => t !== tag) : [...prev.tags, tag],
+      tags: prev.tags.includes(tag)
+        ? prev.tags.filter((t) => t !== tag)
+        : [...prev.tags, tag],
     }));
   };
 
@@ -225,7 +233,8 @@ export const Submit = ({ editProductId }: SubmitProps) => {
   );
 
   const daysForWeek = useMemo(
-    () => (selectedWeekData ? generateDaysForWeek(selectedWeekData.startDate) : []),
+    () =>
+      selectedWeekData ? generateDaysForWeek(selectedWeekData.startDate) : [],
     [selectedWeekData]
   );
 
@@ -240,7 +249,6 @@ export const Submit = ({ editProductId }: SubmitProps) => {
     setError(null);
 
     try {
-      // Combine tags
       const allTags = [...formData.tags];
       if (formData.otherTags) {
         const otherTagsArray = formData.otherTags
@@ -250,11 +258,11 @@ export const Submit = ({ editProductId }: SubmitProps) => {
         allTags.push(...otherTagsArray);
       }
 
-      // Determine genre
       const genre =
-        formData.genre === 'Other' && formData.otherGenre ? formData.otherGenre : formData.genre;
+        formData.genre === 'Other' && formData.otherGenre
+          ? formData.otherGenre
+          : formData.genre;
 
-      // Convert YYYY-MM-DD to ISO string for API
       const launchDateISO = formData.launchDate
         ? new Date(formData.launchDate + 'T00:00:00').toISOString()
         : new Date().toISOString();
@@ -272,7 +280,9 @@ export const Submit = ({ editProductId }: SubmitProps) => {
         launchDate: launchDateISO,
       };
 
-      const url = editProductId ? `/api/products/${editProductId}` : '/api/products';
+      const url = editProductId
+        ? `/api/products/${editProductId}`
+        : '/api/products';
       const method = editProductId ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
@@ -302,7 +312,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
       case 1:
         return formData.title.trim() && formData.description.trim();
       case 2:
-        return formData.genre.trim() && (formData.genre !== 'Other' || formData.otherGenre.trim());
+        return (
+          formData.genre.trim() &&
+          (formData.genre !== 'Other' || formData.otherGenre.trim())
+        );
       case 3:
         return formData.selectedWeek && formData.launchDate;
       default:
@@ -326,8 +339,13 @@ export const Submit = ({ editProductId }: SubmitProps) => {
               <h3 className="font-semibold mb-3">Rules</h3>
               <ul className="space-y-2">
                 {effectiveRules.map((rule, index) => (
-                  <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
-                    <span className="text-accent font-medium">{index + 1}.</span>
+                  <li
+                    key={index}
+                    className="flex items-start gap-2 text-sm text-gray-700"
+                  >
+                    <span className="text-accent font-medium">
+                      {index + 1}.
+                    </span>
                     {rule}
                   </li>
                 ))}
@@ -341,7 +359,9 @@ export const Submit = ({ editProductId }: SubmitProps) => {
                 onChange={(e) => setRulesAccepted(e.target.checked)}
                 className="w-5 h-5 accent-accent cursor-pointer"
               />
-              <span className="text-sm">I have read and accept the submission rules</span>
+              <span className="text-sm">
+                I have read and accept the submission rules
+              </span>
             </label>
           </div>
         );
@@ -352,7 +372,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
             <h2 className="text-xl font-bold">Product Information</h2>
 
             <div>
-              <label htmlFor="title" className="block text-sm font-semibold mb-2">
+              <label
+                htmlFor="title"
+                className="block text-sm font-semibold mb-2"
+              >
                 Name *
               </label>
               <input
@@ -368,7 +391,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
             </div>
 
             <div>
-              <label htmlFor="description" className="block text-sm font-semibold mb-2">
+              <label
+                htmlFor="description"
+                className="block text-sm font-semibold mb-2"
+              >
                 Tagline *
               </label>
               <textarea
@@ -384,7 +410,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
             </div>
 
             <div>
-              <label htmlFor="link" className="block text-sm font-semibold mb-2">
+              <label
+                htmlFor="link"
+                className="block text-sm font-semibold mb-2"
+              >
                 Product Link
               </label>
               <input
@@ -398,14 +427,19 @@ export const Submit = ({ editProductId }: SubmitProps) => {
               />
             </div>
 
-            <ImageUpload
+            <DevvitImagePicker
               value={formData.logo}
-              onChange={(url) => setFormData((prev) => ({ ...prev, logo: url }))}
+              onChange={(url) =>
+                setFormData((prev) => ({ ...prev, logo: url }))
+              }
               label="Logo"
             />
 
             <div>
-              <label htmlFor="readme" className="block text-sm font-semibold mb-2">
+              <label
+                htmlFor="readme"
+                className="block text-sm font-semibold mb-2"
+              >
                 Description (Markdown)
               </label>
               <textarea
@@ -420,7 +454,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
             </div>
 
             <div>
-              <label htmlFor="youtubeUrl" className="block text-sm font-semibold mb-2">
+              <label
+                htmlFor="youtubeUrl"
+                className="block text-sm font-semibold mb-2"
+              >
                 YouTube Demo Video
               </label>
               <input
@@ -434,9 +471,11 @@ export const Submit = ({ editProductId }: SubmitProps) => {
               />
             </div>
 
-            <MultiImageUpload
+            <DevvitMultiImagePicker
               value={formData.images}
-              onChange={(urls) => setFormData((prev) => ({ ...prev, images: urls }))}
+              onChange={(urls) =>
+                setFormData((prev) => ({ ...prev, images: urls }))
+              }
               label="Product Images"
               maxImages={4}
             />
@@ -449,7 +488,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
             <h2 className="text-xl font-bold">Category & Tags</h2>
 
             <div>
-              <label htmlFor="genre" className="block text-sm font-semibold mb-2">
+              <label
+                htmlFor="genre"
+                className="block text-sm font-semibold mb-2"
+              >
                 Category *
               </label>
               <select
@@ -470,7 +512,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
 
             {formData.genre === 'Other' && (
               <div>
-                <label htmlFor="otherGenre" className="block text-sm font-semibold mb-2">
+                <label
+                  htmlFor="otherGenre"
+                  className="block text-sm font-semibold mb-2"
+                >
                   Specify Category *
                 </label>
                 <input
@@ -499,7 +544,9 @@ export const Submit = ({ editProductId }: SubmitProps) => {
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     }`}
                   >
-                    {formData.tags.includes(tag) && <HiCheck className="inline w-4 h-4 mr-1" />}
+                    {formData.tags.includes(tag) && (
+                      <HiCheck className="inline w-4 h-4 mr-1" />
+                    )}
                     {tag}
                   </button>
                 ))}
@@ -507,7 +554,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
             </div>
 
             <div>
-              <label htmlFor="otherTags" className="block text-sm font-semibold mb-2">
+              <label
+                htmlFor="otherTags"
+                className="block text-sm font-semibold mb-2"
+              >
                 Other Tags (comma-separated)
               </label>
               <input
@@ -532,7 +582,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
             </p>
 
             <div>
-              <label htmlFor="selectedWeek" className="block text-sm font-semibold mb-2">
+              <label
+                htmlFor="selectedWeek"
+                className="block text-sm font-semibold mb-2"
+              >
                 Select Week to Launch
               </label>
               <select
@@ -553,7 +606,10 @@ export const Submit = ({ editProductId }: SubmitProps) => {
 
             {formData.selectedWeek && (
               <div>
-                <label htmlFor="launchDate" className="block text-sm font-semibold mb-2">
+                <label
+                  htmlFor="launchDate"
+                  className="block text-sm font-semibold mb-2"
+                >
                   Pick Date of Launch
                 </label>
                 <select
@@ -577,7 +633,9 @@ export const Submit = ({ editProductId }: SubmitProps) => {
               <div className="bg-accent/10 rounded-lg p-4">
                 <p className="text-sm text-gray-700">
                   <span className="font-semibold">Scheduled launch:</span>{' '}
-                  {new Date(formData.launchDate + 'T00:00:00').toLocaleDateString('en-US', {
+                  {new Date(
+                    formData.launchDate + 'T00:00:00'
+                  ).toLocaleDateString('en-US', {
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',
@@ -654,7 +712,11 @@ export const Submit = ({ editProductId }: SubmitProps) => {
                 disabled={loading || !canProceed()}
                 className="flex items-center gap-2 px-6 py-3 bg-accent text-white rounded-full hover:bg-accent/90 cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'Submitting...' : editProductId ? 'Save Changes' : 'Submit Product'}
+                {loading
+                  ? 'Submitting...'
+                  : editProductId
+                    ? 'Save Changes'
+                    : 'Submit Product'}
               </button>
             )}
           </div>
