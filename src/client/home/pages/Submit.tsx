@@ -131,6 +131,8 @@ export const Submit = ({ editProductId }: SubmitProps) => {
     launchDate: '',
   });
 
+  const [initialData, setInitialData] = useState<typeof formData | null>(null);
+
   const weekOptions = useMemo(() => generateWeekOptions(), []);
 
   // Fetch settings on mount
@@ -158,7 +160,7 @@ export const Submit = ({ editProductId }: SubmitProps) => {
         const res = await fetch(`/api/products/${editProductId}`);
         if (res.ok) {
           const product = await res.json();
-          setFormData({
+          const data = {
             title: product.title,
             description: product.description,
             genre: product.genre,
@@ -172,7 +174,9 @@ export const Submit = ({ editProductId }: SubmitProps) => {
             images: product.images || [],
             selectedWeek: '',
             launchDate: product.launchDate || '',
-          });
+          };
+          setFormData(data);
+          setInitialData(data);
           // Skip rules step when editing
           setStep(1);
           setRulesAccepted(true);
@@ -305,6 +309,11 @@ export const Submit = ({ editProductId }: SubmitProps) => {
     }
   };
 
+  const isDirty = useMemo(() => {
+    if (!initialData) return true; // New product
+    return JSON.stringify(formData) !== JSON.stringify(initialData);
+  }, [formData, initialData]);
+
   const canProceed = () => {
     switch (step) {
       case 0:
@@ -317,7 +326,8 @@ export const Submit = ({ editProductId }: SubmitProps) => {
           (formData.genre !== 'Other' || formData.otherGenre.trim())
         );
       case 3:
-        return formData.selectedWeek && formData.launchDate;
+        // Last step validation + dirty check if editing
+        return formData.selectedWeek && formData.launchDate && isDirty;
       default:
         return false;
     }

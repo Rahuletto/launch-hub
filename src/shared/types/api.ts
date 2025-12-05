@@ -20,7 +20,7 @@ export const DEFAULT_RULES = [
   'No duplicate submissions',
 ];
 
-export type ProductStatus = 'draft' | 'scheduled' | 'launched' | 'under_review' | 'removed';
+export type ProductStatus = 'draft' | 'scheduled' | 'launched' | 'under_review' | 'removed' | 'action_required';
 
 // Predefined report reasons for Devvit form
 export const REPORT_REASONS = [

@@ -20,6 +20,8 @@ import {
   updateProductStatus,
   rescheduleProduct,
   reportProduct,
+  dismissReports,
+  deleteReport,
   getProductsUnderReview,
 } from './core/products';
 import {
@@ -490,12 +492,13 @@ router.get('/api/users/:username/products', async (req, res): Promise<void> => {
 
 // ============== Product Management Endpoints ==============
 
-// Update product (owner only)
+// Update product (owner or mod/admin)
 router.put('/api/products/:id', async (req, res): Promise<void> => {
   const productId = req.params.id;
+  const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
 
-  if (!username) {
+  if (!username || !subredditName) {
     res
       .status(401)
       .json({ status: 'error', message: 'Authentication required' });
@@ -509,8 +512,11 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
       return;
     }
 
-    // Check ownership
-    if (product.authorName !== username) {
+    const isMod = await checkIsModerator(subredditName, username);
+    const isAdmin = await isSubredditAdmin(subredditName, username);
+
+    // Check ownership or mod/admin status
+    if (product.authorName !== username && !isMod && !isAdmin) {
       res.status(403).json({
         status: 'error',
         message: 'You can only edit your own products',
@@ -551,6 +557,13 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
     if (logo !== undefined) updates.logo = logo;
     if (youtubeUrl !== undefined) updates.youtubeUrl = youtubeUrl;
 
+    // If product was needing action, put it back to under_review on edit
+    // This removes the 'action_required' status and lets mods review again
+    if (product.status === 'action_required') {
+      updates.status = 'under_review';
+      updates.reviewNotes = ''; // Clear notes
+    }
+
     const updatedProduct = await updateProduct(productId, updates);
     res.json(updatedProduct);
   } catch (error) {
@@ -562,12 +575,13 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
   }
 });
 
-// Delete product (owner only)
+// Delete product (owner or mod/admin)
 router.delete('/api/products/:id', async (req, res): Promise<void> => {
   const productId = req.params.id;
+  const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
 
-  if (!username) {
+  if (!username || !subredditName) {
     res
       .status(401)
       .json({ status: 'error', message: 'Authentication required' });
@@ -581,8 +595,11 @@ router.delete('/api/products/:id', async (req, res): Promise<void> => {
       return;
     }
 
-    // Check ownership
-    if (product.authorName !== username) {
+    const isMod = await checkIsModerator(subredditName, username);
+    const isAdmin = await isSubredditAdmin(subredditName, username);
+
+    // Check ownership or mod/admin status
+    if (product.authorName !== username && !isMod && !isAdmin) {
       res.status(403).json({
         status: 'error',
         message: 'You can only delete your own products',
@@ -594,6 +611,40 @@ router.delete('/api/products/:id', async (req, res): Promise<void> => {
     res.json({ status: 'success', message: 'Product deleted' });
   } catch (error) {
     console.error('Error deleting product:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Get all products for mods (Launch Queue / Manage Listing)
+router.get('/api/mod/products', async (_req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const products = await getProductsBySubreddit(subredditName, true);
+    res.json(products);
+  } catch (error) {
+    console.error('Error fetching mod products:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -687,6 +738,86 @@ router.post('/api/products/:id/report', async (req, res): Promise<void> => {
     res.json({ status: 'success', message: 'Report submitted' });
   } catch (error) {
     console.error('Error reporting product:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Dismiss reports (mod/admin only)
+router.post('/api/mod/products/:id/dismiss-reports', async (req, res): Promise<void> => {
+  const productId = req.params.id;
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const updatedProduct = await dismissReports(productId);
+    if (!updatedProduct) {
+      res.status(404).json({ status: 'error', message: 'Product not found' });
+      return;
+    }
+
+    res.json(updatedProduct);
+  } catch (error) {
+    console.error('Error dismissing reports:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Delete specific report (mod/admin only)
+router.delete('/api/mod/products/:id/reports/:reportId', async (req, res): Promise<void> => {
+  const { id: productId, reportId } = req.params;
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const updatedProduct = await deleteReport(productId, reportId);
+    if (!updatedProduct) {
+      res.status(404).json({ status: 'error', message: 'Product not found' });
+      return;
+    }
+
+    res.json(updatedProduct);
+  } catch (error) {
+    console.error('Error deleting report:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',

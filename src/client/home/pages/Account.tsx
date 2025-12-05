@@ -17,7 +17,7 @@ type AccountProps = {
   username: string;
 };
 
-type TabType = 'all' | 'launched' | 'scheduled';
+type TabType = 'all' | 'launched' | 'scheduled' | 'under_review';
 
 // Week option for rescheduling
 type WeekOption = {
@@ -160,12 +160,16 @@ export const Account = ({ username }: AccountProps) => {
     if (activeTab === 'all') return true;
     if (activeTab === 'launched') return p.status === 'launched';
     if (activeTab === 'scheduled') return p.status === 'scheduled';
+    if (activeTab === 'under_review') return p.status === 'under_review' || p.status === 'action_required';
     return true;
   });
 
   const launchedCount = products.filter((p) => p.status === 'launched').length;
   const scheduledCount = products.filter(
     (p) => p.status === 'scheduled'
+  ).length;
+  const underReviewCount = products.filter(
+    (p) => p.status === 'under_review' || p.status === 'action_required'
   ).length;
 
   const handleDelete = async () => {
@@ -278,7 +282,7 @@ export const Account = ({ username }: AccountProps) => {
             </div>
             <p className="text-gray-600 text-sm">
               {launchedCount} launch{launchedCount !== 1 ? 'es' : ''} •{' '}
-              {scheduledCount} scheduled
+              {scheduledCount} scheduled • {underReviewCount} under review
             </p>
           </div>
         </div>
@@ -314,6 +318,16 @@ export const Account = ({ username }: AccountProps) => {
             }`}
           >
             Scheduled ({scheduledCount})
+          </button>
+          <button
+            onClick={() => setActiveTab('under_review')}
+            className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
+              activeTab === 'under_review'
+                ? 'bg-white shadow text-gray-900'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            Under Review ({underReviewCount})
           </button>
         </div>
 
@@ -355,6 +369,11 @@ export const Account = ({ username }: AccountProps) => {
                   <p className="text-sm text-gray-600 truncate">
                     {product.description}
                   </p>
+                  {product.status === 'action_required' && product.reviewNotes && (
+                    <p className="text-xs text-red-600 mt-1 font-medium">
+                      Mod Note: {product.reviewNotes}
+                    </p>
+                  )}
                   <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                     <span className="flex items-center gap-1">
                       <BiUpvote className="w-3.5 h-3.5" /> {product.upvotes}
@@ -370,8 +389,13 @@ export const Account = ({ username }: AccountProps) => {
                       </span>
                     )}
                     {product.status === 'under_review' && (
-                      <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-xs font-medium">
+                      <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">
                         Under Review
+                      </span>
+                    )}
+                    {product.status === 'action_required' && (
+                      <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded-full text-xs font-medium">
+                        Changes Requested
                       </span>
                     )}
                   </div>

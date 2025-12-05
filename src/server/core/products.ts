@@ -29,7 +29,7 @@ const generateReportId = (): string => {
 // Check if a product should be visible (launched and not removed/under_review)
 const isProductVisible = (product: ProductData): boolean => {
   // Only show launched products, or scheduled products that have passed their launch date
-  if (product.status === 'removed' || product.status === 'under_review') {
+  if (product.status === 'removed' || product.status === 'under_review' || product.status === 'action_required') {
     return false;
   }
 
@@ -249,8 +249,23 @@ export const reportProduct = async (
     createdAt: new Date().toISOString(),
   };
 
-  const updatedReports = [...product.reports, newReport];
+  const currentReports = product.reports || [];
+  const updatedReports = [...currentReports, newReport];
 
+  return updateProduct(productId, { reports: updatedReports });
+};
+
+// Dismiss/Clear reports for a product
+export const dismissReports = async (productId: string): Promise<ProductData | null> => {
+  return updateProduct(productId, { reports: [] });
+};
+
+// Delete a specific report
+export const deleteReport = async (productId: string, reportId: string): Promise<ProductData | null> => {
+  const product = await getProductById(productId);
+  if (!product) return null;
+
+  const updatedReports = (product.reports || []).filter((r) => r.id !== reportId);
   return updateProduct(productId, { reports: updatedReports });
 };
 
@@ -260,7 +275,7 @@ export const getProductsUnderReview = async (
 ): Promise<ProductData[]> => {
   const allProducts = await getProductsBySubreddit(subredditName, true);
   return allProducts.filter(
-    (p) => p.status === 'under_review' || p.reports.length > 0
+    (p) => p.status === 'under_review' || (p.reports && p.reports.length > 0)
   );
 };
 

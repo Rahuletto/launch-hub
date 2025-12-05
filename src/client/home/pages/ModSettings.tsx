@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useApp } from '../context/AppContext';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../shared/types/api';
-import { HiPlus, HiX, HiTrash, HiCheck, HiRefresh } from 'react-icons/hi';
+import { HiPlus, HiX, HiTrash, HiCheck, HiRefresh, HiPencil, HiExclamation } from 'react-icons/hi';
 import { BiUpvote } from 'react-icons/bi';
 import { TbMessageReport } from 'react-icons/tb';
 
-type TabType = 'rules' | 'categories' | 'tags' | 'admins' | 'reviews';
+type TabType = 'rules' | 'categories' | 'tags' | 'admins' | 'reviews' | 'launch-queue' | 'manage-listings';
 
 export const ModSettings = () => {
   const navigate = useNavigate();
@@ -29,9 +29,18 @@ export const ModSettings = () => {
   const [newAdminUsername, setNewAdminUsername] = useState('');
   const [addingAdmin, setAddingAdmin] = useState(false);
 
-  // Reviews
+  // Reviews & Products
   const [reviewProducts, setReviewProducts] = useState<ProductData[]>([]);
+  const [allProducts, setAllProducts] = useState<ProductData[]>([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [listingFilter, setListingFilter] = useState('');
+  const [listingSort, setListingSort] = useState<'newest' | 'upvotes'>('newest');
+
+  // Request Changes Modal
+  const [showRequestChangesModal, setShowRequestChangesModal] = useState(false);
+  const [selectedProductForChanges, setSelectedProductForChanges] = useState<ProductData | null>(null);
+  const [changeRequestNotes, setChangeRequestNotes] = useState('');
 
   const isMod = data?.isMod ?? false;
   const isAdmin = data?.isAdmin ?? false;
@@ -67,6 +76,8 @@ export const ModSettings = () => {
   useEffect(() => {
     if (activeTab === 'reviews' && canManage) {
       fetchReviews();
+    } else if ((activeTab === 'launch-queue' || activeTab === 'manage-listings') && canManage) {
+      fetchModProducts();
     }
   }, [activeTab, canManage]);
 
@@ -82,6 +93,38 @@ export const ModSettings = () => {
       console.error('Error fetching reviews:', err);
     } finally {
       setLoadingReviews(false);
+    }
+  };
+
+  const fetchModProducts = async () => {
+    setLoadingProducts(true);
+    try {
+      const res = await fetch('/api/mod/products');
+      if (res.ok) {
+        const data = await res.json();
+        setAllProducts(data);
+      }
+    } catch (err) {
+      console.error('Error fetching mod products:', err);
+    } finally {
+      setLoadingProducts(false);
+    }
+  };
+
+  const handleDeleteProduct = async (productId: string) => {
+    if (!confirm('Are you sure you want to delete this product?')) return;
+    
+    try {
+      const res = await fetch(`/api/products/${productId}`, { method: 'DELETE' });
+      if (res.ok) {
+        setAllProducts(prev => prev.filter(p => p.id !== productId));
+        setSuccess('Product deleted');
+        setTimeout(() => setSuccess(null), 3000);
+      } else {
+        throw new Error('Failed to delete');
+      }
+    } catch (err) {
+      setError('Failed to delete product');
     }
   };
 
@@ -202,10 +245,15 @@ export const ModSettings = () => {
 
   const handleUpdateProductStatus = async (
     productId: string,
-    status: 'launched' | 'removed',
+    status: 'launched' | 'removed' | 'action_required',
     reviewNotes?: string
   ) => {
     try {
+      // If approving, we probably want to dismiss reports too so it leaves the queue
+      if (status === 'launched') {
+        await fetch(`/api/mod/products/${productId}/dismiss-reports`, { method: 'POST' });
+      }
+
       const res = await fetch(`/api/mod/products/${productId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -217,13 +265,51 @@ export const ModSettings = () => {
         throw new Error(err.message || 'Failed to update status');
       }
 
-      // Refresh reviews
       fetchReviews();
-      setSuccess(`Product ${status === 'removed' ? 'removed' : 'approved'}`);
+      setSuccess(
+        status === 'removed' 
+          ? 'Product removed' 
+          : status === 'action_required' 
+            ? 'Changes requested' 
+            : 'Product approved'
+      );
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update status');
     }
+  };
+
+  const handleDeleteReport = async (productId: string, reportId: string) => {
+    try {
+      const res = await fetch(`/api/mod/products/${productId}/reports/${reportId}`, {
+        method: 'DELETE',
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to delete report');
+      }
+
+      fetchReviews();
+      setSuccess('Report dismissed');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete report');
+    }
+  };
+
+  const openRequestChangesModal = (product: ProductData, prefillNote?: string) => {
+    setSelectedProductForChanges(product);
+    setChangeRequestNotes(prefillNote || '');
+    setShowRequestChangesModal(true);
+  };
+
+  const handleSubmitChangeRequest = async () => {
+    if (!selectedProductForChanges) return;
+    await handleUpdateProductStatus(selectedProductForChanges.id, 'action_required', changeRequestNotes);
+    setShowRequestChangesModal(false);
+    setSelectedProductForChanges(null);
+    setChangeRequestNotes('');
   };
 
   if (loading) {
@@ -255,7 +341,19 @@ export const ModSettings = () => {
     { id: 'tags', label: 'Tags' },
     { id: 'admins', label: 'Admins', modOnly: true },
     { id: 'reviews', label: 'Reviews' },
+    { id: 'launch-queue', label: 'Launch Queue' },
+    { id: 'manage-listings', label: 'Manage Listings' },
   ];
+
+  const scheduledProducts = allProducts.filter(p => p.status === 'scheduled')
+    .sort((a, b) => new Date(a.launchDate).getTime() - new Date(b.launchDate).getTime());
+
+  const launchedProducts = allProducts.filter(p => p.status === 'launched')
+    .filter(p => p.title.toLowerCase().includes(listingFilter.toLowerCase()))
+    .sort((a, b) => {
+      if (listingSort === 'upvotes') return b.upvotes - a.upvotes;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
   return (
     <div className="flex flex-col min-h-screen px-6 py-8">
@@ -265,7 +363,6 @@ export const ModSettings = () => {
           {isMod ? 'Moderator' : 'Admin'} access for r/{data?.subredditName}
         </p>
 
-        {/* Status messages */}
         {error && (
           <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">{error}</div>
         )}
@@ -273,7 +370,6 @@ export const ModSettings = () => {
           <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm">{success}</div>
         )}
 
-        {/* Tabs */}
         <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-lg mb-6 overflow-x-auto">
           {tabs
             .filter((tab) => !tab.modOnly || isMod)
@@ -292,7 +388,6 @@ export const ModSettings = () => {
             ))}
         </div>
 
-        {/* Rules Tab */}
         {activeTab === 'rules' && (
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
@@ -368,7 +463,6 @@ export const ModSettings = () => {
           </div>
         )}
 
-        {/* Categories Tab */}
         {activeTab === 'categories' && (
           <div className="flex flex-col gap-4">
             <h2 className="text-lg font-semibold">Product Categories</h2>
@@ -417,7 +511,6 @@ export const ModSettings = () => {
           </div>
         )}
 
-        {/* Tags Tab */}
         {activeTab === 'tags' && (
           <div className="flex flex-col gap-4">
             <h2 className="text-lg font-semibold">Available Tags</h2>
@@ -466,7 +559,6 @@ export const ModSettings = () => {
           </div>
         )}
 
-        {/* Admins Tab (Mod only) */}
         {activeTab === 'admins' && isMod && (
           <div className="flex flex-col gap-4">
             <h2 className="text-lg font-semibold">Manage Admins</h2>
@@ -515,7 +607,6 @@ export const ModSettings = () => {
           </div>
         )}
 
-        {/* Reviews Tab */}
         {activeTab === 'reviews' && (
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
@@ -549,7 +640,12 @@ export const ModSettings = () => {
                         className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
                       />
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold">{product.title}</h3>
+                        <button
+                          onClick={() => navigate(`/product/${product.id}`)}
+                          className="font-semibold hover:text-accent hover:underline text-left cursor-pointer"
+                        >
+                          {product.title}
+                        </button>
                         <p className="text-sm text-gray-600 truncate">{product.description}</p>
                         <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                           <span>by u/{product.authorName}</span>
@@ -560,14 +656,14 @@ export const ModSettings = () => {
                       </div>
                     </div>
 
-                    {product.reports.length > 0 && (
+                    {(product.reports?.length ?? 0) > 0 && (
                       <div className="mt-4 pt-4 border-t border-gray-100">
                         <p className="text-sm font-medium mb-2 flex items-center gap-1">
-                          <TbMessageReport className="w-4 h-4" /> {product.reports.length} Report
-                          {product.reports.length > 1 ? 's' : ''}
+                          <TbMessageReport className="w-4 h-4" /> {product.reports!.length} Report
+                          {product.reports!.length > 1 ? 's' : ''}
                         </p>
                         <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
-                          {product.reports.map((report) => (
+                          {product.reports!.map((report) => (
                             <div
                               key={report.id}
                               className="text-xs p-2 bg-gray-50 rounded-lg"
@@ -582,6 +678,22 @@ export const ModSettings = () => {
                                 <p className="text-gray-600">{report.notes}</p>
                               )}
                               <p className="text-gray-400 mt-1">by u/{report.reporterName}</p>
+                              <div className="flex justify-end gap-2 mt-2 border-t border-gray-200 pt-2">
+                                <button
+                                  onClick={() => handleDeleteReport(product.id, report.id)}
+                                  className="p-1 hover:bg-red-100 text-gray-400 hover:text-red-600 rounded cursor-pointer"
+                                  title="Dismiss Report"
+                                >
+                                  <HiX className="w-4 h-4" />
+                                </button>
+                                <button
+                                  onClick={() => openRequestChangesModal(product, `Reported for: ${report.reason} - ${report.notes}`)}
+                                  className="p-1 hover:bg-amber-100 text-gray-400 hover:text-amber-600 rounded cursor-pointer"
+                                  title="Request Changes based on this report"
+                                >
+                                  <HiCheck className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -595,12 +707,231 @@ export const ModSettings = () => {
                       >
                         <HiCheck className="w-4 h-4" /> Approve
                       </button>
+
+                      <button
+                        onClick={() => openRequestChangesModal(product)}
+                        className="flex items-center gap-1 px-4 py-2 bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200 cursor-pointer text-sm font-medium"
+                      >
+                        <HiExclamation className="w-4 h-4" /> Request Changes
+                      </button>
+                      
+                      <button
+                        onClick={() => navigate(`/submit/${product.id}`)}
+                        className="flex items-center gap-1 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 cursor-pointer text-sm font-medium"
+                      >
+                        <HiPencil className="w-4 h-4" /> Edit
+                      </button>
+
                       <button
                         onClick={() => handleUpdateProductStatus(product.id, 'removed', 'Removed by moderator')}
                         className="flex items-center gap-1 px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 cursor-pointer text-sm font-medium"
                       >
                         <HiTrash className="w-4 h-4" /> Remove
                       </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Request Changes Modal */}
+        {showRequestChangesModal && selectedProductForChanges && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
+              <div className="flex items-center justify-between p-4 border-b border-gray-200">
+                <h3 className="text-lg font-semibold">Request Changes</h3>
+                <button
+                  onClick={() => {
+                    setShowRequestChangesModal(false);
+                    setSelectedProductForChanges(null);
+                    setChangeRequestNotes('');
+                  }}
+                  className="p-1 hover:bg-gray-100 rounded-lg cursor-pointer"
+                >
+                  <HiX className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4">
+                <p className="text-gray-600 mb-4">
+                  Explain what changes are required for <strong>{selectedProductForChanges.title}</strong>.
+                  The product will be hidden until updated.
+                </p>
+
+                <textarea
+                  value={changeRequestNotes}
+                  onChange={(e) => setChangeRequestNotes(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent h-32 resize-none"
+                  placeholder="Reason for requesting changes..."
+                />
+
+                <div className="flex gap-3 mt-4">
+                  <button
+                    onClick={() => {
+                      setShowRequestChangesModal(false);
+                      setSelectedProductForChanges(null);
+                      setChangeRequestNotes('');
+                    }}
+                    className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 cursor-pointer font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSubmitChangeRequest}
+                    disabled={!changeRequestNotes.trim()}
+                    className="flex-1 px-4 py-2 bg-accent text-white rounded-full hover:bg-accent/90 cursor-pointer font-medium disabled:opacity-50"
+                  >
+                    Request Changes
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+
+
+        {activeTab === 'launch-queue' && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Launch Queue</h2>
+              <button
+                onClick={fetchModProducts}
+                disabled={loadingProducts}
+                className="p-2 hover:bg-gray-100 rounded-lg cursor-pointer"
+              >
+                <HiRefresh className={`w-5 h-5 ${loadingProducts ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+
+            {loadingProducts ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
+              </div>
+            ) : scheduledProducts.length === 0 ? (
+              <p className="text-sm text-gray-500 text-center py-8">No scheduled products</p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {scheduledProducts.map((product) => (
+                  <div key={product.id} className="border border-gray-200 rounded-xl p-4">
+                    <div className="flex items-start gap-4">
+                      <img
+                        src={product.logo}
+                        alt={product.title}
+                        className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <button
+                          onClick={() => navigate(`/product/${product.id}`)}
+                          className="font-semibold hover:text-accent hover:underline text-left cursor-pointer"
+                        >
+                          {product.title}
+                        </button>
+                        <p className="text-sm text-gray-600 truncate">{product.description}</p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Scheduled for: {new Date(product.launchDate).toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => navigate(`/submit/${product.id}`)}
+                          className="p-2 hover:bg-gray-100 rounded-lg cursor-pointer text-gray-600 hover:text-accent"
+                        >
+                          <HiPencil className="w-5 h-5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteProduct(product.id)}
+                          className="p-2 hover:bg-red-50 rounded-lg cursor-pointer text-gray-600 hover:text-red-600"
+                        >
+                          <HiTrash className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'manage-listings' && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Manage Listings</h2>
+              <button
+                onClick={fetchModProducts}
+                disabled={loadingProducts}
+                className="p-2 hover:bg-gray-100 rounded-lg cursor-pointer"
+              >
+                <HiRefresh className={`w-5 h-5 ${loadingProducts ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+
+            <div className="flex gap-4">
+              <input
+                type="text"
+                placeholder="Filter by title..."
+                value={listingFilter}
+                onChange={(e) => setListingFilter(e.target.value)}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+              <select
+                value={listingSort}
+                onChange={(e) => setListingSort(e.target.value as 'newest' | 'upvotes')}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer"
+              >
+                <option value="newest">Newest</option>
+                <option value="upvotes">Most Upvotes</option>
+              </select>
+            </div>
+
+            {loadingProducts ? (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
+              </div>
+            ) : launchedProducts.length === 0 ? (
+              <p className="text-sm text-gray-500 text-center py-8">No products found</p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {launchedProducts.map((product) => (
+                  <div key={product.id} className="border border-gray-200 rounded-xl p-4">
+                    <div className="flex items-start gap-4">
+                      <img
+                        src={product.logo}
+                        alt={product.title}
+                        className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <button
+                          onClick={() => navigate(`/product/${product.id}`)}
+                          className="font-semibold hover:text-accent hover:underline text-left cursor-pointer"
+                        >
+                          {product.title}
+                        </button>
+                        <p className="text-sm text-gray-600 truncate">{product.description}</p>
+                        <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                          <span>by u/{product.authorName}</span>
+                          <span className="flex items-center gap-1">
+                            <BiUpvote className="w-3.5 h-3.5" /> {product.upvotes}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => navigate(`/submit/${product.id}`)}
+                          className="p-2 hover:bg-gray-100 rounded-lg cursor-pointer text-gray-600 hover:text-accent"
+                        >
+                          <HiPencil className="w-5 h-5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteProduct(product.id)}
+                          className="p-2 hover:bg-red-50 rounded-lg cursor-pointer text-gray-600 hover:text-red-600"
+                        >
+                          <HiTrash className="w-5 h-5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
