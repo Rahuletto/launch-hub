@@ -1,11 +1,18 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  ReactNode,
-} from 'react';
-import { InitResponse } from '../../../shared/types/api';
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { InitResponse, LaunchPeriod } from '../../../shared/types/api';
+
+type PostSettingsResponse = {
+  postId: string;
+  subredditName: string;
+  title: string;
+  launchPeriod: LaunchPeriod;
+  enabledCategories: string[] | null;
+  enabledTags: string[] | null;
+  effectiveCategories: string[];
+  effectiveTags: string[];
+  allCategories: string[];
+  allTags: string[];
+};
 
 type AppData = {
   postId: string;
@@ -16,12 +23,21 @@ type AppData = {
   subredditId: string;
   isMod: boolean;
   isAdmin: boolean;
+  launchPeriod: LaunchPeriod;
+  postTitle: string;
+  effectiveCategories: string[];
+  effectiveTags: string[];
+  allCategories: string[];
+  allTags: string[];
+  enabledCategories: string[] | null;
+  enabledTags: string[] | null;
 };
 
 type AppContextValue = {
   data: AppData | null;
   loading: boolean;
   error: string | null;
+  refetchSettings: () => Promise<void>;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -38,22 +54,52 @@ export const AppProvider = ({ children }: AppProviderProps) => {
   useEffect(() => {
     const fetchInit = async () => {
       try {
-        const res = await fetch('/api/init');
-        if (!res.ok) {
-          const err = await res.json();
+        const [initRes, settingsRes] = await Promise.all([
+          fetch('/api/init'),
+          fetch('/api/post-settings'),
+        ]);
+
+        if (!initRes.ok) {
+          const err = await initRes.json();
           throw new Error(err.message || 'Failed to initialize');
         }
-        const json: InitResponse = await res.json();
-        console.log(json);
+
+        const initJson: InitResponse = await initRes.json();
+
+        let postSettings: PostSettingsResponse = {
+          postId: initJson.postId,
+          subredditName: initJson.subredditName,
+          title: 'prodhunt',
+          launchPeriod: 'daily_weekly',
+          enabledCategories: null,
+          enabledTags: null,
+          effectiveCategories: [],
+          effectiveTags: [],
+          allCategories: [],
+          allTags: [],
+        };
+
+        if (settingsRes.ok) {
+          postSettings = await settingsRes.json();
+        }
+
         setData({
-          postId: json.postId,
-          username: json.username,
-          userId: json.username,
-          userAvatar: json.userAvatar,
-          subredditName: json.subredditName,
-          subredditId: json.subredditId,
-          isMod: json.isMod,
-          isAdmin: json.isAdmin,
+          postId: initJson.postId,
+          username: initJson.username,
+          userId: initJson.username,
+          userAvatar: initJson.userAvatar,
+          subredditName: initJson.subredditName,
+          subredditId: initJson.subredditId,
+          isMod: initJson.isMod,
+          isAdmin: initJson.isAdmin,
+          launchPeriod: postSettings.launchPeriod,
+          postTitle: postSettings.title,
+          effectiveCategories: postSettings.effectiveCategories,
+          effectiveTags: postSettings.effectiveTags,
+          allCategories: postSettings.allCategories,
+          allTags: postSettings.allTags,
+          enabledCategories: postSettings.enabledCategories,
+          enabledTags: postSettings.enabledTags,
         });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
@@ -65,8 +111,34 @@ export const AppProvider = ({ children }: AppProviderProps) => {
     void fetchInit();
   }, []);
 
+  const refetchSettings = async () => {
+    try {
+      const settingsRes = await fetch('/api/post-settings');
+      if (settingsRes.ok) {
+        const postSettings: PostSettingsResponse = await settingsRes.json();
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                launchPeriod: postSettings.launchPeriod,
+                postTitle: postSettings.title,
+                effectiveCategories: postSettings.effectiveCategories,
+                effectiveTags: postSettings.effectiveTags,
+                allCategories: postSettings.allCategories,
+                allTags: postSettings.allTags,
+                enabledCategories: postSettings.enabledCategories,
+                enabledTags: postSettings.enabledTags,
+              }
+            : null
+        );
+      }
+    } catch (err) {
+      console.error('Failed to refetch settings:', err);
+    }
+  };
+
   return (
-    <AppContext.Provider value={{ data, loading, error }}>
+    <AppContext.Provider value={{ data, loading, error, refetchSettings }}>
       {children}
     </AppContext.Provider>
   );
@@ -93,4 +165,32 @@ export const usePostId = () => {
 export const useSubreddit = () => {
   const { data } = useApp();
   return data?.subredditName ?? null;
+};
+
+export const useLaunchPeriod = () => {
+  const { data } = useApp();
+  return data?.launchPeriod ?? 'daily_weekly';
+};
+
+export const useCategories = () => {
+  const { data } = useApp();
+  return {
+    effective: data?.effectiveCategories ?? [],
+    all: data?.allCategories ?? [],
+    enabled: data?.enabledCategories,
+  };
+};
+
+export const useTags = () => {
+  const { data } = useApp();
+  return {
+    effective: data?.effectiveTags ?? [],
+    all: data?.allTags ?? [],
+    enabled: data?.enabledTags,
+  };
+};
+
+export const usePostTitle = () => {
+  const { data } = useApp();
+  return data?.postTitle ?? 'prodhunt';
 };

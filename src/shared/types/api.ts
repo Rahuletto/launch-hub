@@ -11,7 +11,6 @@ export type InitResponse = {
 
 export const DEFAULT_PRODUCT_LOGO = '/default-icon.png';
 
-// Default predefined rules (used when subreddit hasn't set custom rules)
 export const DEFAULT_RULES = [
   'Products must be your own creation or you must have permission to submit',
   'No spam, scams, or misleading content',
@@ -20,9 +19,14 @@ export const DEFAULT_RULES = [
   'No duplicate submissions',
 ];
 
-export type ProductStatus = 'draft' | 'scheduled' | 'launched' | 'under_review' | 'removed' | 'action_required';
+export type ProductStatus =
+  | 'draft'
+  | 'scheduled'
+  | 'launched'
+  | 'under_review'
+  | 'removed'
+  | 'action_required';
 
-// Predefined report reasons for Devvit form
 export const REPORT_REASONS = [
   'Spam or misleading content',
   'Not a real product',
@@ -49,15 +53,15 @@ export type ProductData = {
   title: string;
   description: string;
   upvotes: number;
-  upvotedBy: string[]; // Array of user IDs who upvoted
+  upvotedBy: string[];
   genre: string;
   tags: string[];
   readme: string;
   images: string[];
   link: string;
-  logo: string; // Default: DEFAULT_PRODUCT_LOGO
+  logo: string;
   youtubeUrl: string;
-  launchDate: string; // ISO date string for scheduled launch
+  launchDate: string;
   status: ProductStatus;
   reports: Report[];
   reviewNotes: string;
@@ -69,15 +73,14 @@ export type ProductData = {
   updatedAt: string;
 };
 
-// Keep Product as alias for backward compatibility
 export type Product = ProductData;
 
 export type SubredditSettings = {
   subredditName: string;
-  rules: string[] | null; // null = use DEFAULT_RULES
+  rules: string[] | null;
   categories: string[];
   tags: string[];
-  admins: string[]; // usernames who can manage listings (not Reddit mods)
+  admins: string[];
   updatedAt: string;
 };
 
@@ -86,4 +89,24 @@ export type UserRole = {
   role: 'admin';
   addedBy: string;
   addedAt: string;
+};
+
+export const LAUNCH_PERIODS = ['daily', 'weekly', 'daily_weekly'] as const;
+export type LaunchPeriod = (typeof LAUNCH_PERIODS)[number];
+
+export const LAUNCH_PERIOD_LABELS: Record<LaunchPeriod, string> = {
+  daily: 'Daily',
+  weekly: 'Weekly',
+  daily_weekly: 'Daily & Weekly',
+};
+
+export type PostSettings = {
+  postId: string;
+  subredditName: string;
+  title: string;
+  launchPeriod: LaunchPeriod;
+  enabledCategories: string[] | null;
+  enabledTags: string[] | null;
+  updatedAt: string;
+  updatedBy: string;
 };

@@ -19,7 +19,7 @@ type AccountProps = {
 
 type TabType = 'all' | 'launched' | 'scheduled' | 'under_review';
 
-// Week option for rescheduling
+
 type WeekOption = {
   value: string;
   label: string;
@@ -33,12 +33,12 @@ const generateWeekOptions = (): WeekOption[] => {
   const startOfWeek = new Date(today);
   const day = startOfWeek.getDay();
   startOfWeek.setDate(startOfWeek.getDate() - day + (day === 0 ? -6 : 1));
-  startOfWeek.setHours(0, 0, 0, 0); // Normalize time
+  startOfWeek.setHours(0, 0, 0, 0); 
 
   for (let i = 0; i < 12; i++) {
     const weekStart = new Date(startOfWeek);
     weekStart.setDate(weekStart.getDate() + i * 7);
-    weekStart.setHours(0, 0, 0, 0); // Ensure consistent time
+    weekStart.setHours(0, 0, 0, 0); 
 
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 6);
@@ -55,7 +55,7 @@ const generateWeekOptions = (): WeekOption[] => {
         ? `${startMonth} ${weekStart.getDate()}-${weekEnd.getDate()}`
         : `${startMonth} ${weekStart.getDate()}-${endMonth} ${weekEnd.getDate()}`;
 
-    // Use a stable string value (YYYY-MM-DD format) instead of full ISO
+    
     const valueKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
 
     weeks.push({
@@ -91,10 +91,10 @@ const generateDaysForWeek = (
     day.setDate(weekStart.getDate() + i);
     day.setHours(0, 0, 0, 0);
 
-    // Skip past days
+    
     if (day < today) continue;
 
-    // Use stable YYYY-MM-DD format for value
+    
     const valueKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 
     days.push({
@@ -117,7 +117,7 @@ export const Account = ({ username }: AccountProps) => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabType>('all');
 
-  // Modal states
+  
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(
@@ -128,7 +128,7 @@ export const Account = ({ username }: AccountProps) => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
 
-  // Reschedule form
+  
   const [selectedWeek, setSelectedWeek] = useState('');
   const [selectedDay, setSelectedDay] = useState('');
   const weekOptions = generateWeekOptions();

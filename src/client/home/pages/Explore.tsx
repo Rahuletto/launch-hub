@@ -1,51 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { HiSearch, HiFilter, HiSortDescending } from 'react-icons/hi';
-import { SubredditSettings } from '../../../shared/types/api';
 import { useProducts } from '../context/ProductContext';
+import { useCategories, useTags } from '../context/AppContext';
 import { ProductCard } from '../components/Product';
 
 export const Explore = () => {
   const { products, loading, error } = useProducts();
+  const { effective: effectiveCategories } = useCategories();
+  const { effective: effectiveTags } = useTags();
 
-  const [settings, setSettings] = useState<SubredditSettings | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [tagFilter, setTagFilter] = useState<string>('all');
   const [sort, setSort] = useState<'newest' | 'upvotes' | 'az'>('newest');
-  const [loadingSettings, setLoadingSettings] = useState(true);
-
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await fetch('/api/settings');
-        if (res.ok) {
-          const data: SubredditSettings = await res.json();
-          setSettings(data);
-        }
-      } catch (err) {
-        console.error('Error fetching settings:', err);
-      } finally {
-        setLoadingSettings(false);
-      }
-    };
-
-    void fetchSettings();
-  }, []);
-
-  const mergedCategories = useMemo(() => {
-    const base = settings?.categories ?? [];
-    const productCategories = Array.from(
-      new Set(
-        products
-          .map((p) => p.genre)
-          .filter((genre): genre is string => Boolean(genre?.trim()))
-      )
-    );
-
-    return Array.from(new Set([...base, ...productCategories]));
-  }, [products, settings]);
 
   const categoriesWithProducts = useMemo(() => {
-    return mergedCategories
+    return effectiveCategories
       .map((name) => {
         const items = products.filter(
           (p) => p.genre?.toLowerCase() === name.toLowerCase()
@@ -53,7 +23,7 @@ export const Explore = () => {
         return { name, items };
       })
       .filter((entry) => entry.items.length > 0);
-  }, [mergedCategories, products]);
+  }, [effectiveCategories, products]);
 
   const categoryCards = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -64,7 +34,17 @@ export const Explore = () => {
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
+
     let list = products.filter((p) => {
+      const categoryMatch = effectiveCategories.length === 0 || 
+        effectiveCategories.some(cat => cat.toLowerCase() === p.genre?.toLowerCase());
+      
+      const tagMatch = effectiveTags.length === 0 ||
+        p.tags.some(tag => effectiveTags.some(et => et.toLowerCase() === tag.toLowerCase()));
+
+      if (!categoryMatch && effectiveCategories.length > 0) return false;
+      if (!tagMatch && effectiveTags.length > 0) return false;
+
       if (!term) return true;
       const inTitle = p.title.toLowerCase().includes(term);
       const inDesc = p.description.toLowerCase().includes(term);
@@ -76,6 +56,12 @@ export const Explore = () => {
     if (categoryFilter !== 'all') {
       list = list.filter(
         (p) => p.genre?.toLowerCase() === categoryFilter.toLowerCase()
+      );
+    }
+
+    if (tagFilter !== 'all') {
+      list = list.filter((p) =>
+        p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())
       );
     }
 
@@ -92,9 +78,7 @@ export const Explore = () => {
     }
 
     return sorted;
-  }, [products, search, categoryFilter, sort]);
-
-  const isLoading = loading || loadingSettings;
+  }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories, effectiveTags]);
 
   return (
     <main className="min-h-screen px-6 py-8">
@@ -126,13 +110,29 @@ export const Explore = () => {
                 className="text-sm focus:outline-none bg-transparent cursor-pointer"
               >
                 <option value="all">All categories</option>
-                {categoriesWithProducts.map(({ name }) => (
+                {effectiveCategories.map((name) => (
                   <option key={name} value={name}>
                     {name}
                   </option>
                 ))}
               </select>
             </div>
+            {effectiveTags.length > 0 && (
+              <div className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-white">
+                <select
+                  value={tagFilter}
+                  onChange={(e) => setTagFilter(e.target.value)}
+                  className="text-sm focus:outline-none bg-transparent cursor-pointer"
+                >
+                  <option value="all">All tags</option>
+                  {effectiveTags.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-white">
               <HiSortDescending className="w-4 h-4 text-gray-500" />
               <select
@@ -148,7 +148,7 @@ export const Explore = () => {
           </div>
         </div>
 
-        {isLoading ? (
+        {loading ? (
           <div className="flex justify-center py-12">
             <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full" />
           </div>

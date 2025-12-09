@@ -26,11 +26,14 @@
       "domains": ["i.ibb.co", "images.unsplash.com"]
     }
   },
+  "forms": {
+    "postCreateForm": "/internal/form/post-create-submit"
+  },
   "menu": {
     "items": [
       {
         "label": "Create a new post",
-        "description": "prodhunt",
+        "description": "Create a new prodhunt post with custom settings",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
@@ -41,3 +44,4 @@
     "onAppInstall": "/internal/on-app-install"
   }
 }
+

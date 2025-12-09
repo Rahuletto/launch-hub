@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy } from 'react';
 import { useProduct, useProducts } from '../context/ProductContext';
-import { useUser } from '../context/AppContext';
+import { useUser, useTags } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { BiCategoryAlt, BiSolidUpvote, BiUpvote } from 'react-icons/bi';
 import { Product as ProductClass } from '../../../shared/types/Product';
@@ -13,7 +13,6 @@ const MarkdownPreview = lazy(() => import('@uiw/react-markdown-preview'));
 import { navigateTo } from '@devvit/web/client';
 import { FiArrowUpRight } from 'react-icons/fi';
 import { HiHashtag } from 'react-icons/hi2';
-import { Carousel } from 'react-responsive-carousel';
 import { TbMessageReport } from 'react-icons/tb';
 import { FaYoutube } from 'react-icons/fa';
 import { HiX } from 'react-icons/hi';
@@ -27,6 +26,7 @@ export const Product = ({ id }: ProductProps) => {
   const { updateProduct } = useProducts();
   const user = useUser();
   const navigate = useNavigate();
+  const { effective: effectiveTags } = useTags();
   const [product, setProduct] = useState<ProductClass | null>(
     productFromContext
   );
@@ -181,18 +181,27 @@ export const Product = ({ id }: ProductProps) => {
                   <p>{product.description}</p>
                 </div>
                 <div className="flex flex-wrap gap-2 my-3">
-                  <span className="text-gray-700 text-xs flex items-center gap-1">
+                  <button
+                    onClick={() => navigate(`/browse/category/${encodeURIComponent(product.genre.split(',')[0]!)}`)}
+                    className="text-gray-700 text-xs flex items-center gap-1 px-2 py-1 rounded-full hover:bg-accent/10 hover:text-accent cursor-pointer transition-colors"
+                  >
                     <BiCategoryAlt className="w-4 h-4" />{' '}
                     {product.genre.split(',')[0]!}
-                  </span>
-                  {product.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="text-gray-700 text-xs flex items-center gap-1"
-                    >
-                      <HiHashtag className="w-4 h-4" /> {tag}
-                    </span>
-                  ))}
+                  </button>
+                  {product.tags
+                    .filter((tag) => 
+                      effectiveTags.length === 0 || 
+                      effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase())
+                    )
+                    .map((tag) => (
+                      <button
+                        key={tag}
+                        onClick={() => navigate(`/browse/tag/${encodeURIComponent(tag)}`)}
+                        className="text-gray-700 text-xs flex items-center gap-1 px-2 py-1 rounded-full hover:bg-blue-100 hover:text-blue-600 cursor-pointer transition-colors"
+                      >
+                        <HiHashtag className="w-4 h-4" /> {tag}
+                      </button>
+                    ))}
                 </div>
               </div>
             </div>

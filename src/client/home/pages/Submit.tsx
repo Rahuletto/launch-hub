@@ -1,6 +1,6 @@
 import { ChangeEvent, FormEvent, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from '../context/RouterContext';
-import { useUser } from '../context/AppContext';
+import { useUser, useCategories, useTags } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
 
 import { DEFAULT_RULES, SubredditSettings } from '../../../shared/types/api';
@@ -26,12 +26,12 @@ const generateWeekOptions = (): WeekOption[] => {
   const startOfWeek = new Date(today);
   const day = startOfWeek.getDay();
   startOfWeek.setDate(startOfWeek.getDate() - day + (day === 0 ? -6 : 1));
-  startOfWeek.setHours(0, 0, 0, 0); // Normalize time
+  startOfWeek.setHours(0, 0, 0, 0); 
 
   for (let i = 0; i < 12; i++) {
     const weekStart = new Date(startOfWeek);
     weekStart.setDate(weekStart.getDate() + i * 7);
-    weekStart.setHours(0, 0, 0, 0); // Ensure consistent time
+    weekStart.setHours(0, 0, 0, 0); 
 
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 6);
@@ -48,7 +48,7 @@ const generateWeekOptions = (): WeekOption[] => {
         ? `${startMonth} ${weekStart.getDate()}-${weekEnd.getDate()}`
         : `${startMonth} ${weekStart.getDate()}-${endMonth} ${weekEnd.getDate()}`;
 
-    // Use a stable string value (YYYY-MM-DD format) instead of full ISO
+    
     const valueKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
 
     weeks.push({
@@ -85,10 +85,10 @@ const generateDaysForWeek = (
     day.setDate(weekStart.getDate() + i);
     day.setHours(0, 0, 0, 0);
 
-    // Skip past days
+    
     if (day < today) continue;
 
-    // Use stable YYYY-MM-DD format for value
+    
     const valueKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 
     days.push({
@@ -108,6 +108,8 @@ export const Submit = ({ editProductId }: SubmitProps) => {
   const navigate = useNavigate();
   const user = useUser();
   const { refresh } = useProducts();
+  const { effective: effectiveCategories } = useCategories();
+  const { effective: effectiveTags } = useTags();
 
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -140,7 +142,7 @@ export const Submit = ({ editProductId }: SubmitProps) => {
 
   const weekOptions = useMemo(() => generateWeekOptions(), []);
 
-  // Fetch settings on mount
+  
   useEffect(() => {
     const fetchSettings = async () => {
       try {
@@ -156,7 +158,7 @@ export const Submit = ({ editProductId }: SubmitProps) => {
     void fetchSettings();
   }, []);
 
-  // Fetch product data if editing
+  
   useEffect(() => {
     if (!editProductId) return;
 
@@ -182,7 +184,7 @@ export const Submit = ({ editProductId }: SubmitProps) => {
           };
           setFormData(data);
           setInitialData(data);
-          // Skip rules step when editing
+          
           setStep(1);
           setRulesAccepted(true);
         }
@@ -194,23 +196,13 @@ export const Submit = ({ editProductId }: SubmitProps) => {
   }, [editProductId]);
 
   const effectiveRules = settings?.rules ?? DEFAULT_RULES;
-  const categories = settings?.categories ?? [
-    'General',
-    'Productivity',
-    'Developer Tools',
-    'Design',
-    'AI/ML',
-    'SaaS',
-    'Other',
-  ];
-  const availableTags = settings?.tags ?? [
-    'Free',
-    'Freemium',
-    'Paid',
-    'Open Source',
-    'Beta',
-    'New',
-  ];
+  // Use effective categories/tags from AppContext (respects post-level settings)
+  const categories = effectiveCategories.length > 0 
+    ? [...effectiveCategories, 'Other'] 
+    : ['General', 'Productivity', 'Developer Tools', 'Design', 'AI/ML', 'SaaS', 'Other'];
+  const availableTags = effectiveTags.length > 0 
+    ? effectiveTags 
+    : ['Free', 'Freemium', 'Paid', 'Open Source', 'Beta', 'New'];
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -232,7 +224,7 @@ export const Submit = ({ editProductId }: SubmitProps) => {
     setFormData((prev) => ({
       ...prev,
       selectedWeek: weekValue,
-      launchDate: '', // Reset day when week changes
+      launchDate: '', 
     }));
   };
 
@@ -317,7 +309,7 @@ export const Submit = ({ editProductId }: SubmitProps) => {
   };
 
   const isDirty = useMemo(() => {
-    if (!initialData) return true; // New product
+    if (!initialData) return true; 
     return JSON.stringify(formData) !== JSON.stringify(initialData);
   }, [formData, initialData]);
 

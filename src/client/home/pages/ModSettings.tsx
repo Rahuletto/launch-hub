@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from '../context/RouterContext';
-import { useApp } from '../context/AppContext';
-import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../shared/types/api';
+import { useApp, useCategories, useTags, useLaunchPeriod, usePostTitle } from '../context/AppContext';
+import { SubredditSettings, ProductData, DEFAULT_RULES, LaunchPeriod } from '../../../shared/types/api';
 import {
   HiPlus,
   HiX,
@@ -16,7 +16,7 @@ import {
 import { BiUpvote } from 'react-icons/bi';
 import { TbMessageReport } from 'react-icons/tb';
 
-type TabType = 'rules' | 'categories' | 'tags' | 'admins' | 'reviews' | 'launch-queue' | 'manage-listings';
+type TabType = 'post-settings' | 'rules' | 'categories' | 'tags' | 'admins' | 'reviews' | 'launch-queue' | 'manage-listings';
 
 export const ModSettings = () => {
   const navigate = useNavigate();
@@ -24,22 +24,22 @@ export const ModSettings = () => {
   const [settings, setSettings] = useState<SubredditSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabType>('rules');
+  const [activeTab, setActiveTab] = useState<TabType>('post-settings');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Edit states
+  
   const [editedRules, setEditedRules] = useState<string[]>([]);
   const [useCustomRules, setUseCustomRules] = useState(false);
   const [editedCategories, setEditedCategories] = useState<string[]>([]);
   const [editedTags, setEditedTags] = useState<string[]>([]);
   const [newItem, setNewItem] = useState('');
 
-  // Admin management
+  
   const [newAdminUsername, setNewAdminUsername] = useState('');
   const [addingAdmin, setAddingAdmin] = useState(false);
 
-  // Reviews & Products
+  
   const [reviewProducts, setReviewProducts] = useState<ProductData[]>([]);
   const [allProducts, setAllProducts] = useState<ProductData[]>([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
@@ -49,7 +49,7 @@ export const ModSettings = () => {
   const [reportsCollapsed, setReportsCollapsed] = useState<Record<string, boolean>>({});
   const [requestsCollapsed, setRequestsCollapsed] = useState<Record<string, boolean>>({});
 
-  // Request Changes Modal
+  
   const [showRequestChangesModal, setShowRequestChangesModal] = useState(false);
   const [selectedProductForChanges, setSelectedProductForChanges] = useState<ProductData | null>(null);
   const [changeRequestNotes, setChangeRequestNotes] = useState('');
@@ -261,7 +261,7 @@ export const ModSettings = () => {
     reviewNotes?: string
   ) => {
     try {
-      // If approving, we probably want to dismiss reports too so it leaves the queue
+      
       if (status === 'launched') {
         await fetch(`/api/mod/products/${productId}/dismiss-reports`, { method: 'POST' });
       }
@@ -362,6 +362,7 @@ export const ModSettings = () => {
   }
 
   const tabs: { id: TabType; label: string; modOnly?: boolean }[] = [
+    { id: 'post-settings', label: 'Post Settings' },
     { id: 'rules', label: 'Rules' },
     { id: 'categories', label: 'Categories' },
     { id: 'tags', label: 'Tags' },
@@ -375,7 +376,7 @@ export const ModSettings = () => {
     const priority = (product: ProductData) => {
       if (product.status === 'action_required') return 2;
       if (product.status === 'under_review') return 0;
-      return 1; // reported or other states
+      return 1; 
     };
 
     const diff = priority(a) - priority(b);
@@ -425,6 +426,13 @@ export const ModSettings = () => {
               </button>
             ))}
         </div>
+
+        {activeTab === 'post-settings' && (
+          <PostSettingsTab
+            setSuccess={setSuccess}
+            setError={setError}
+          />
+        )}
 
         {activeTab === 'rules' && (
           <div className="flex flex-col gap-4">
@@ -502,99 +510,17 @@ export const ModSettings = () => {
         )}
 
         {activeTab === 'categories' && (
-          <div className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">Product Categories</h2>
-
-            <div className="flex flex-wrap gap-2">
-              {editedCategories.map((cat, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-full"
-                >
-                  <span className="text-sm">{cat}</span>
-                  <button
-                    onClick={() => handleRemoveItem('categories', index)}
-                    className="p-0.5 hover:bg-red-200 rounded-full cursor-pointer text-gray-400 hover:text-red-600"
-                  >
-                    <HiX className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newItem}
-                onChange={(e) => setNewItem(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleAddItem('categories')}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-                placeholder="Add a category..."
-              />
-              <button
-                onClick={() => handleAddItem('categories')}
-                className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent/90"
-              >
-                <HiPlus className="w-5 h-5" />
-              </button>
-            </div>
-
-            <button
-              onClick={handleSaveCategories}
-              disabled={saving}
-              className="self-end px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent/90 font-medium disabled:opacity-50"
-            >
-              {saving ? 'Saving...' : 'Save Categories'}
-            </button>
-          </div>
+          <CategoriesTab
+            setSuccess={setSuccess}
+            setError={setError}
+          />
         )}
 
         {activeTab === 'tags' && (
-          <div className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">Available Tags</h2>
-
-            <div className="flex flex-wrap gap-2">
-              {editedTags.map((tag, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 rounded-full"
-                >
-                  <span className="text-sm">{tag}</span>
-                  <button
-                    onClick={() => handleRemoveItem('tags', index)}
-                    className="p-0.5 hover:bg-red-200 rounded-full cursor-pointer text-gray-400 hover:text-red-600"
-                  >
-                    <HiX className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newItem}
-                onChange={(e) => setNewItem(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleAddItem('tags')}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
-                placeholder="Add a tag..."
-              />
-              <button
-                onClick={() => handleAddItem('tags')}
-                className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent/90"
-              >
-                <HiPlus className="w-5 h-5" />
-              </button>
-            </div>
-
-            <button
-              onClick={handleSaveTags}
-              disabled={saving}
-              className="self-end px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent/90 font-medium disabled:opacity-50"
-            >
-              {saving ? 'Saving...' : 'Save Tags'}
-            </button>
-          </div>
+          <TagsTab
+            setSuccess={setSuccess}
+            setError={setError}
+          />
         )}
 
         {activeTab === 'admins' && isMod && (
@@ -1078,6 +1004,475 @@ export const ModSettings = () => {
   );
 };
 
+type PostSettingsTabProps = {
+  setSuccess: (msg: string | null) => void;
+  setError: (msg: string | null) => void;
+};
 
+const PostSettingsTab = ({ setSuccess, setError }: PostSettingsTabProps) => {
+  const { refetchSettings } = useApp();
+  const currentLaunchPeriod = useLaunchPeriod();
+  const currentTitle = usePostTitle();
 
+  const [title, setTitle] = useState(currentTitle);
+  const [launchPeriod, setLaunchPeriod] = useState<LaunchPeriod>(currentLaunchPeriod);
+  const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    setTitle(currentTitle);
+    setLaunchPeriod(currentLaunchPeriod);
+  }, [currentTitle, currentLaunchPeriod]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch('/api/post-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, launchPeriod }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to save settings');
+      }
+
+      await refetchSettings();
+      setSuccess('Post settings saved!');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-lg font-semibold">Post Settings</h2>
+        <p className="text-sm text-gray-500">Configure settings specific to this post.</p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+
+        <div className="flex flex-col gap-2">
+          <label className="text-sm font-medium text-gray-700">Launch Schedule</label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setLaunchPeriod('daily')}
+              className={`px-4 py-2 rounded-lg border cursor-pointer transition-colors ${
+                launchPeriod === 'daily'
+                  ? 'bg-accent text-white border-accent'
+                  : 'bg-white text-gray-700 border-gray-300 hover:border-accent'
+              }`}
+            >
+              Daily Only
+            </button>
+            <button
+              onClick={() => setLaunchPeriod('weekly')}
+              className={`px-4 py-2 rounded-lg border cursor-pointer transition-colors ${
+                launchPeriod === 'weekly'
+                  ? 'bg-accent text-white border-accent'
+                  : 'bg-white text-gray-700 border-gray-300 hover:border-accent'
+              }`}
+            >
+              Weekly Only
+            </button>
+            <button
+              onClick={() => setLaunchPeriod('daily_weekly')}
+              className={`px-4 py-2 rounded-lg border cursor-pointer transition-colors ${
+                launchPeriod === 'daily_weekly'
+                  ? 'bg-accent text-white border-accent'
+                  : 'bg-white text-gray-700 border-gray-300 hover:border-accent'
+              }`}
+            >
+              Daily & Weekly
+            </button>
+          </div>
+          <p className="text-xs text-gray-500">
+            {launchPeriod === 'daily' && 'Products are launched daily. Only the daily view is available.'}
+            {launchPeriod === 'weekly' && 'Products are launched weekly. Only the weekly view is available.'}
+            {launchPeriod === 'daily_weekly' && 'Products can be viewed by day or week. Both views are available.'}
+          </p>
+        </div>
+      </div>
+
+      <button
+        onClick={handleSave}
+        disabled={saving}
+        className="self-start px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent/90 font-medium disabled:opacity-50"
+      >
+        {saving ? 'Saving...' : 'Save Post Settings'}
+      </button>
+    </div>
+  );
+};
+
+type CategoriesTabProps = {
+  setSuccess: (msg: string | null) => void;
+  setError: (msg: string | null) => void;
+};
+
+const CategoriesTab = ({ setSuccess, setError }: CategoriesTabProps) => {
+  const { refetchSettings } = useApp();
+  const { effective: effectiveCategories, all: allCategories } = useCategories();
+  const [enabledCategories, setEnabledCategories] = useState<string[]>(effectiveCategories);
+  const [availableCategories, setAvailableCategories] = useState<string[]>(allCategories);
+  const [newCategory, setNewCategory] = useState('');
+  const [loading, setLoading] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEnabledCategories(effectiveCategories);
+    setAvailableCategories(allCategories);
+  }, [effectiveCategories, allCategories]);
+
+  const disabledCategories = availableCategories.filter(
+    (cat) => !enabledCategories.includes(cat)
+  );
+
+  const handleDisableCategory = async (category: string) => {
+    setLoading(category);
+    try {
+      const res = await fetch('/api/post-settings/toggle-category', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, enabled: false }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to disable category');
+      }
+
+      setEnabledCategories((prev) => prev.filter((c) => c !== category));
+      await refetchSettings();
+      setSuccess(`"${category}" disabled for this post`);
+      setTimeout(() => setSuccess(null), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to disable category');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleEnableCategory = async (category: string) => {
+    setLoading(category);
+    try {
+      const res = await fetch('/api/post-settings/toggle-category', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, enabled: true }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to enable category');
+      }
+
+      setEnabledCategories((prev) => [...prev, category]);
+      await refetchSettings();
+      setSuccess(`"${category}" enabled for this post`);
+      setTimeout(() => setSuccess(null), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to enable category');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleAddCategory = async () => {
+    const trimmed = newCategory.trim();
+    if (!trimmed) return;
+
+    if (availableCategories.includes(trimmed)) {
+      setError('Category already exists');
+      return;
+    }
+
+    setLoading('new');
+    try {
+      const res = await fetch('/api/post-settings/add-category', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: trimmed }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to add category');
+      }
+
+      setAvailableCategories((prev) => [...prev, trimmed]);
+      setEnabledCategories((prev) => [...prev, trimmed]);
+      setNewCategory('');
+      await refetchSettings();
+      setSuccess(`"${trimmed}" added and enabled`);
+      setTimeout(() => setSuccess(null), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add category');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-lg font-semibold">Categories</h2>
+        <p className="text-sm text-gray-500">Manage which categories are visible on this post.</p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div>
+          <h3 className="text-sm font-medium text-gray-700 mb-2">Enabled</h3>
+          <div className="flex flex-wrap gap-2">
+            {enabledCategories.length === 0 ? (
+              <p className="text-sm text-gray-400">No categories enabled</p>
+            ) : (
+              enabledCategories.map((cat) => (
+                <div
+                  key={cat}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-accent/10 text-accent rounded-full"
+                >
+                  <span className="text-sm font-medium">{cat}</span>
+                  <button
+                    onClick={() => handleDisableCategory(cat)}
+                    disabled={loading === cat}
+                    className="p-0.5 hover:bg-accent/20 rounded-full cursor-pointer disabled:opacity-50"
+                  >
+                    <HiX className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {disabledCategories.length > 0 && (
+          <div>
+            <h3 className="text-sm font-medium text-gray-700 mb-2">Suggestions</h3>
+            <div className="flex flex-wrap gap-2">
+              {disabledCategories.map((cat) => (
+                <div
+                  key={cat}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full"
+                >
+                  <span className="text-sm">{cat}</span>
+                  <button
+                    onClick={() => handleEnableCategory(cat)}
+                    disabled={loading === cat}
+                    className="p-0.5 hover:bg-green-200 rounded-full cursor-pointer text-gray-400 hover:text-green-600 disabled:opacity-50"
+                  >
+                    <HiPlus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={newCategory}
+          onChange={(e) => setNewCategory(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAddCategory()}
+          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+          placeholder="Add new category..."
+        />
+        <button
+          onClick={handleAddCategory}
+          disabled={loading === 'new' || !newCategory.trim()}
+          className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent/90 disabled:opacity-50"
+        >
+          <HiPlus className="w-5 h-5" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+type TagsTabProps = {
+  setSuccess: (msg: string | null) => void;
+  setError: (msg: string | null) => void;
+};
+
+const TagsTab = ({ setSuccess, setError }: TagsTabProps) => {
+  const { refetchSettings } = useApp();
+  const { effective: effectiveTags, all: allTags } = useTags();
+  const [enabledTags, setEnabledTags] = useState<string[]>(effectiveTags);
+  const [availableTags, setAvailableTags] = useState<string[]>(allTags);
+  const [newTag, setNewTag] = useState('');
+  const [loading, setLoading] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEnabledTags(effectiveTags);
+    setAvailableTags(allTags);
+  }, [effectiveTags, allTags]);
+
+  const disabledTags = availableTags.filter((tag) => !enabledTags.includes(tag));
+
+  const handleDisableTag = async (tag: string) => {
+    setLoading(tag);
+    try {
+      const res = await fetch('/api/post-settings/toggle-tag', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tag, enabled: false }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to disable tag');
+      }
+
+      setEnabledTags((prev) => prev.filter((t) => t !== tag));
+      await refetchSettings();
+      setSuccess(`"${tag}" disabled for this post`);
+      setTimeout(() => setSuccess(null), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to disable tag');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleEnableTag = async (tag: string) => {
+    setLoading(tag);
+    try {
+      const res = await fetch('/api/post-settings/toggle-tag', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tag, enabled: true }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to enable tag');
+      }
+
+      setEnabledTags((prev) => [...prev, tag]);
+      await refetchSettings();
+      setSuccess(`"${tag}" enabled for this post`);
+      setTimeout(() => setSuccess(null), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to enable tag');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleAddTag = async () => {
+    const trimmed = newTag.trim();
+    if (!trimmed) return;
+
+    if (availableTags.includes(trimmed)) {
+      setError('Tag already exists');
+      return;
+    }
+
+    setLoading('new');
+    try {
+      const res = await fetch('/api/post-settings/add-tag', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tag: trimmed }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to add tag');
+      }
+
+      setAvailableTags((prev) => [...prev, trimmed]);
+      setEnabledTags((prev) => [...prev, trimmed]);
+      setNewTag('');
+      await refetchSettings();
+      setSuccess(`"${trimmed}" added and enabled`);
+      setTimeout(() => setSuccess(null), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add tag');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-lg font-semibold">Tags</h2>
+        <p className="text-sm text-gray-500">Manage which tags are visible on this post.</p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <div>
+          <h3 className="text-sm font-medium text-gray-700 mb-2">Enabled</h3>
+          <div className="flex flex-wrap gap-2">
+            {enabledTags.length === 0 ? (
+              <p className="text-sm text-gray-400">No tags enabled</p>
+            ) : (
+              enabledTags.map((tag) => (
+                <div
+                  key={tag}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-accent/10 text-accent rounded-full"
+                >
+                  <span className="text-sm font-medium">{tag}</span>
+                  <button
+                    onClick={() => handleDisableTag(tag)}
+                    disabled={loading === tag}
+                    className="p-0.5 hover:bg-accent/20 rounded-full cursor-pointer disabled:opacity-50"
+                  >
+                    <HiX className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {disabledTags.length > 0 && (
+          <div>
+            <h3 className="text-sm font-medium text-gray-700 mb-2">Suggestions</h3>
+            <div className="flex flex-wrap gap-2">
+              {disabledTags.map((tag) => (
+                <div
+                  key={tag}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full"
+                >
+                  <span className="text-sm">{tag}</span>
+                  <button
+                    onClick={() => handleEnableTag(tag)}
+                    disabled={loading === tag}
+                    className="p-0.5 hover:bg-green-200 rounded-full cursor-pointer text-gray-400 hover:text-green-600 disabled:opacity-50"
+                  >
+                    <HiPlus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={newTag}
+          onChange={(e) => setNewTag(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
+          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+          placeholder="Add new tag..."
+        />
+        <button
+          onClick={handleAddTag}
+          disabled={loading === 'new' || !newTag.trim()}
+          className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent/90 disabled:opacity-50"
+        >
+          <HiPlus className="w-5 h-5" />
+        </button>
+      </div>
+    </div>
+  );
+};

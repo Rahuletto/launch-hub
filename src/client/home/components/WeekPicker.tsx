@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { HiCalendar, HiX } from 'react-icons/hi';
 import { useDatePicker, useDateRange } from '../context/DatePickerContext';
+import { useLaunchPeriod } from '../context/AppContext';
 
 type WeekData = {
   weekNumber: number;
@@ -141,6 +142,7 @@ const formatCountdown = (endDate: Date): string => {
 export const WeekPicker = () => {
   const { viewMode, setViewMode, selectedDate, setSelectedDate } = useDatePicker();
   const { dateRange } = useDateRange();
+  const launchPeriod = useLaunchPeriod();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const [weeks] = useState(() => generateWeeks(new Date()));
@@ -150,13 +152,25 @@ export const WeekPicker = () => {
 
   const votingEndDate = useMemo(() => dateRange.end, [dateRange.end]);
 
+  const showDaily = launchPeriod === 'daily' || launchPeriod === 'daily_weekly';
+  const showWeekly = launchPeriod === 'weekly' || launchPeriod === 'daily_weekly';
+  const showToggle = showDaily && showWeekly;
+
+  useEffect(() => {
+    if (launchPeriod === 'daily' && viewMode === 'weekly') {
+      setViewMode('daily');
+    } else if (launchPeriod === 'weekly' && viewMode === 'daily') {
+      setViewMode('weekly');
+    }
+  }, [launchPeriod, viewMode, setViewMode]);
+
   const updateCountdown = useCallback(() => {
     setCountdown(formatCountdown(votingEndDate));
   }, [votingEndDate]);
 
   useEffect(() => {
     updateCountdown();
-    const interval = setInterval(updateCountdown, 60000); // Update every minute
+    const interval = setInterval(updateCountdown, 60000);
     return () => clearInterval(interval);
   }, [updateCountdown]);
 
@@ -239,31 +253,36 @@ export const WeekPicker = () => {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 px-3 py-2 border-b border-gray-200/30">
-        {/* Mode Toggle */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 p-0.5 bg-gray-100 rounded-lg text-sm">
-              <button
-                onClick={() => setViewMode('daily')}
-                className={`px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 ${
-                  viewMode === 'daily'
-                    ? 'bg-accent text-white font-medium'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                Daily
-              </button>
-              <button
-                onClick={() => setViewMode('weekly')}
-                className={`px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 ${
-                  viewMode === 'weekly'
-                    ? 'bg-accent text-white font-medium'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                Weekly
-              </button>
-            </div>
+            {showToggle ? (
+              <div className="flex items-center gap-1 p-0.5 bg-gray-100 rounded-lg text-sm">
+                <button
+                  onClick={() => setViewMode('daily')}
+                  className={`px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 ${
+                    viewMode === 'daily'
+                      ? 'bg-accent text-white font-medium'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  Daily
+                </button>
+                <button
+                  onClick={() => setViewMode('weekly')}
+                  className={`px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 ${
+                    viewMode === 'weekly'
+                      ? 'bg-accent text-white font-medium'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  Weekly
+                </button>
+              </div>
+            ) : (
+              <div className="px-3 py-1 bg-accent/10 text-accent rounded-lg text-sm font-medium">
+                {showDaily ? 'Daily' : 'Weekly'}
+              </div>
+            )}
             <button
               onClick={() => {
                 setIsPickerOpen((a) => !a);

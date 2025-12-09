@@ -6,7 +6,8 @@ export type Route =
   | { page: 'submit'; editProductId?: string }
   | { page: 'account'; username: string }
   | { page: 'mod' }
-  | { page: 'explore' };
+  | { page: 'explore' }
+  | { page: 'browse'; type: 'category' | 'tag'; value: string };
 
 type RouterContextValue = {
   route: Route;
@@ -31,22 +32,28 @@ const parseHash = (): Route => {
     return { page: 'mod' };
   }
 
-  // Edit product route: /submit/:productId
+  
   const editMatch = hash.match(/^\/submit\/(.+)$/);
   if (editMatch) {
     return { page: 'submit', editProductId: editMatch[1]! };
   }
 
-  // Product route: /product/:id
+  
   const productMatch = hash.match(/^\/product\/(.+)$/);
   if (productMatch) {
     return { page: 'product', id: productMatch[1]! };
   }
 
-  // Account route: /account/:username
+  
   const accountMatch = hash.match(/^\/account\/(.+)$/);
   if (accountMatch) {
     return { page: 'account', username: accountMatch[1]! };
+  }
+
+  // Browse routes: /browse/category/:value or /browse/tag/:value
+  const browseMatch = hash.match(/^\/browse\/(category|tag)\/(.+)$/);
+  if (browseMatch) {
+    return { page: 'browse', type: browseMatch[1] as 'category' | 'tag', value: browseMatch[2]! };
   }
 
   return { page: 'home' };

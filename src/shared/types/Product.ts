@@ -1,6 +1,5 @@
 import { ProductData, ProductStatus, Report } from './api';
 
-// Browser globals available in client environment
 declare const fetch: typeof globalThis.fetch;
 declare const console: typeof globalThis.console;
 
@@ -98,11 +97,10 @@ export class Product {
    */
   async removeUpvote(userId: string): Promise<boolean> {
     if (!this.hasUpvoted(userId)) {
-      return false; // Not upvoted, nothing to remove
+      return false;
     }
 
     try {
-      // Use query parameter for DELETE to avoid body parsing issues
       const response = await fetch(
         `/api/products/${this.id}/upvote?userId=${encodeURIComponent(userId)}`,
         {

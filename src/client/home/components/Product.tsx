@@ -15,7 +15,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   const isUpvoted = user ? product.hasUpvoted(user.userId) : false;
 
   const handleUpvoteClick = async (e: MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation(); // Prevent navigation when clicking upvote button
+    e.stopPropagation(); 
 
     if (!user || isUpvoting) return;
 
