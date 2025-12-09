@@ -29,7 +29,11 @@ const generateReportId = (): string => {
 // Check if a product should be visible (launched and not removed/under_review)
 const isProductVisible = (product: ProductData): boolean => {
   // Only show launched products, or scheduled products that have passed their launch date
-  if (product.status === 'removed' || product.status === 'under_review' || product.status === 'action_required') {
+  if (
+    product.status === 'removed' ||
+    product.status === 'under_review' ||
+    product.status === 'action_required'
+  ) {
     return false;
   }
 
@@ -41,6 +45,29 @@ const isProductVisible = (product: ProductData): boolean => {
   }
 
   return product.status === 'launched';
+};
+
+// Automatically flip scheduled products to launched when their launch date has passed
+const autoUpdateLaunchStatus = async (product: ProductData): Promise<ProductData> => {
+  if (product.status !== 'scheduled' || !product.launchDate) {
+    return product;
+  }
+
+  const launchDate = new Date(product.launchDate);
+  if (Number.isNaN(launchDate.getTime()) || launchDate > new Date()) {
+    return product;
+  }
+
+  const updatedProduct: ProductData = {
+    ...product,
+    status: 'launched',
+    updatedAt: new Date().toISOString(),
+  };
+
+  const productKey = getProductKey(product.id);
+  await redis.set(productKey, JSON.stringify(updatedProduct));
+
+  return updatedProduct;
 };
 
 export const getProductsBySubreddit = async (
@@ -61,7 +88,8 @@ export const getProductsBySubreddit = async (
     const productKey = getProductKey(productId);
     const productData = await redis.get(productKey);
     if (productData) {
-      const product = JSON.parse(productData) as ProductData;
+      let product = JSON.parse(productData) as ProductData;
+      product = await autoUpdateLaunchStatus(product);
       // Filter by visibility unless includeAll is true (for mod/admin views)
       if (includeAll || isProductVisible(product)) {
         products.push(product);
@@ -94,7 +122,8 @@ export const getProductsByUser = async (username: string): Promise<ProductData[]
     const productKey = getProductKey(productId);
     const productData = await redis.get(productKey);
     if (productData) {
-      products.push(JSON.parse(productData) as ProductData);
+      const product = await autoUpdateLaunchStatus(JSON.parse(productData) as ProductData);
+      products.push(product);
     }
   }
 
@@ -107,7 +136,12 @@ export const getProductsByUser = async (username: string): Promise<ProductData[]
 export const getProductById = async (id: string): Promise<ProductData | null> => {
   const productKey = getProductKey(id);
   const productData = await redis.get(productKey);
-  return productData ? (JSON.parse(productData) as ProductData) : null;
+  if (!productData) {
+    return null;
+  }
+
+  const product = JSON.parse(productData) as ProductData;
+  return autoUpdateLaunchStatus(product);
 };
 
 export const createProduct = async (

@@ -5,7 +5,8 @@ export type Route =
   | { page: 'product'; id: string }
   | { page: 'submit'; editProductId?: string }
   | { page: 'account'; username: string }
-  | { page: 'mod' };
+  | { page: 'mod' }
+  | { page: 'explore' };
 
 type RouterContextValue = {
   route: Route;
@@ -20,6 +21,10 @@ const parseHash = (): Route => {
 
   if (hash === '/submit') {
     return { page: 'submit' };
+  }
+
+  if (hash === '/explore') {
+    return { page: 'explore' };
   }
 
   if (hash === '/mod') {

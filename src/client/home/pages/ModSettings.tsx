@@ -2,7 +2,17 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useApp } from '../context/AppContext';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../shared/types/api';
-import { HiPlus, HiX, HiTrash, HiCheck, HiRefresh, HiPencil, HiExclamation } from 'react-icons/hi';
+import {
+  HiPlus,
+  HiX,
+  HiTrash,
+  HiCheck,
+  HiRefresh,
+  HiPencil,
+  HiExclamation,
+  HiChevronDown,
+  HiChevronUp,
+} from 'react-icons/hi';
 import { BiUpvote } from 'react-icons/bi';
 import { TbMessageReport } from 'react-icons/tb';
 
@@ -36,6 +46,8 @@ export const ModSettings = () => {
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [listingFilter, setListingFilter] = useState('');
   const [listingSort, setListingSort] = useState<'newest' | 'upvotes'>('newest');
+  const [reportsCollapsed, setReportsCollapsed] = useState<Record<string, boolean>>({});
+  const [requestsCollapsed, setRequestsCollapsed] = useState<Record<string, boolean>>({});
 
   // Request Changes Modal
   const [showRequestChangesModal, setShowRequestChangesModal] = useState(false);
@@ -312,6 +324,20 @@ export const ModSettings = () => {
     setChangeRequestNotes('');
   };
 
+  const toggleReportsCollapsed = (productId: string) => {
+    setReportsCollapsed((prev) => {
+      const current = prev[productId] ?? true;
+      return { ...prev, [productId]: !current };
+    });
+  };
+
+  const toggleRequestsCollapsed = (productId: string) => {
+    setRequestsCollapsed((prev) => {
+      const current = prev[productId] ?? true;
+      return { ...prev, [productId]: !current };
+    });
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col justify-center items-center min-h-screen gap-4">
@@ -344,6 +370,18 @@ export const ModSettings = () => {
     { id: 'launch-queue', label: 'Launch Queue' },
     { id: 'manage-listings', label: 'Manage Listings' },
   ];
+
+  const sortedReviewProducts = [...reviewProducts].sort((a, b) => {
+    const priority = (product: ProductData) => {
+      if (product.status === 'action_required') return 2;
+      if (product.status === 'under_review') return 0;
+      return 1; // reported or other states
+    };
+
+    const diff = priority(a) - priority(b);
+    if (diff !== 0) return diff;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
 
   const scheduledProducts = allProducts.filter(p => p.status === 'scheduled')
     .sort((a, b) => new Date(a.launchDate).getTime() - new Date(b.launchDate).getTime());
@@ -624,113 +662,209 @@ export const ModSettings = () => {
               <div className="flex justify-center py-8">
                 <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
               </div>
-            ) : reviewProducts.length === 0 ? (
+            ) : sortedReviewProducts.length === 0 ? (
               <p className="text-sm text-gray-500 text-center py-8">No products to review</p>
             ) : (
               <div className="flex flex-col gap-4">
-                {reviewProducts.map((product) => (
-                  <div
-                    key={product.id}
-                    className="border border-gray-200 rounded-xl p-4"
-                  >
-                    <div className="flex items-start gap-4">
-                      <img
-                        src={product.logo}
-                        alt={product.title}
-                        className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <button
-                          onClick={() => navigate(`/product/${product.id}`)}
-                          className="font-semibold hover:text-accent hover:underline text-left cursor-pointer"
-                        >
-                          {product.title}
-                        </button>
-                        <p className="text-sm text-gray-600 truncate">{product.description}</p>
-                        <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
-                          <span>by u/{product.authorName}</span>
-                          <span className="flex items-center gap-1">
-                            <BiUpvote className="w-3.5 h-3.5" /> {product.upvotes}
-                          </span>
+                {sortedReviewProducts.map((product) => {
+                  const isReportsCollapsed = reportsCollapsed[product.id] ?? true;
+                  const isRequestCollapsed = requestsCollapsed[product.id] ?? true;
+                  const reportsCount = product.reports?.length ?? 0;
+                  const reportsList = product.reports ?? [];
+
+                  return (
+                    <div
+                      key={product.id}
+                      className="border border-gray-200 rounded-xl p-4"
+                    >
+                      <div className="flex items-start gap-4">
+                        <img
+                          src={product.logo}
+                          alt={product.title}
+                          className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <button
+                            onClick={() => navigate(`/product/${product.id}`)}
+                            className="font-semibold hover:text-accent hover:underline text-left cursor-pointer"
+                          >
+                            {product.title}
+                          </button>
+                          <p className="text-sm text-gray-600 truncate">{product.description}</p>
+                          <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                            <span>by u/{product.authorName}</span>
+                            <span className="flex items-center gap-1">
+                              <BiUpvote className="w-3.5 h-3.5" /> {product.upvotes}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-2 mt-2 text-xs">
+                            {product.status === 'under_review' && (
+                              <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full font-medium">
+                                Under review
+                              </span>
+                            )}
+                            {product.status === 'action_required' && (
+                              <span className="px-2 py-0.5 bg-red-100 text-red-700 rounded-full font-medium">
+                                Changes requested
+                              </span>
+                            )}
+                            {reportsCount > 0 && (
+                              <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full font-medium flex items-center gap-1">
+                                <TbMessageReport className="w-3.5 h-3.5" /> {reportsCount} report
+                                {reportsCount > 1 ? 's' : ''}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    {(product.reports?.length ?? 0) > 0 && (
-                      <div className="mt-4 pt-4 border-t border-gray-100">
-                        <p className="text-sm font-medium mb-2 flex items-center gap-1">
-                          <TbMessageReport className="w-4 h-4" /> {product.reports!.length} Report
-                          {product.reports!.length > 1 ? 's' : ''}
-                        </p>
-                        <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
-                          {product.reports!.map((report) => (
-                            <div
-                              key={report.id}
-                              className="text-xs p-2 bg-gray-50 rounded-lg"
+                      {product.status === 'action_required' && product.reviewNotes && (
+                        <div className="mt-4 pt-4 border-t border-gray-100">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-medium flex items-center gap-2 text-red-700">
+                              <HiExclamation className="w-4 h-4" /> Requested changes
+                            </p>
+                            <button
+                              onClick={() => toggleRequestsCollapsed(product.id)}
+                              className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 cursor-pointer"
                             >
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="font-medium text-red-600">{report.reason}</span>
-                                <span className="text-gray-400">
-                                  {new Date(report.createdAt).toLocaleDateString()}
-                                </span>
-                              </div>
-                              {report.notes && (
-                                <p className="text-gray-600">{report.notes}</p>
+                              {isRequestCollapsed ? (
+                                <>
+                                  <HiChevronDown className="w-3.5 h-3.5" /> Show
+                                </>
+                              ) : (
+                                <>
+                                  <HiChevronUp className="w-3.5 h-3.5" /> Hide
+                                </>
                               )}
-                              <p className="text-gray-400 mt-1">by u/{report.reporterName}</p>
-                              <div className="flex justify-end gap-2 mt-2 border-t border-gray-200 pt-2">
-                                <button
-                                  onClick={() => handleDeleteReport(product.id, report.id)}
-                                  className="p-1 hover:bg-red-100 text-gray-400 hover:text-red-600 rounded cursor-pointer"
-                                  title="Dismiss Report"
-                                >
-                                  <HiX className="w-4 h-4" />
-                                </button>
-                                <button
-                                  onClick={() => openRequestChangesModal(product, `Reported for: ${report.reason} - ${report.notes}`)}
-                                  className="p-1 hover:bg-amber-100 text-gray-400 hover:text-amber-600 rounded cursor-pointer"
-                                  title="Request Changes based on this report"
-                                >
-                                  <HiCheck className="w-4 h-4" />
-                                </button>
-                              </div>
+                              <span>details</span>
+                            </button>
+                          </div>
+                          {!isRequestCollapsed && (
+                            <div className="mt-2 p-3 bg-red-50 text-red-700 rounded-lg text-sm whitespace-pre-wrap">
+                              {product.reviewNotes}
                             </div>
-                          ))}
+                          )}
                         </div>
+                      )}
+
+                      {reportsCount > 0 && (
+                        <div className="mt-4 pt-4 border-t border-gray-100">
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-medium flex items-center gap-1">
+                              <TbMessageReport className="w-4 h-4" /> {reportsCount} Report
+                              {reportsCount > 1 ? 's' : ''}
+                            </p>
+                            <button
+                              onClick={() => toggleReportsCollapsed(product.id)}
+                              className="flex items-center gap-1 text-xs text-gray-500 hover:text-gray-700 cursor-pointer"
+                            >
+                              {isReportsCollapsed ? (
+                                <>
+                                  <HiChevronDown className="w-3.5 h-3.5" /> Show
+                                </>
+                              ) : (
+                                <>
+                                  <HiChevronUp className="w-3.5 h-3.5" /> Hide
+                                </>
+                              )}
+                              <span>reports</span>
+                            </button>
+                          </div>
+                          {!isReportsCollapsed && (
+                            <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
+                              {reportsList.map((report) => (
+                                <div
+                                  key={report.id}
+                                  className="text-xs p-2 bg-gray-50 rounded-lg"
+                                >
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="font-medium text-red-600">{report.reason}</span>
+                                    <span className="text-gray-400">
+                                      {new Date(report.createdAt).toLocaleDateString()}
+                                    </span>
+                                  </div>
+                                  {report.notes && (
+                                    <p className="text-gray-600">{report.notes}</p>
+                                  )}
+                                  <p className="text-gray-400 mt-1">by u/{report.reporterName}</p>
+                                  <div className="flex justify-end gap-2 mt-2 border-t border-gray-200 pt-2">
+                                    <button
+                                      onClick={() => handleDeleteReport(product.id, report.id)}
+                                      className="p-1 hover:bg-red-100 text-gray-400 hover:text-red-600 rounded cursor-pointer"
+                                      title="Dismiss Report"
+                                    >
+                                      <HiX className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      onClick={() => openRequestChangesModal(product, `Reported for: ${report.reason} - ${report.notes}`)}
+                                      className="p-1 hover:bg-amber-100 text-gray-400 hover:text-amber-600 rounded cursor-pointer"
+                                      title="Request Changes based on this report"
+                                    >
+                                      <HiCheck className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="flex gap-2 mt-4">
+                        {product.status === 'under_review' ? (
+                          <>
+                            <button
+                              onClick={() => handleUpdateProductStatus(product.id, 'launched')}
+                              className="flex items-center gap-1 px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 cursor-pointer text-sm font-medium"
+                            >
+                              <HiCheck className="w-4 h-4" /> Approve
+                            </button>
+
+                            <button
+                              onClick={() => openRequestChangesModal(product)}
+                              className="flex items-center gap-1 px-4 py-2 bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200 cursor-pointer text-sm font-medium"
+                            >
+                              <HiExclamation className="w-4 h-4" /> Request Changes
+                            </button>
+
+                            <button
+                              onClick={() => navigate(`/submit/${product.id}`)}
+                              className="flex items-center gap-1 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 cursor-pointer text-sm font-medium"
+                            >
+                              <HiPencil className="w-4 h-4" /> Edit
+                            </button>
+
+                            <button
+                              onClick={() =>
+                                handleUpdateProductStatus(product.id, 'removed', 'Removed by moderator')
+                              }
+                              className="flex items-center gap-1 px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 cursor-pointer text-sm font-medium"
+                            >
+                              <HiTrash className="w-4 h-4" /> Remove
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => openRequestChangesModal(product)}
+                              className="flex items-center gap-1 px-4 py-2 bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200 cursor-pointer text-sm font-medium"
+                            >
+                              <HiExclamation className="w-4 h-4" /> Request Changes
+                            </button>
+
+                            <button
+                              onClick={() => navigate(`/submit/${product.id}`)}
+                              className="flex items-center gap-1 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 cursor-pointer text-sm font-medium"
+                            >
+                              <HiPencil className="w-4 h-4" /> Edit
+                            </button>
+                          </>
+                        )}
                       </div>
-                    )}
-
-                    <div className="flex gap-2 mt-4">
-                      <button
-                        onClick={() => handleUpdateProductStatus(product.id, 'launched')}
-                        className="flex items-center gap-1 px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 cursor-pointer text-sm font-medium"
-                      >
-                        <HiCheck className="w-4 h-4" /> Approve
-                      </button>
-
-                      <button
-                        onClick={() => openRequestChangesModal(product)}
-                        className="flex items-center gap-1 px-4 py-2 bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200 cursor-pointer text-sm font-medium"
-                      >
-                        <HiExclamation className="w-4 h-4" /> Request Changes
-                      </button>
-                      
-                      <button
-                        onClick={() => navigate(`/submit/${product.id}`)}
-                        className="flex items-center gap-1 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 cursor-pointer text-sm font-medium"
-                      >
-                        <HiPencil className="w-4 h-4" /> Edit
-                      </button>
-
-                      <button
-                        onClick={() => handleUpdateProductStatus(product.id, 'removed', 'Removed by moderator')}
-                        className="flex items-center gap-1 px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 cursor-pointer text-sm font-medium"
-                      >
-                        <HiTrash className="w-4 h-4" /> Remove
-                      </button>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

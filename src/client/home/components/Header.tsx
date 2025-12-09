@@ -51,6 +51,9 @@ export const Header = () => {
           onClick={() => navigate('/explore')}
         >
           Explore
+          {route.page === 'explore' && (
+            <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-accent rounded-full" />
+          )}
         </button>
       </div>
       <div className="flex items-center gap-2">

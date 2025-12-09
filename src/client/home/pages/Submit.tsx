@@ -133,6 +133,11 @@ export const Submit = ({ editProductId }: SubmitProps) => {
 
   const [initialData, setInitialData] = useState<typeof formData | null>(null);
 
+  const isEdit = Boolean(editProductId);
+  const includeScheduleStep = !isEdit;
+  const totalSteps = includeScheduleStep ? 4 : 3;
+  const lastStepIndex = totalSteps - 1;
+
   const weekOptions = useMemo(() => generateWeekOptions(), []);
 
   // Fetch settings on mount
@@ -267,9 +272,11 @@ export const Submit = ({ editProductId }: SubmitProps) => {
           ? formData.otherGenre
           : formData.genre;
 
-      const launchDateISO = formData.launchDate
-        ? new Date(formData.launchDate + 'T00:00:00').toISOString()
-        : new Date().toISOString();
+      const launchDateISO = includeScheduleStep
+        ? formData.launchDate
+          ? new Date(formData.launchDate + 'T00:00:00').toISOString()
+          : new Date().toISOString()
+        : undefined;
 
       const payload = {
         title: formData.title,
@@ -315,22 +322,34 @@ export const Submit = ({ editProductId }: SubmitProps) => {
   }, [formData, initialData]);
 
   const canProceed = () => {
+    let baseValid = false;
     switch (step) {
       case 0:
-        return rulesAccepted;
+        baseValid = rulesAccepted;
+        break;
       case 1:
-        return formData.title.trim() && formData.description.trim();
+        baseValid = Boolean(formData.title.trim() && formData.description.trim());
+        break;
       case 2:
-        return (
+        baseValid = Boolean(
           formData.genre.trim() &&
           (formData.genre !== 'Other' || formData.otherGenre.trim())
         );
+        break;
       case 3:
-        // Last step validation + dirty check if editing
-        return formData.selectedWeek && formData.launchDate && isDirty;
+        baseValid = includeScheduleStep
+          ? Boolean(formData.selectedWeek && formData.launchDate)
+          : false;
+        break;
       default:
-        return false;
+        baseValid = false;
     }
+
+    if (isEdit && step === lastStepIndex) {
+      return baseValid && isDirty;
+    }
+
+    return baseValid;
   };
 
   const renderStep = () => {
@@ -584,6 +603,7 @@ export const Submit = ({ editProductId }: SubmitProps) => {
         );
 
       case 3:
+        if (!includeScheduleStep) return null;
         return (
           <div className="flex flex-col gap-4">
             <h2 className="text-xl font-bold">Schedule Launch</h2>
@@ -661,8 +681,6 @@ export const Submit = ({ editProductId }: SubmitProps) => {
         return null;
     }
   };
-
-  const totalSteps = 4;
 
   return (
     <div className="flex flex-col items-center min-h-screen px-6 py-8">
