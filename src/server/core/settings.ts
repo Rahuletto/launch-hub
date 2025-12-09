@@ -2,20 +2,12 @@ import { SubredditSettings, DEFAULT_RULES } from '../../shared/types/api';
 import { redis } from '@devvit/web/server';
 
 const SETTINGS_KEY_PREFIX = 'settings:';
-const ADMINS_KEY_PREFIX = 'admins:';
 
-// Helper to generate settings key
-const getSettingsKey = (subredditName: string): string =>
-  `${SETTINGS_KEY_PREFIX}${subredditName}`;
+const getSettingsKey = (subredditName: string): string => `${SETTINGS_KEY_PREFIX}${subredditName}`;
 
-// Helper to generate admins key
-const getAdminsKey = (subredditName: string): string =>
-  `${ADMINS_KEY_PREFIX}${subredditName}`;
-
-// Get default settings for a subreddit
 const getDefaultSettings = (subredditName: string): SubredditSettings => ({
   subredditName,
-  rules: null, // null means use DEFAULT_RULES
+  rules: null,
   categories: [
     'General',
     'Productivity',
@@ -33,29 +25,32 @@ const getDefaultSettings = (subredditName: string): SubredditSettings => ({
   updatedAt: new Date().toISOString(),
 });
 
-// Get subreddit settings
-export const getSubredditSettings = async (
-  subredditName: string
-): Promise<SubredditSettings> => {
+export const getSubredditSettings = async (subredditName: string): Promise<SubredditSettings> => {
   const settingsKey = getSettingsKey(subredditName);
   const settingsJson = await redis.get(settingsKey);
 
+  const defaults = getDefaultSettings(subredditName);
+
   if (!settingsJson) {
-    return getDefaultSettings(subredditName);
+    return defaults;
   }
 
-  return JSON.parse(settingsJson) as SubredditSettings;
+  const stored = JSON.parse(settingsJson) as Partial<SubredditSettings>;
+
+  return {
+    ...defaults,
+    ...stored,
+    categories: stored.categories ?? defaults.categories,
+    tags: stored.tags ?? defaults.tags,
+    subredditName,
+  };
 };
 
-// Get effective rules (custom or default)
-export const getEffectiveRules = async (
-  subredditName: string
-): Promise<string[]> => {
+export const getEffectiveRules = async (subredditName: string): Promise<string[]> => {
   const settings = await getSubredditSettings(subredditName);
   return settings.rules ?? DEFAULT_RULES;
 };
 
-// Update subreddit settings
 export const updateSubredditSettings = async (
   subredditName: string,
   updates: Partial<Omit<SubredditSettings, 'subredditName' | 'updatedAt'>>
@@ -86,19 +81,18 @@ export const isSubredditAdmin = async (
 export const addSubredditAdmin = async (
   subredditName: string,
   username: string,
-  addedBy: string
+  _addedBy: string
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
 
   if (settings.admins.includes(username)) {
-    return settings; // Already an admin
+    return settings;
   }
 
   const updatedAdmins = [...settings.admins, username];
   return updateSubredditSettings(subredditName, { admins: updatedAdmins });
 };
 
-// Remove an admin from the subreddit
 export const removeSubredditAdmin = async (
   subredditName: string,
   username: string
@@ -109,7 +103,6 @@ export const removeSubredditAdmin = async (
   return updateSubredditSettings(subredditName, { admins: updatedAdmins });
 };
 
-// Update rules
 export const updateRules = async (
   subredditName: string,
   rules: string[] | null
@@ -117,7 +110,6 @@ export const updateRules = async (
   return updateSubredditSettings(subredditName, { rules });
 };
 
-// Update categories
 export const updateCategories = async (
   subredditName: string,
   categories: string[]
@@ -125,7 +117,6 @@ export const updateCategories = async (
   return updateSubredditSettings(subredditName, { categories });
 };
 
-// Update tags
 export const updateTags = async (
   subredditName: string,
   tags: string[]

@@ -1,0 +1,142 @@
+import { Router } from 'express';
+import { reddit, context } from '@devvit/web/server';
+import {
+  getSubredditSettings,
+  getEffectiveRules,
+  updateSubredditSettings,
+  isSubredditAdmin,
+  addSubredditAdmin,
+  removeSubredditAdmin,
+} from '../core/settings';
+import { checkIsModerator } from '../utils/auth';
+
+const router = Router();
+
+router.get('/api/settings', async (_req, res): Promise<void> => {
+  const { subredditName } = context;
+
+  if (!subredditName) {
+    res.status(400).json({ status: 'error', message: 'subredditName is required' });
+    return;
+  }
+
+  try {
+    const settings = await getSubredditSettings(subredditName);
+    const rules = await getEffectiveRules(subredditName);
+    res.json({ ...settings, effectiveRules: rules });
+  } catch (error) {
+    console.error('Error fetching settings:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.put('/api/settings', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const { rules, categories, tags } = req.body as {
+      rules?: string[] | null;
+      categories?: string[];
+      tags?: string[];
+    };
+
+    const updates: {
+      rules?: string[] | null;
+      categories?: string[];
+      tags?: string[];
+    } = {};
+    if (rules !== undefined) updates.rules = rules;
+    if (categories !== undefined) updates.categories = categories;
+    if (tags !== undefined) updates.tags = tags;
+
+    const settings = await updateSubredditSettings(subredditName, updates);
+    res.json(settings);
+  } catch (error) {
+    console.error('Error updating settings:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.post('/api/admins', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  if (!isMod) {
+    res.status(403).json({ status: 'error', message: 'Moderator access required' });
+    return;
+  }
+
+  try {
+    const { adminUsername } = req.body as { adminUsername: string };
+
+    if (!adminUsername) {
+      res.status(400).json({ status: 'error', message: 'adminUsername is required' });
+      return;
+    }
+
+    const settings = await addSubredditAdmin(subredditName, adminUsername, username);
+    res.json(settings);
+  } catch (error) {
+    console.error('Error adding admin:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+router.delete('/api/admins/:adminUsername', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+  const adminUsername = req.params.adminUsername;
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  if (!isMod) {
+    res.status(403).json({ status: 'error', message: 'Moderator access required' });
+    return;
+  }
+
+  try {
+    const settings = await removeSubredditAdmin(subredditName, adminUsername);
+    res.json(settings);
+  } catch (error) {
+    console.error('Error removing admin:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+export default router;

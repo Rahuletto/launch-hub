@@ -5,30 +5,22 @@ const PRODUCTS_KEY_PREFIX = 'product:';
 const SUBREDDIT_PRODUCTS_KEY_PREFIX = 'subreddit:products:';
 const USER_PRODUCTS_KEY_PREFIX = 'user:products:';
 
-// Helper to generate product key
 const getProductKey = (id: string): string => `${PRODUCTS_KEY_PREFIX}${id}`;
 
-// Helper to generate subreddit products list key
 const getSubredditProductsKey = (subredditName: string): string =>
   `${SUBREDDIT_PRODUCTS_KEY_PREFIX}${subredditName}`;
 
-// Helper to generate user products list key
-const getUserProductsKey = (username: string): string =>
-  `${USER_PRODUCTS_KEY_PREFIX}${username}`;
+const getUserProductsKey = (username: string): string => `${USER_PRODUCTS_KEY_PREFIX}${username}`;
 
-// Generate unique product ID
 const generateProductId = (): string => {
   return `prod_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 };
 
-// Generate unique report ID
 const generateReportId = (): string => {
   return `report_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 };
 
-// Check if a product should be visible (launched and not removed/under_review)
 const isProductVisible = (product: ProductData): boolean => {
-  // Only show launched products, or scheduled products that have passed their launch date
   if (
     product.status === 'removed' ||
     product.status === 'under_review' ||
@@ -40,14 +32,12 @@ const isProductVisible = (product: ProductData): boolean => {
   if (product.status === 'scheduled' && product.launchDate) {
     const now = new Date();
     const launchDate = new Date(product.launchDate);
-    // Auto-launch if launch date has passed
     return launchDate <= now;
   }
 
   return product.status === 'launched';
 };
 
-// Automatically flip scheduled products to launched when their launch date has passed
 const autoUpdateLaunchStatus = async (product: ProductData): Promise<ProductData> => {
   if (product.status !== 'scheduled' || !product.launchDate) {
     return product;
@@ -90,14 +80,12 @@ export const getProductsBySubreddit = async (
     if (productData) {
       let product = JSON.parse(productData) as ProductData;
       product = await autoUpdateLaunchStatus(product);
-      // Filter by visibility unless includeAll is true (for mod/admin views)
       if (includeAll || isProductVisible(product)) {
         products.push(product);
       }
     }
   }
 
-  // Sort by upvotes descending, then by createdAt descending
   return products.sort((a, b) => {
     if (b.upvotes !== a.upvotes) {
       return b.upvotes - a.upvotes;
@@ -106,7 +94,6 @@ export const getProductsBySubreddit = async (
   });
 };
 
-// Get products by username
 export const getProductsByUser = async (username: string): Promise<ProductData[]> => {
   const userKey = getUserProductsKey(username);
   const productIdsJson = await redis.get(userKey);
@@ -127,10 +114,7 @@ export const getProductsByUser = async (username: string): Promise<ProductData[]
     }
   }
 
-  // Sort by createdAt descending
-  return products.sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
+  return products.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 };
 
 export const getProductById = async (id: string): Promise<ProductData | null> => {
@@ -145,7 +129,10 @@ export const getProductById = async (id: string): Promise<ProductData | null> =>
 };
 
 export const createProduct = async (
-  productData: Omit<ProductData, 'id' | 'createdAt' | 'updatedAt' | 'upvotes' | 'upvotedBy' | 'reports' | 'reviewNotes'>
+  productData: Omit<
+    ProductData,
+    'id' | 'createdAt' | 'updatedAt' | 'upvotes' | 'upvotedBy' | 'reports' | 'reviewNotes'
+  >
 ): Promise<ProductData> => {
   const now = new Date().toISOString();
   const product: ProductData = {
@@ -163,35 +150,32 @@ export const createProduct = async (
   const subredditKey = getSubredditProductsKey(product.subredditName);
   const userKey = getUserProductsKey(product.authorName);
 
-  // Store product
   await redis.set(productKey, JSON.stringify(product));
 
-  // Get existing product IDs for subreddit
   const existingSubredditIdsJson = await redis.get(subredditKey);
   const existingSubredditIds: string[] = existingSubredditIdsJson
     ? JSON.parse(existingSubredditIdsJson)
     : [];
 
-  // Add new product ID to the subreddit list
   existingSubredditIds.push(product.id);
   await redis.set(subredditKey, JSON.stringify(existingSubredditIds));
 
-  // Get existing product IDs for user
   const existingUserIdsJson = await redis.get(userKey);
   const existingUserIds: string[] = existingUserIdsJson ? JSON.parse(existingUserIdsJson) : [];
 
-  // Add new product ID to the user list
   existingUserIds.push(product.id);
   await redis.set(userKey, JSON.stringify(existingUserIds));
 
   return product;
 };
 
-// Update a product
 export const updateProduct = async (
   productId: string,
   updates: Partial<
-    Omit<ProductData, 'id' | 'createdAt' | 'subredditId' | 'subredditName' | 'authorId' | 'authorName'>
+    Omit<
+      ProductData,
+      'id' | 'createdAt' | 'subredditId' | 'subredditName' | 'authorId' | 'authorName'
+    >
   >
 ): Promise<ProductData | null> => {
   const product = await getProductById(productId);
@@ -209,10 +193,7 @@ export const updateProduct = async (
   return updatedProduct;
 };
 
-// Delete a product
-export const deleteProduct = async (
-  productId: string
-): Promise<boolean> => {
+export const deleteProduct = async (productId: string): Promise<boolean> => {
   const product = await getProductById(productId);
   if (!product) return false;
 
@@ -220,10 +201,8 @@ export const deleteProduct = async (
   const subredditKey = getSubredditProductsKey(product.subredditName);
   const userKey = getUserProductsKey(product.authorName);
 
-  // Remove from redis
   await redis.del(productKey);
 
-  // Remove from subreddit list
   const subredditIdsJson = await redis.get(subredditKey);
   if (subredditIdsJson) {
     const subredditIds: string[] = JSON.parse(subredditIdsJson);
@@ -231,7 +210,6 @@ export const deleteProduct = async (
     await redis.set(subredditKey, JSON.stringify(updatedIds));
   }
 
-  // Remove from user list
   const userIdsJson = await redis.get(userKey);
   if (userIdsJson) {
     const userIds: string[] = JSON.parse(userIdsJson);
@@ -242,7 +220,6 @@ export const deleteProduct = async (
   return true;
 };
 
-// Update product status
 export const updateProductStatus = async (
   productId: string,
   status: ProductStatus,
@@ -255,7 +232,6 @@ export const updateProductStatus = async (
   return updateProduct(productId, updates);
 };
 
-// Reschedule product launch
 export const rescheduleProduct = async (
   productId: string,
   launchDate: string
@@ -263,7 +239,6 @@ export const rescheduleProduct = async (
   return updateProduct(productId, { launchDate, status: 'scheduled' });
 };
 
-// Report a product
 export const reportProduct = async (
   productId: string,
   reporterId: string,
@@ -289,13 +264,14 @@ export const reportProduct = async (
   return updateProduct(productId, { reports: updatedReports });
 };
 
-// Dismiss/Clear reports for a product
 export const dismissReports = async (productId: string): Promise<ProductData | null> => {
   return updateProduct(productId, { reports: [] });
 };
 
-// Delete a specific report
-export const deleteReport = async (productId: string, reportId: string): Promise<ProductData | null> => {
+export const deleteReport = async (
+  productId: string,
+  reportId: string
+): Promise<ProductData | null> => {
   const product = await getProductById(productId);
   if (!product) return null;
 
@@ -303,10 +279,7 @@ export const deleteReport = async (productId: string, reportId: string): Promise
   return updateProduct(productId, { reports: updatedReports });
 };
 
-// Get products under review (for mod/admin)
-export const getProductsUnderReview = async (
-  subredditName: string
-): Promise<ProductData[]> => {
+export const getProductsUnderReview = async (subredditName: string): Promise<ProductData[]> => {
   const allProducts = await getProductsBySubreddit(subredditName, true);
   return allProducts.filter(
     (p) => p.status === 'under_review' || (p.reports && p.reports.length > 0)
