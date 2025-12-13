@@ -7,6 +7,9 @@
       "default": {
         "inline": true,
         "entry": "home.html"
+      },
+      "home": {
+        "entry": "home.html"
       }
     }
   },
@@ -44,4 +47,3 @@
     "onAppInstall": "/internal/on-app-install"
   }
 }
-

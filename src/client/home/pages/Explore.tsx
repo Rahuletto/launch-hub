@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { HiSearch, HiFilter, HiSortDescending } from 'react-icons/hi';
+import { HiFilter, HiSortDescending, HiViewGrid, HiViewList } from 'react-icons/hi';
 import { useProducts } from '../context/ProductContext';
 import { useCategories, useTags } from '../context/AppContext';
-import { ProductCard } from '../components/Product';
+import { ProductCard, ProductGridCard } from '../components/Product';
+import { Icon } from '../components/Icons';
 
 export const Explore = () => {
   const { products, loading, error } = useProducts();
@@ -13,13 +14,12 @@ export const Explore = () => {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [tagFilter, setTagFilter] = useState<string>('all');
   const [sort, setSort] = useState<'newest' | 'upvotes' | 'az'>('newest');
+  const [displayMode, setDisplayMode] = useState<'list' | 'grid'>('list');
 
   const categoriesWithProducts = useMemo(() => {
     return effectiveCategories
       .map((name) => {
-        const items = products.filter(
-          (p) => p.genre?.toLowerCase() === name.toLowerCase()
-        );
+        const items = products.filter((p) => p.genre?.toLowerCase() === name.toLowerCase());
         return { name, items };
       })
       .filter((entry) => entry.items.length > 0);
@@ -36,11 +36,13 @@ export const Explore = () => {
     const term = search.trim().toLowerCase();
 
     let list = products.filter((p) => {
-      const categoryMatch = effectiveCategories.length === 0 || 
-        effectiveCategories.some(cat => cat.toLowerCase() === p.genre?.toLowerCase());
-      
-      const tagMatch = effectiveTags.length === 0 ||
-        p.tags.some(tag => effectiveTags.some(et => et.toLowerCase() === tag.toLowerCase()));
+      const categoryMatch =
+        effectiveCategories.length === 0 ||
+        effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase());
+
+      const tagMatch =
+        effectiveTags.length === 0 ||
+        p.tags.some((tag) => effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase()));
 
       if (!categoryMatch && effectiveCategories.length > 0) return false;
       if (!tagMatch && effectiveTags.length > 0) return false;
@@ -54,15 +56,11 @@ export const Explore = () => {
     });
 
     if (categoryFilter !== 'all') {
-      list = list.filter(
-        (p) => p.genre?.toLowerCase() === categoryFilter.toLowerCase()
-      );
+      list = list.filter((p) => p.genre?.toLowerCase() === categoryFilter.toLowerCase());
     }
 
     if (tagFilter !== 'all') {
-      list = list.filter((p) =>
-        p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())
-      );
+      list = list.filter((p) => p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase()));
     }
 
     const sorted = [...list];
@@ -71,79 +69,101 @@ export const Explore = () => {
     } else if (sort === 'az') {
       sorted.sort((a, b) => a.title.localeCompare(b.title));
     } else {
-      sorted.sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+      sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }
 
     return sorted;
   }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories, effectiveTags]);
 
   return (
-    <main className="min-h-screen px-6 py-8">
-      <div className="max-w-5xl mx-auto flex flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold">Explore</h1>
-          <p className="text-gray-600 text-sm">
-            Discover products by category, search across the subreddit, and sort the latest launches.
+    <main className="min-h-screen px-4 sm:px-6 py-6 sm:py-8">
+      <div className="max-w-5xl mx-auto flex flex-col gap-4 sm:gap-6">
+        <header className="flex flex-col gap-1 sm:gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold">Explore</h1>
+          <p className="text-text-secondary text-xs sm:text-sm">
+            Discover products by category, search across the subreddit, and sort the latest
+            launches.
           </p>
         </header>
 
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="flex-1 relative">
-            <HiSearch className="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-col gap-3">
+          <div className="relative">
+            <Icon
+              name="search"
+              variant="outline"
+              className="w-5 h-5 text-text-muted absolute left-3 top-1/2 -translate-y-1/2"
+            />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products or categories"
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent"
+              className="w-full pl-10 pr-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent text-sm sm:text-base bg-bg-primary"
             />
           </div>
-          <div className="flex gap-2">
-            <div className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-white">
-              <HiFilter className="w-4 h-4 text-gray-500" />
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="text-sm focus:outline-none bg-transparent cursor-pointer"
-              >
-                <option value="all">All categories</option>
-                {effectiveCategories.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {effectiveTags.length > 0 && (
-              <div className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-white">
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1 sm:pb-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 border border-border-secondary rounded-lg bg-bg-elevated flex-shrink-0">
+                <HiFilter className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-text-tertiary" />
                 <select
-                  value={tagFilter}
-                  onChange={(e) => setTagFilter(e.target.value)}
-                  className="text-sm focus:outline-none bg-transparent cursor-pointer"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="text-xs sm:text-sm focus:outline-none bg-transparent cursor-pointer"
                 >
-                  <option value="all">All tags</option>
-                  {effectiveTags.map((name) => (
+                  <option value="all">All categories</option>
+                  {effectiveCategories.map((name) => (
                     <option key={name} value={name}>
                       {name}
                     </option>
                   ))}
                 </select>
               </div>
-            )}
-            <div className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg bg-white">
-              <HiSortDescending className="w-4 h-4 text-gray-500" />
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as typeof sort)}
-                className="text-sm focus:outline-none bg-transparent cursor-pointer"
+              {effectiveTags.length > 0 && (
+                <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 border border-border-secondary rounded-lg bg-bg-elevated flex-shrink-0">
+                  <select
+                    value={tagFilter}
+                    onChange={(e) => setTagFilter(e.target.value)}
+                    className="text-xs sm:text-sm focus:outline-none bg-transparent cursor-pointer"
+                  >
+                    <option value="all">All tags</option>
+                    {effectiveTags.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 border border-border-secondary rounded-lg bg-bg-elevated flex-shrink-0">
+                <HiSortDescending className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-text-tertiary" />
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as typeof sort)}
+                  className="text-xs sm:text-sm focus:outline-none bg-transparent cursor-pointer"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="upvotes">Most upvotes</option>
+                  <option value="az">A–Z</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 p-0.5 bg-bg-tertiary rounded-lg self-end sm:self-auto">
+              <button
+                onClick={() => setDisplayMode('list')}
+                className={`p-1.5 sm:p-2 rounded-md cursor-pointer transition-colors ${
+                  displayMode === 'list' ? 'bg-bg-elevated shadow-sm' : 'hover:bg-bg-hover'
+                }`}
               >
-                <option value="newest">Newest</option>
-                <option value="upvotes">Most upvotes</option>
-                <option value="az">A–Z</option>
-              </select>
+                <HiViewList className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setDisplayMode('grid')}
+                className={`p-1.5 sm:p-2 rounded-md cursor-pointer transition-colors ${
+                  displayMode === 'grid' ? 'bg-bg-elevated shadow-sm' : 'hover:bg-bg-hover'
+                }`}
+              >
+                <HiViewGrid className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>
@@ -153,15 +173,15 @@ export const Explore = () => {
             <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full" />
           </div>
         ) : error ? (
-          <div className="p-4 bg-red-100 text-red-700 rounded-lg text-sm">{error}</div>
+          <div className="p-4 bg-error/10 text-error rounded-lg text-sm">{error}</div>
         ) : (
           <>
             {categoryCards.length > 0 && (
-              <section className="flex flex-col gap-3">
+              <section className="flex flex-col gap-2 sm:gap-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold">Browse by category</h2>
+                  <h2 className="text-base sm:text-lg font-semibold">Browse by category</h2>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
                   {categoryCards.map(({ name, items }) => {
                     const visible = items.slice(0, 5);
                     const remaining = items.length - visible.length;
@@ -169,11 +189,11 @@ export const Explore = () => {
                       <button
                         key={name}
                         onClick={() => setCategoryFilter(name)}
-                        className="text-left p-3 border border-gray-200 rounded-xl hover:border-accent hover:shadow-sm cursor-pointer transition-colors bg-white"
+                        className="text-left p-3 border border-border-secondary rounded-xl hover:border-accent hover:shadow-sm cursor-pointer transition-colors bg-bg-elevated"
                       >
                         <div className="flex items-center justify-between mb-2">
-                          <h3 className="font-semibold text-gray-900">{name}</h3>
-                          <span className="text-xs text-gray-500">
+                          <h3 className="font-semibold">{name}</h3>
+                          <span className="text-xs text-text-tertiary">
                             {items.length} product{items.length !== 1 ? 's' : ''}
                           </span>
                         </div>
@@ -183,11 +203,11 @@ export const Explore = () => {
                               key={product.id}
                               src={product.logo}
                               alt={product.title}
-                              className="w-8 h-8 rounded-md object-cover border border-gray-200"
+                              className="w-8 h-8 rounded-md object-cover border border-border-secondary"
                             />
                           ))}
                           {remaining > 0 && (
-                            <span className="text-xs font-semibold text-gray-600 px-2 py-1 bg-gray-100 rounded-md">
+                            <span className="text-xs font-semibold text-text-secondary px-2 py-1 bg-bg-tertiary rounded-md">
                               +{remaining}
                             </span>
                           )}
@@ -199,18 +219,24 @@ export const Explore = () => {
               </section>
             )}
 
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-2 sm:gap-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">
+                <h2 className="text-base sm:text-lg font-semibold">
                   Products {categoryFilter !== 'all' ? `in ${categoryFilter}` : ''}
                 </h2>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-text-tertiary">
                   {filteredProducts.length} result{filteredProducts.length === 1 ? '' : 's'}
                 </span>
               </div>
               {filteredProducts.length === 0 ? (
-                <div className="text-center py-10 text-gray-500 bg-gray-50 rounded-xl">
+                <div className="text-center py-8 sm:py-10 text-text-tertiary bg-bg-secondary rounded-xl text-sm sm:text-base">
                   No products found. Try adjusting your search or filters.
+                </div>
+              ) : displayMode === 'grid' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                  {filteredProducts.map((product) => (
+                    <ProductGridCard key={product.id} product={product} />
+                  ))}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">

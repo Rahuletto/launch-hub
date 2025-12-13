@@ -70,7 +70,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
           postId: initJson.postId,
           subredditName: initJson.subredditName,
           title: 'prodhunt',
-          launchPeriod: 'daily_weekly',
+          launchPeriod: 'weekly',
           enabledCategories: null,
           enabledTags: null,
           effectiveCategories: [],
@@ -152,9 +152,7 @@ export const useApp = () => {
 
 export const useUser = () => {
   const { data } = useApp();
-  return data
-    ? { username: data.username, userId: data.userId, avatar: data.userAvatar }
-    : null;
+  return data ? { username: data.username, userId: data.userId, avatar: data.userAvatar } : null;
 };
 
 export const usePostId = () => {
@@ -169,7 +167,7 @@ export const useSubreddit = () => {
 
 export const useLaunchPeriod = () => {
   const { data } = useApp();
-  return data?.launchPeriod ?? 'daily_weekly';
+  return data?.launchPeriod ?? 'weekly';
 };
 
 export const useCategories = () => {

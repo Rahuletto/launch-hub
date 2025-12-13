@@ -12,7 +12,7 @@ export const Router = () => {
 
   switch (route.page) {
     case 'submit':
-      return <Submit editProductId={route.editProductId || undefined} />;
+      return <Submit editProductId={route.page === 'submit' ? route.editProductId : undefined} />;
     case 'product':
       return <Product id={route.id} />;
     case 'account':

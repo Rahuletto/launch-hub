@@ -93,14 +93,44 @@ router.post('/api/admins', async (req, res): Promise<void> => {
   }
 
   try {
-    const { adminUsername } = req.body as { adminUsername: string };
+    let { adminUsername } = req.body as { adminUsername: string };
 
     if (!adminUsername) {
       res.status(400).json({ status: 'error', message: 'adminUsername is required' });
       return;
     }
 
+    // Trim u/ prefix if present
+    adminUsername = adminUsername.trim();
+    if (adminUsername.toLowerCase().startsWith('u/')) {
+      adminUsername = adminUsername.slice(2);
+    }
+
     const settings = await addSubredditAdmin(subredditName, adminUsername, username);
+
+    // Send a private message to notify the new admin
+    try {
+      await reddit.sendPrivateMessage({
+        to: adminUsername,
+        subject: `You've been added as a Prodhunt admin for r/${subredditName}`,
+        text: `Hi u/${adminUsername},
+
+You have been granted admin access to Prodhunt on r/${subredditName} by u/${username}.
+
+As an admin, you can:
+- Review and approve product submissions
+- Manage product listings
+- Access moderation settings
+
+Visit the subreddit to start managing products!
+
+— The Prodhunt Team`,
+      });
+    } catch (msgError) {
+      // Log but don't fail the request if messaging fails
+      console.error('Failed to send admin notification message:', msgError);
+    }
+
     res.json(settings);
   } catch (error) {
     console.error('Error adding admin:', error);

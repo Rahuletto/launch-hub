@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, ReactNode, useMemo } from 'react';
 
-type ViewMode = 'daily' | 'weekly';
+type ViewMode = 'daily' | 'weekly' | 'monthly' | 'yearly';
+type DisplayMode = 'list' | 'grid';
 
 type DateRange = {
   start: Date;
@@ -10,6 +11,8 @@ type DateRange = {
 type DatePickerContextValue = {
   viewMode: ViewMode;
   setViewMode: (mode: ViewMode) => void;
+  displayMode: DisplayMode;
+  setDisplayMode: (mode: DisplayMode) => void;
   selectedDate: Date;
   setSelectedDate: (date: Date) => void;
   dateRange: DateRange;
@@ -55,12 +58,44 @@ const getEndOfDay = (date: Date): Date => {
   return d;
 };
 
+const getStartOfMonth = (date: Date): Date => {
+  const d = new Date(date);
+  d.setDate(1);
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+const getEndOfMonth = (date: Date): Date => {
+  const d = new Date(date);
+  d.setMonth(d.getMonth() + 1);
+  d.setDate(0);
+  d.setHours(23, 59, 59, 999);
+  return d;
+};
+
+const getStartOfYear = (date: Date): Date => {
+  const d = new Date(date);
+  d.setMonth(0);
+  d.setDate(1);
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+const getEndOfYear = (date: Date): Date => {
+  const d = new Date(date);
+  d.setMonth(11);
+  d.setDate(31);
+  d.setHours(23, 59, 59, 999);
+  return d;
+};
+
 type DatePickerProviderProps = {
   children: ReactNode;
 };
 
 export const DatePickerProvider = ({ children }: DatePickerProviderProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>('weekly');
+  const [displayMode, setDisplayMode] = useState<DisplayMode>('list');
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
@@ -68,16 +103,33 @@ export const DatePickerProvider = ({ children }: DatePickerProviderProps) => {
   });
 
   const dateRange = useMemo<DateRange>(() => {
-    if (viewMode === 'daily') {
-      return {
-        start: getStartOfDay(selectedDate),
-        end: getEndOfDay(selectedDate),
-      };
+    switch (viewMode) {
+      case 'daily':
+        return {
+          start: getStartOfDay(selectedDate),
+          end: getEndOfDay(selectedDate),
+        };
+      case 'weekly':
+        return {
+          start: getStartOfWeek(selectedDate),
+          end: getEndOfWeek(selectedDate),
+        };
+      case 'monthly':
+        return {
+          start: getStartOfMonth(selectedDate),
+          end: getEndOfMonth(selectedDate),
+        };
+      case 'yearly':
+        return {
+          start: getStartOfYear(selectedDate),
+          end: getEndOfYear(selectedDate),
+        };
+      default:
+        return {
+          start: getStartOfWeek(selectedDate),
+          end: getEndOfWeek(selectedDate),
+        };
     }
-    return {
-      start: getStartOfWeek(selectedDate),
-      end: getEndOfWeek(selectedDate),
-    };
   }, [viewMode, selectedDate]);
 
   const weekNumber = useMemo(() => getWeekNumber(selectedDate), [selectedDate]);
@@ -87,6 +139,8 @@ export const DatePickerProvider = ({ children }: DatePickerProviderProps) => {
       value={{
         viewMode,
         setViewMode,
+        displayMode,
+        setDisplayMode,
         selectedDate,
         setSelectedDate,
         dateRange,
@@ -117,4 +171,9 @@ export const useSelectedDate = () => {
 export const useDateRange = () => {
   const { dateRange, viewMode, weekNumber } = useDatePicker();
   return { dateRange, viewMode, weekNumber };
+};
+
+export const useDisplayMode = () => {
+  const { displayMode, setDisplayMode } = useDatePicker();
+  return { displayMode, setDisplayMode };
 };

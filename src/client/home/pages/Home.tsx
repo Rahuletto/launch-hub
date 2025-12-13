@@ -2,28 +2,30 @@ import { useMemo } from 'react';
 import { WeekPicker } from '../components/WeekPicker';
 import { ProductCard } from '../components/Product';
 import { useProducts } from '../context/ProductContext';
-import { useCategories, useTags } from '../context/AppContext';
+import { useCategories } from '../context/AppContext';
+import { useDateRange } from '../context/DatePickerContext';
 
 export const Home = () => {
   const { products, loading, error } = useProducts();
   const { effective: effectiveCategories } = useCategories();
-  const { effective: effectiveTags } = useTags();
+  const { dateRange } = useDateRange();
 
   const filteredProducts = useMemo(() => {
-    if (effectiveCategories.length === 0 && effectiveTags.length === 0) {
-      return products;
+    let filtered = products.filter((product) => {
+      const launchDate = new Date(product.launchDate);
+      return launchDate >= dateRange.start && launchDate <= dateRange.end;
+    });
+
+    if (effectiveCategories.length > 0) {
+      filtered = filtered.filter((product) =>
+        effectiveCategories.some((cat) => cat.toLowerCase() === product.genre?.toLowerCase())
+      );
     }
 
-    return products.filter((product) => {
-      const categoryMatch =
-        effectiveCategories.length === 0 ||
-        effectiveCategories.some(
-          (cat) => cat.toLowerCase() === product.genre?.toLowerCase()
-        );
+    filtered.sort((a, b) => b.upvotes - a.upvotes);
 
-      return categoryMatch;
-    });
-  }, [products, effectiveCategories, effectiveTags]);
+    return filtered;
+  }, [products, effectiveCategories, dateRange]);
 
   if (loading) {
     return (
@@ -50,12 +52,18 @@ export const Home = () => {
   return (
     <main className="min-h-screen">
       <WeekPicker />
-      <div className="flex relative flex-col justify-center items-center px-6 py-4">
-        <div className="flex gap-3 flex-col w-full max-w-4xl">
+      <div className="flex relative flex-col justify-center items-center px-4 sm:px-6 py-3 sm:py-4">
+        <div className="flex gap-2 sm:gap-3 flex-col w-full max-w-4xl">
           {filteredProducts.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">No products found</div>
+            <div className="text-center py-6 sm:py-8 text-text-tertiary text-sm sm:text-base">
+              No products found for this period
+            </div>
           ) : (
-            filteredProducts.map((product) => <ProductCard key={product.id} product={product} />)
+            <div className="flex flex-col gap-1.5 sm:gap-2">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
           )}
         </div>
       </div>

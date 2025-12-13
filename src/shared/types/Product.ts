@@ -15,7 +15,7 @@ export class Product {
   public readonly images: string[];
   public readonly link: string;
   public readonly logo: string;
-  public readonly youtubeUrl: string;
+
   public readonly launchDate: string;
   public status: ProductStatus;
   public reports: Report[];
@@ -41,7 +41,7 @@ export class Product {
     this.images = [...data.images];
     this.link = data.link;
     this.logo = data.logo;
-    this.youtubeUrl = data.youtubeUrl || '';
+
     this.launchDate = data.launchDate || '';
     this.status = data.status || 'launched';
     this.reports = [...(data.reports || [])];
@@ -63,12 +63,20 @@ export class Product {
   }
 
   /**
-   * Upvote the product for a user
+   * Upvote the product for a user (optimistic update)
    */
   async upvote(userId: string): Promise<boolean> {
     if (this.hasUpvoted(userId)) {
       return false;
     }
+
+    // Optimistic update - update UI immediately
+    const previousUpvotes = this.upvotes;
+    const previousUpvotedBy = [...this.upvotedBy];
+
+    this.upvotes += 1;
+    this.upvotedBy.push(userId);
+    this.onUpdate?.(this);
 
     try {
       const response = await fetch(`/api/products/${this.id}/upvote`, {
@@ -81,24 +89,37 @@ export class Product {
         throw new Error('Failed to upvote');
       }
 
+      // Update with server response (source of truth)
       const data = await response.json();
       this.upvotes = data.upvotes;
       this.upvotedBy = [...data.upvotedBy];
       this.onUpdate?.(this);
       return true;
     } catch (error) {
+      // Rollback on failure
+      this.upvotes = previousUpvotes;
+      this.upvotedBy = previousUpvotedBy;
+      this.onUpdate?.(this);
       console.error('Error upvoting product:', error);
       return false;
     }
   }
 
   /**
-   * Remove upvote from the product for a user
+   * Remove upvote from the product for a user (optimistic update)
    */
   async removeUpvote(userId: string): Promise<boolean> {
     if (!this.hasUpvoted(userId)) {
       return false;
     }
+
+    // Optimistic update - update UI immediately
+    const previousUpvotes = this.upvotes;
+    const previousUpvotedBy = [...this.upvotedBy];
+
+    this.upvotes -= 1;
+    this.upvotedBy = this.upvotedBy.filter((id) => id !== userId);
+    this.onUpdate?.(this);
 
     try {
       const response = await fetch(
@@ -112,12 +133,17 @@ export class Product {
         throw new Error('Failed to remove upvote');
       }
 
+      // Update with server response (source of truth)
       const data = await response.json();
       this.upvotes = data.upvotes;
       this.upvotedBy = [...data.upvotedBy];
       this.onUpdate?.(this);
       return true;
     } catch (error) {
+      // Rollback on failure
+      this.upvotes = previousUpvotes;
+      this.upvotedBy = previousUpvotedBy;
+      this.onUpdate?.(this);
       console.error('Error removing upvote:', error);
       return false;
     }
@@ -150,7 +176,7 @@ export class Product {
       images: [...this.images],
       link: this.link,
       logo: this.logo,
-      youtubeUrl: this.youtubeUrl,
+
       launchDate: this.launchDate,
       status: this.status,
       reports: [...this.reports],

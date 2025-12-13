@@ -60,7 +60,6 @@ export type ProductData = {
   images: string[];
   link: string;
   logo: string;
-  youtubeUrl: string;
   launchDate: string;
   status: ProductStatus;
   reports: Report[];
@@ -91,13 +90,12 @@ export type UserRole = {
   addedAt: string;
 };
 
-export const LAUNCH_PERIODS = ['daily', 'weekly', 'daily_weekly'] as const;
+export const LAUNCH_PERIODS = ['daily', 'weekly'] as const;
 export type LaunchPeriod = (typeof LAUNCH_PERIODS)[number];
 
 export const LAUNCH_PERIOD_LABELS: Record<LaunchPeriod, string> = {
   daily: 'Daily',
   weekly: 'Weekly',
-  daily_weekly: 'Daily & Weekly',
 };
 
 export type PostSettings = {

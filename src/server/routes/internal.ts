@@ -55,9 +55,8 @@ router.post(
                 options: [
                   { label: 'Daily', value: 'daily' },
                   { label: 'Weekly', value: 'weekly' },
-                  { label: 'Daily & Weekly', value: 'daily_weekly' },
                 ],
-                defaultValue: ['daily_weekly'],
+                defaultValue: ['weekly'],
               },
             ],
             acceptLabel: 'Create Post',

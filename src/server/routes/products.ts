@@ -13,7 +13,7 @@ import {
   rescheduleProduct,
   reportProduct,
 } from '../core/products';
-import { isSubredditAdmin, getSubredditSettings } from '../core/settings';
+import { isSubredditAdmin, getSubredditSettings, updateSubredditSettings } from '../core/settings';
 import {
   getPostSettingsOrDefault,
   updatePostSettings,
@@ -299,6 +299,365 @@ router.post('/api/post-settings/add-tag', async (req, res): Promise<void> => {
   }
 });
 
+// Rename category globally and update all products
+router.post('/api/settings/rename-category', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const { oldName, newName } = req.body as { oldName: string; newName: string };
+
+    if (!oldName || !newName) {
+      res.status(400).json({ status: 'error', message: 'oldName and newName are required' });
+      return;
+    }
+
+    const settings = await getSubredditSettings(subredditName);
+
+    if (!settings.categories.includes(oldName)) {
+      res.status(404).json({ status: 'error', message: 'Category not found' });
+      return;
+    }
+
+    if (settings.categories.includes(newName)) {
+      res
+        .status(400)
+        .json({ status: 'error', message: 'A category with that name already exists' });
+      return;
+    }
+
+    // Update the category in settings
+    const updatedCategories = settings.categories.map((c) => (c === oldName ? newName : c));
+    await updateSubredditSettings(subredditName, { categories: updatedCategories });
+
+    // Update all products with this category
+    const products = await getProductsBySubreddit(subredditName);
+    for (const product of products) {
+      if (product.genre === oldName) {
+        await updateProduct(product.id, { genre: newName });
+      }
+    }
+
+    res.json({ status: 'success', message: `Category renamed from "${oldName}" to "${newName}"` });
+  } catch (error) {
+    console.error('Error renaming category:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Delete category and optionally reassign products
+router.post('/api/settings/delete-category', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const { category, reassignTo } = req.body as { category: string; reassignTo?: string };
+
+    if (!category) {
+      res.status(400).json({ status: 'error', message: 'category is required' });
+      return;
+    }
+
+    const settings = await getSubredditSettings(subredditName);
+
+    if (!settings.categories.includes(category)) {
+      res.status(404).json({ status: 'error', message: 'Category not found' });
+      return;
+    }
+
+    // Remove the category
+    const updatedCategories = settings.categories.filter((c) => c !== category);
+    await updateSubredditSettings(subredditName, { categories: updatedCategories });
+
+    // Reassign products if specified
+    if (reassignTo) {
+      const products = await getProductsBySubreddit(subredditName);
+      for (const product of products) {
+        if (product.genre === category) {
+          await updateProduct(product.id, { genre: reassignTo });
+        }
+      }
+    }
+
+    res.json({ status: 'success', message: `Category "${category}" deleted` });
+  } catch (error) {
+    console.error('Error deleting category:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Merge category into another
+router.post('/api/settings/merge-category', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const { source, target } = req.body as { source: string; target: string };
+
+    if (!source || !target) {
+      res.status(400).json({ status: 'error', message: 'source and target are required' });
+      return;
+    }
+
+    const settings = await getSubredditSettings(subredditName);
+
+    if (!settings.categories.includes(source)) {
+      res.status(404).json({ status: 'error', message: 'Source category not found' });
+      return;
+    }
+
+    if (!settings.categories.includes(target)) {
+      res.status(404).json({ status: 'error', message: 'Target category not found' });
+      return;
+    }
+
+    // Remove the source category
+    const updatedCategories = settings.categories.filter((c) => c !== source);
+    await updateSubredditSettings(subredditName, { categories: updatedCategories });
+
+    // Reassign all products from source to target
+    const products = await getProductsBySubreddit(subredditName);
+    for (const product of products) {
+      if (product.genre === source) {
+        await updateProduct(product.id, { genre: target });
+      }
+    }
+
+    res.json({ status: 'success', message: `Category "${source}" merged into "${target}"` });
+  } catch (error) {
+    console.error('Error merging category:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Rename tag globally and update all products
+router.post('/api/settings/rename-tag', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const { oldName, newName } = req.body as { oldName: string; newName: string };
+
+    if (!oldName || !newName) {
+      res.status(400).json({ status: 'error', message: 'oldName and newName are required' });
+      return;
+    }
+
+    const settings = await getSubredditSettings(subredditName);
+
+    if (!settings.tags.includes(oldName)) {
+      res.status(404).json({ status: 'error', message: 'Tag not found' });
+      return;
+    }
+
+    if (settings.tags.includes(newName)) {
+      res.status(400).json({ status: 'error', message: 'A tag with that name already exists' });
+      return;
+    }
+
+    // Update the tag in settings
+    const updatedTags = settings.tags.map((t) => (t === oldName ? newName : t));
+    await updateSubredditSettings(subredditName, { tags: updatedTags });
+
+    // Update all products with this tag
+    const products = await getProductsBySubreddit(subredditName);
+    for (const product of products) {
+      if (product.tags?.includes(oldName)) {
+        const updatedProductTags = product.tags.map((t) => (t === oldName ? newName : t));
+        await updateProduct(product.id, { tags: updatedProductTags });
+      }
+    }
+
+    res.json({ status: 'success', message: `Tag renamed from "${oldName}" to "${newName}"` });
+  } catch (error) {
+    console.error('Error renaming tag:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Delete tag and remove from products
+router.post('/api/settings/delete-tag', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const { tag } = req.body as { tag: string };
+
+    if (!tag) {
+      res.status(400).json({ status: 'error', message: 'tag is required' });
+      return;
+    }
+
+    const settings = await getSubredditSettings(subredditName);
+
+    if (!settings.tags.includes(tag)) {
+      res.status(404).json({ status: 'error', message: 'Tag not found' });
+      return;
+    }
+
+    // Remove the tag from settings
+    const updatedTags = settings.tags.filter((t) => t !== tag);
+    await updateSubredditSettings(subredditName, { tags: updatedTags });
+
+    // Remove the tag from all products
+    const products = await getProductsBySubreddit(subredditName);
+    for (const product of products) {
+      if (product.tags?.includes(tag)) {
+        const updatedProductTags = product.tags.filter((t) => t !== tag);
+        await updateProduct(product.id, { tags: updatedProductTags });
+      }
+    }
+
+    res.json({ status: 'success', message: `Tag "${tag}" deleted` });
+  } catch (error) {
+    console.error('Error deleting tag:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Merge tag into another
+router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const { source, target } = req.body as { source: string; target: string };
+
+    if (!source || !target) {
+      res.status(400).json({ status: 'error', message: 'source and target are required' });
+      return;
+    }
+
+    const settings = await getSubredditSettings(subredditName);
+
+    if (!settings.tags.includes(source)) {
+      res.status(404).json({ status: 'error', message: 'Source tag not found' });
+      return;
+    }
+
+    if (!settings.tags.includes(target)) {
+      res.status(404).json({ status: 'error', message: 'Target tag not found' });
+      return;
+    }
+
+    // Remove the source tag
+    const updatedTags = settings.tags.filter((t) => t !== source);
+    await updateSubredditSettings(subredditName, { tags: updatedTags });
+
+    // Reassign products: replace source tag with target tag
+    const products = await getProductsBySubreddit(subredditName);
+    for (const product of products) {
+      if (product.tags?.includes(source)) {
+        const updatedProductTags = product.tags
+          .filter((t) => t !== source)
+          .concat(product.tags.includes(target) ? [] : [target]);
+        await updateProduct(product.id, { tags: updatedProductTags });
+      }
+    }
+
+    res.json({ status: 'success', message: `Tag "${source}" merged into "${target}"` });
+  } catch (error) {
+    console.error('Error merging tag:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
 router.get('/api/products', async (req, res): Promise<void> => {
   const subreddit = req.query.subreddit as string;
 
@@ -346,7 +705,7 @@ router.post('/api/products', async (req, res): Promise<void> => {
     const { subredditId, subredditName } = context;
     const username = await reddit.getCurrentUsername();
 
-    const { title, description, genre, tags, readme, images, link, logo, youtubeUrl, launchDate } =
+    const { title, description, genre, tags, readme, images, link, logo, launchDate } =
       req.body as {
         title: string;
         description: string;
@@ -356,7 +715,6 @@ router.post('/api/products', async (req, res): Promise<void> => {
         images: string[];
         link: string;
         logo: string;
-        youtubeUrl: string;
         launchDate: string;
       };
 
@@ -386,7 +744,7 @@ router.post('/api/products', async (req, res): Promise<void> => {
       images: images || [],
       link: link || '',
       logo: logo || '/default-icon.png',
-      youtubeUrl: youtubeUrl || '',
+
       launchDate: launchDate || new Date().toISOString(),
       status,
       subredditId: subredditId ?? '',
@@ -496,18 +854,16 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
       return;
     }
 
-    const { title, description, genre, tags, readme, images, link, logo, youtubeUrl } =
-      req.body as {
-        title?: string;
-        description?: string;
-        genre?: string;
-        tags?: string[];
-        readme?: string;
-        images?: string[];
-        link?: string;
-        logo?: string;
-        youtubeUrl?: string;
-      };
+    const { title, description, genre, tags, readme, images, link, logo } = req.body as {
+      title?: string;
+      description?: string;
+      genre?: string;
+      tags?: string[];
+      readme?: string;
+      images?: string[];
+      link?: string;
+      logo?: string;
+    };
 
     const updates: Record<string, unknown> = {};
     if (title !== undefined) updates.title = title;
@@ -518,7 +874,6 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
     if (images !== undefined) updates.images = images;
     if (link !== undefined) updates.link = link;
     if (logo !== undefined) updates.logo = logo;
-    if (youtubeUrl !== undefined) updates.youtubeUrl = youtubeUrl;
 
     if (product.status === 'action_required') {
       updates.status = 'under_review';

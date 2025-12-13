@@ -1,14 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
-import { FaPlus } from 'react-icons/fa6';
-import { context, showForm } from '@devvit/web/client';
+import { context, requestExpandedMode } from '@devvit/web/client';
 import { useUser, useApp } from '../context/AppContext';
-import { useNavigate, useRoute } from '../context/RouterContext';
-import { HiChevronLeft, HiCog, HiUser, HiShieldCheck } from 'react-icons/hi';
-import { SubredditSettings } from '../../../shared/types/api';
+import { useNavigate, useRoute, useGoBack } from '../context/RouterContext';
+import { HiChevronLeft, HiCog, HiUser, HiChat, HiArrowsExpand } from 'react-icons/hi';
+import { Icon } from './Icons';
 
 export const Header = () => {
   const navigate = useNavigate();
   const route = useRoute();
+  const { goBack } = useGoBack();
   const user = useUser();
   const { data } = useApp();
   const [showMenu, setShowMenu] = useState(false);
@@ -27,18 +27,18 @@ export const Header = () => {
   }, []);
 
   return (
-    <header className="px-3 py-2 sticky top-0 z-50 bg-white flex items-center justify-between">
-      <div className="flex gap-2 items-center justify-center">
+    <header className="px-2 sm:px-3 py-2 sticky top-0 z-50 bg-bg-primary flex items-center justify-between gap-2">
+      <div className="flex gap-1 sm:gap-2 items-center justify-center">
         {route.page !== 'home' && (
           <button
-            className="p-1 bg-gray-200 rounded-lg cursor-pointer hover:bg-gray-300"
-            onClick={() => navigate('/')}
+            className="p-1 bg-bg-tertiary rounded-lg cursor-pointer hover:bg-bg-hover flex-shrink-0"
+            onClick={goBack}
           >
             <HiChevronLeft className="w-4 h-4" />
           </button>
         )}
         <button
-          className={`px-3 py-1 text-sm font-semibold rounded-lg hover:bg-gray-200/50 cursor-pointer transition-all duration-300 bg-transparent relative`}
+          className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => navigate('/')}
         >
           Launch
@@ -47,7 +47,7 @@ export const Header = () => {
           )}
         </button>
         <button
-          className={`px-3 py-1 text-sm font-semibold rounded-lg hover:bg-gray-200/50 cursor-pointer transition-all duration-300 bg-transparent relative`}
+          className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => navigate('/explore')}
         >
           Explore
@@ -56,18 +56,26 @@ export const Header = () => {
           )}
         </button>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
         <button
-          className={`px-3 py-1 flex items-center bg-accent text-white gap-2 font-semibold rounded-lg hover:bg-accent/70 cursor-pointer transition-all duration-300`}
+          onClick={(e) => requestExpandedMode(e.nativeEvent, 'default')}
+          className="p-1.5 sm:p-2 bg-bg-secondary text-text-secondary rounded-lg hover:bg-bg-hover cursor-pointer transition-colors"
+          title="Expand to fullscreen"
+        >
+          <HiArrowsExpand className="w-4 h-4" />
+        </button>
+        <button
+          className={`px-2 sm:px-3 py-1.5 sm:py-1 flex items-center bg-accent text-white gap-1 sm:gap-2 font-semibold rounded-lg hover:bg-accent-hover cursor-pointer transition-all duration-300`}
           onClick={() => navigate('/submit')}
         >
-          <FaPlus /> Submit
+          <Icon name="add" variant="fill" className="w-4 h-4" />
+          <span className="hidden sm:inline">Submit</span>
         </button>
 
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setShowMenu(!showMenu)}
-            className="rounded-full bg-gray-200/20 border border-gray-200 cursor-pointer hover:border-accent transition-colors"
+            className="rounded-full bg-bg-secondary border border-border-secondary cursor-pointer hover:border-accent transition-colors"
           >
             <img
               src={user?.avatar ?? context.snoovatar}
@@ -77,11 +85,9 @@ export const Header = () => {
           </button>
 
           {showMenu && (
-            <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50">
-              <div className="px-4 py-2 border-b border-gray-100">
-                <p className="text-sm font-semibold truncate">
-                  {user?.username || 'Guest'}
-                </p>
+            <div className="absolute right-0 top-full mt-2 w-48 bg-bg-elevated border border-border-primary rounded-xl shadow-lg py-1 z-50">
+              <div className="px-4 py-2 border-b border-border-secondary">
+                <p className="text-sm font-semibold truncate">{user?.username || 'Guest'}</p>
               </div>
 
               <button
@@ -89,10 +95,21 @@ export const Header = () => {
                   navigate(`/account/${user?.username}`);
                   setShowMenu(false);
                 }}
-                className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 cursor-pointer"
+                className="w-full px-4 py-2 text-left text-sm hover:bg-bg-hover flex items-center gap-2 cursor-pointer"
               >
-                <HiUser className="w-4 h-4 text-gray-500" />
+                <HiUser className="w-4 h-4 text-text-tertiary" />
                 My Products
+              </button>
+
+              <button
+                onClick={() => {
+                  window.open('FEEDBACK_FORM_URL', '_blank');
+                  setShowMenu(false);
+                }}
+                className="w-full px-4 py-2 text-left text-sm hover:bg-bg-hover flex items-center gap-2 cursor-pointer"
+              >
+                <HiChat className="w-4 h-4 text-text-tertiary" />
+                Feedback
               </button>
 
               {canAccessMod && (
@@ -101,9 +118,9 @@ export const Header = () => {
                     navigate('/mod');
                     setShowMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-2 cursor-pointer"
+                  className="w-full px-4 py-2 text-left text-sm hover:bg-bg-hover flex items-center gap-2 cursor-pointer"
                 >
-                  <HiCog className="w-4 h-4 text-gray-500" />
+                  <HiCog className="w-4 h-4 text-text-tertiary" />
                   Mod Settings
                 </button>
               )}

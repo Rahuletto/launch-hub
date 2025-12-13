@@ -1,7 +1,62 @@
 @import 'tailwindcss';
 
 @theme {
+  /* Reddit Brand Colors */
   --color-accent: #ff4500;
+  --color-accent-hover: #cc3700;
+
+  /* Light Mode - Reddit Themed */
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f6f7f8;
+  --color-bg-tertiary: #edeff1;
+  --color-bg-elevated: #ffffff;
+  --color-bg-hover: #f0f0f0;
+  --color-bg-active: #e8e8e8;
+
+  --color-text-primary: #1c1c1c;
+  --color-text-secondary: #576f76;
+  --color-text-tertiary: #878a8c;
+  --color-text-muted: #a5a7a8;
+  --color-text-inverse: #ffffff;
+
+  --color-border-primary: #ccc;
+  --color-border-secondary: #edeff1;
+  --color-border-hover: #898989;
+
+  --color-success: #46d160;
+  --color-warning: #ffc800;
+  --color-error: #ff585b;
+  --color-info: #0079d3;
+}
+
+/* Dark Mode - Reddit Themed */
+@media (prefers-color-scheme: dark) {
+  @theme {
+    --color-accent: #ff4500;
+    --color-accent-hover: #ff5414;
+
+    --color-bg-primary: #0b1416;
+    --color-bg-secondary: #04090a;
+    --color-bg-tertiary: #1a282d;
+    --color-bg-elevated: #152023;
+    --color-bg-hover: #1a282d;
+    --color-bg-active: #223338;
+
+    --color-text-primary: #f2f4f5;
+    --color-text-secondary: #b8c5c9;
+    --color-text-tertiary: #82959b;
+    --color-text-muted: #576f76;
+    --color-text-inverse: #1c1c1c;
+
+    --color-border-primary: #2d4147;
+    --color-border-secondary: #1a282d;
+    --color-border-hover: #3d5761;
+
+    --color-success: #46d160;
+    --color-warning: #ffc800;
+    --color-error: #ff585b;
+    --color-info: #4fbcff;
+  }
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
