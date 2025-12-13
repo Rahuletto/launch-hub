@@ -50,7 +50,7 @@ export const Home = () => {
   }
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-screen max-w-5xl mx-auto">
       <WeekPicker />
       <div className="flex relative flex-col justify-center items-center px-4 sm:px-6 py-3 sm:py-4">
         <div className="flex gap-2 sm:gap-3 flex-col w-full max-w-4xl">

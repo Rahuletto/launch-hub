@@ -37,6 +37,8 @@ export const ModSettings = () => {
   const [loadingReviews, setLoadingReviews] = useState(false);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [listingFilter, setListingFilter] = useState('');
+  const [listingCategoryFilter, setListingCategoryFilter] = useState<string>('all');
+  const [listingTagFilter, setListingTagFilter] = useState<string>('all');
   const [listingSort, setListingSort] = useState<'newest' | 'upvotes'>('newest');
   const [reportsCollapsed, setReportsCollapsed] = useState<Record<string, boolean>>({});
   const [requestsCollapsed, setRequestsCollapsed] = useState<Record<string, boolean>>({});
@@ -383,6 +385,16 @@ export const ModSettings = () => {
   const launchedProducts = allProducts
     .filter((p) => p.status === 'launched')
     .filter((p) => p.title.toLowerCase().includes(listingFilter.toLowerCase()))
+    .filter(
+      (p) =>
+        listingCategoryFilter === 'all' ||
+        p.genre?.toLowerCase() === listingCategoryFilter.toLowerCase()
+    )
+    .filter(
+      (p) =>
+        listingTagFilter === 'all' ||
+        p.tags?.some((t) => t.toLowerCase() === listingTagFilter.toLowerCase())
+    )
     .sort((a, b) => {
       if (listingSort === 'upvotes') return b.upvotes - a.upvotes;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -503,10 +515,30 @@ export const ModSettings = () => {
         )}
 
         {activeTab === 'categories' && (
-          <CategoriesTab setSuccess={setSuccess} setError={setError} />
+          <CategoriesTab
+            setSuccess={setSuccess}
+            setError={setError}
+            onViewListings={(category) => {
+              setListingCategoryFilter(category);
+              setListingTagFilter('all');
+              setActiveTab('manage-listings');
+              void fetchModProducts();
+            }}
+          />
         )}
 
-        {activeTab === 'tags' && <TagsTab setSuccess={setSuccess} setError={setError} />}
+        {activeTab === 'tags' && (
+          <TagsTab
+            setSuccess={setSuccess}
+            setError={setError}
+            onViewListings={(tag) => {
+              setListingTagFilter(tag);
+              setListingCategoryFilter('all');
+              setActiveTab('manage-listings');
+              void fetchModProducts();
+            }}
+          />
+        )}
 
         {activeTab === 'admins' && isMod && (
           <div className="flex flex-col gap-4">
@@ -926,22 +958,50 @@ export const ModSettings = () => {
               </button>
             </div>
 
-            <div className="flex gap-4">
-              <input
-                type="text"
-                placeholder="Filter by title..."
-                value={listingFilter}
-                onChange={(e) => setListingFilter(e.target.value)}
-                className="flex-1 px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
-              />
-              <select
-                value={listingSort}
-                onChange={(e) => setListingSort(e.target.value as 'newest' | 'upvotes')}
-                className="px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
-              >
-                <option value="newest">Newest</option>
-                <option value="upvotes">Most Upvotes</option>
-              </select>
+            <div className="flex flex-col gap-3">
+              <div className="flex gap-3">
+                <input
+                  type="text"
+                  placeholder="Filter by title..."
+                  value={listingFilter}
+                  onChange={(e) => setListingFilter(e.target.value)}
+                  className="flex-1 px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
+                />
+                <select
+                  value={listingSort}
+                  onChange={(e) => setListingSort(e.target.value as 'newest' | 'upvotes')}
+                  className="px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="upvotes">Most Upvotes</option>
+                </select>
+              </div>
+              <div className="flex gap-3">
+                <select
+                  value={listingCategoryFilter}
+                  onChange={(e) => setListingCategoryFilter(e.target.value)}
+                  className="flex-1 px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
+                >
+                  <option value="all">All categories</option>
+                  {settings?.categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={listingTagFilter}
+                  onChange={(e) => setListingTagFilter(e.target.value)}
+                  className="flex-1 px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
+                >
+                  <option value="all">All tags</option>
+                  {settings?.tags.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {loadingProducts ? (
@@ -1007,12 +1067,12 @@ export const ModSettings = () => {
 type CategoriesTabProps = {
   setSuccess: (msg: string | null) => void;
   setError: (msg: string | null) => void;
+  onViewListings: (category: string) => void;
 };
 
-const CategoriesTab = ({ setSuccess, setError }: CategoriesTabProps) => {
+const CategoriesTab = ({ setSuccess, setError, onViewListings }: CategoriesTabProps) => {
   const { refetchSettings } = useApp();
   const subredditName = useSubreddit();
-  const navigate = useNavigate();
   const { effective: effectiveCategories, all: allCategories } = useCategories();
   const [enabledCategories, setEnabledCategories] = useState<string[]>(effectiveCategories);
   const [availableCategories, setAvailableCategories] = useState<string[]>(allCategories);
@@ -1294,7 +1354,7 @@ const CategoriesTab = ({ setSuccess, setError }: CategoriesTabProps) => {
 
               {/* Middle: Count */}
               <button
-                onClick={() => navigate(`/browse/category/${encodeURIComponent(cat)}`)}
+                onClick={() => onViewListings(cat)}
                 className="px-4 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer"
               >
                 {getCategoryCount(cat)} {getCategoryCount(cat) === 1 ? 'Launch' : 'Launches'}
@@ -1406,12 +1466,12 @@ const CategoriesTab = ({ setSuccess, setError }: CategoriesTabProps) => {
 type TagsTabProps = {
   setSuccess: (msg: string | null) => void;
   setError: (msg: string | null) => void;
+  onViewListings: (tag: string) => void;
 };
 
-const TagsTab = ({ setSuccess, setError }: TagsTabProps) => {
+const TagsTab = ({ setSuccess, setError, onViewListings }: TagsTabProps) => {
   const { refetchSettings } = useApp();
   const subredditName = useSubreddit();
-  const navigate = useNavigate();
   const { effective: effectiveTags, all: allTags } = useTags();
   const [enabledTags, setEnabledTags] = useState<string[]>(effectiveTags);
   const [availableTags, setAvailableTags] = useState<string[]>(allTags);
@@ -1689,7 +1749,7 @@ const TagsTab = ({ setSuccess, setError }: TagsTabProps) => {
 
               {/* Middle: Count */}
               <button
-                onClick={() => navigate(`/browse/tag/${encodeURIComponent(tag)}`)}
+                onClick={() => onViewListings(tag)}
                 className="px-4 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer"
               >
                 {getTagCount(tag)} {getTagCount(tag) === 1 ? 'Launch' : 'Launches'}

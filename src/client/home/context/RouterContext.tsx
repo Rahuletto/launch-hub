@@ -14,7 +14,6 @@ export type Route =
   | { page: 'submit'; editProductId?: string }
   | { page: 'account'; username: string }
   | { page: 'mod' }
-  | { page: 'mod-listings'; type: 'category' | 'tag'; value: string }
   | { page: 'explore' }
   | { page: 'browse'; type: 'category' | 'tag'; value: string };
 
@@ -68,15 +67,6 @@ const parseHash = (): Route => {
     return { page: 'browse', type: browseMatch[1] as 'category' | 'tag', value: browseMatch[2]! };
   }
 
-  const modListingsMatch = hash.match(/^\/mod-listings\/(category|tag)\/(.+)$/);
-  if (modListingsMatch) {
-    return {
-      page: 'mod-listings',
-      type: modListingsMatch[1] as 'category' | 'tag',
-      value: modListingsMatch[2]!,
-    };
-  }
-
   return { page: 'home' };
 };
 
@@ -92,8 +82,6 @@ const routeToPath = (route: Route): string => {
       return `/account/${route.username}`;
     case 'mod':
       return '/mod';
-    case 'mod-listings':
-      return `/mod-listings/${route.type}/${route.value}`;
     case 'explore':
       return '/explore';
     case 'browse':
