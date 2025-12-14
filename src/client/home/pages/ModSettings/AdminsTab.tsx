@@ -1,0 +1,67 @@
+import { Icon } from '../../components/Icons';
+
+type AdminsTabProps = {
+  admins: string[];
+  newUsername: string;
+  setNewUsername: (value: string) => void;
+  adding: boolean;
+  onAdd: () => void;
+  onRemove: (username: string) => void;
+};
+
+export const AdminsTab = ({
+  admins,
+  newUsername,
+  setNewUsername,
+  adding,
+  onAdd,
+  onRemove,
+}: AdminsTabProps) => {
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">Manage Admins</h2>
+      <p className="text-sm text-text-secondary">
+        Admins can manage product listings but don't need to be Reddit moderators.
+      </p>
+
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={newUsername}
+          onChange={(e) => setNewUsername(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && onAdd()}
+          className="flex-1 px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
+          placeholder="Reddit username..."
+        />
+        <button
+          onClick={onAdd}
+          disabled={adding || !newUsername.trim()}
+          className="px-4 py-2 bg-accent text-white rounded-lg cursor-pointer hover:bg-accent-hover disabled:opacity-50"
+        >
+          {adding ? '...' : <Icon name="add" variant="fill" className="w-5 h-5" />}
+        </button>
+      </div>
+
+      {admins.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {admins.map((admin) => (
+            <div
+              key={admin}
+              className="flex items-center justify-between p-3 bg-bg-secondary rounded-lg"
+            >
+              <span className="text-sm font-medium">u/{admin}</span>
+              <button
+                onClick={() => onRemove(admin)}
+                className="p-2 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
+              >
+                <Icon name="delete" variant="fill" className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-text-tertiary text-center py-4">No admins added yet</p>
+      )}
+    </div>
+  );
+};

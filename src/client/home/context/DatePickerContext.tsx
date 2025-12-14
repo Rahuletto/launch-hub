@@ -91,10 +91,14 @@ const getEndOfYear = (date: Date): Date => {
 
 type DatePickerProviderProps = {
   children: ReactNode;
+  initialViewMode?: ViewMode;
 };
 
-export const DatePickerProvider = ({ children }: DatePickerProviderProps) => {
-  const [viewMode, setViewMode] = useState<ViewMode>('weekly');
+export const DatePickerProvider = ({
+  children,
+  initialViewMode = 'weekly',
+}: DatePickerProviderProps) => {
+  const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
   const [displayMode, setDisplayMode] = useState<DisplayMode>('list');
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
     const now = new Date();

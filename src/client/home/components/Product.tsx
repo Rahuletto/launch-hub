@@ -1,7 +1,8 @@
 import { type MouseEvent } from 'react';
-import { useNavigate } from '../context/RouterContext';
+import { useOpenProductModal } from '../context/ModalContext';
 import { Product } from '../../../shared/types/Product';
-import { useUser } from '../context/AppContext';
+import { useUser, useCategories } from '../context/AppContext';
+import { useNavigate } from '../context/RouterContext';
 import { CategoryBadge, TagList } from './Badges';
 import { Icon } from './Icons';
 
@@ -10,19 +11,35 @@ type ProductCardProps = {
 };
 
 export const ProductCard = ({ product }: ProductCardProps) => {
-  const navigate = useNavigate();
+  const openProductModal = useOpenProductModal();
   const user = useUser();
-  const isUpvoted = user ? product.hasUpvoted(user.userId) : false;
+  const { effective: categories } = useCategories();
+  const navigate = useNavigate();
 
+  const isUpvoted = user ? product.hasUpvoted(user.userId) : false;
   const handleUpvoteClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (!user) return;
     void product.toggleUpvote(user.userId);
   };
 
+  const isKnownCategory =
+    product.genre && categories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
+  const displayGenre = isKnownCategory ? product.genre : `Others (${product.genre})`;
+  const genreTooltip = isKnownCategory ? undefined : `Others (${product.genre})`;
+
+  const handleCategoryClick = (e: MouseEvent) => {
+    if (!product.genre) return;
+
+    e.stopPropagation();
+    if (!isKnownCategory) {
+      navigate('/browse/category/Others');
+    }
+  };
+
   return (
     <div
-      onClick={() => navigate(`/product/${product.id}`)}
+      onClick={() => openProductModal(product.id)}
       className="flex flex-row gap-2 sm:gap-4 justify-between group hover:bg-bg-hover rounded-xl p-1.5 sm:p-2 cursor-pointer"
     >
       <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
@@ -38,7 +55,14 @@ export const ProductCard = ({ product }: ProductCardProps) => {
           <p className="text-xs text-text-tertiary line-clamp-1">{product.description}</p>
           {/* Tags and Category */}
           <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5">
-            {product.genre && <CategoryBadge>{product.genre}</CategoryBadge>}
+            {product.genre && (
+              <CategoryBadge
+                onClick={!isKnownCategory ? handleCategoryClick : undefined}
+                title={genreTooltip}
+              >
+                {displayGenre}
+              </CategoryBadge>
+            )}
             <TagList tags={product.tags || []} maxDisplay={2} />
           </div>
         </div>
@@ -72,8 +96,10 @@ export const ProductCard = ({ product }: ProductCardProps) => {
 };
 
 export const ProductGridCard = ({ product }: ProductCardProps) => {
-  const navigate = useNavigate();
+  const openProductModal = useOpenProductModal();
   const user = useUser();
+  const { effective: categories } = useCategories();
+  const navigate = useNavigate();
   const isUpvoted = user ? product.hasUpvoted(user.userId) : false;
 
   const handleUpvoteClick = (e: MouseEvent<HTMLButtonElement>) => {
@@ -82,9 +108,23 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
     void product.toggleUpvote(user.userId);
   };
 
+  const isKnownCategory =
+    product.genre && categories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
+  const displayGenre = isKnownCategory ? product.genre : 'Others';
+  const genreTooltip = isKnownCategory ? undefined : `Others (${product.genre})`;
+
+  const handleCategoryClick = (e: MouseEvent) => {
+    if (!product.genre) return;
+
+    e.stopPropagation();
+    if (!isKnownCategory) {
+      navigate('/browse/category/Others');
+    }
+  };
+
   return (
     <div
-      onClick={() => navigate(`/product/${product.id}`)}
+      onClick={() => openProductModal(product.id)}
       className="flex flex-col gap-2 sm:gap-3 p-3 sm:p-4 bg-bg-elevated border border-border-secondary rounded-xl hover:border-accent hover:shadow-md cursor-pointer transition-all group"
     >
       <div className="flex items-start gap-2 sm:gap-3">
@@ -104,7 +144,14 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
       </div>
       <div className="flex items-center justify-between mt-auto pt-2 border-t border-border-secondary">
         <div className="flex flex-wrap gap-1">
-          {product.genre && <CategoryBadge>{product.genre}</CategoryBadge>}
+          {product.genre && (
+            <CategoryBadge
+              onClick={!isKnownCategory ? handleCategoryClick : undefined}
+              title={genreTooltip}
+            >
+              {displayGenre}
+            </CategoryBadge>
+          )}
           <TagList tags={product.tags || []} maxDisplay={2} />
         </div>
         <button

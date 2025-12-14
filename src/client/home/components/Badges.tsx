@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, MouseEvent } from 'react';
 
 type TagBadgeProps = {
   children: ReactNode;
@@ -42,16 +42,21 @@ export const TagBadge = ({
 
 type CategoryBadgeProps = {
   children: ReactNode;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent) => void;
   className?: string;
+  title?: string;
 };
 
-export const CategoryBadge = ({ children, onClick, className = '' }: CategoryBadgeProps) => {
+export const CategoryBadge = ({ children, onClick, className = '', title }: CategoryBadgeProps) => {
   const baseStyles = 'px-2 py-0.5 bg-accent/10 text-accent rounded-md text-xs font-medium';
   const interactiveStyles = onClick ? 'cursor-pointer hover:bg-accent/20' : '';
 
   return (
-    <span onClick={onClick} className={`${baseStyles} ${interactiveStyles} ${className}`}>
+    <span
+      onClick={onClick}
+      className={`${baseStyles} ${interactiveStyles} ${className}`}
+      title={title}
+    >
       {children}
     </span>
   );

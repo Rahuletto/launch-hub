@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { context, requestExpandedMode } from '@devvit/web/client';
 import { useUser, useApp } from '../context/AppContext';
 import { useNavigate, useRoute, useGoBack } from '../context/RouterContext';
+import { useOpenSubmitModal } from '../context/ModalContext';
 import { HiChevronLeft, HiCog, HiUser, HiChat, HiArrowsExpand } from 'react-icons/hi';
 import { Icon } from './Icons';
 
@@ -11,6 +12,7 @@ export const Header = () => {
   const { goBack } = useGoBack();
   const user = useUser();
   const { data } = useApp();
+  const openSubmitModal = useOpenSubmitModal();
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -66,7 +68,7 @@ export const Header = () => {
         </button>
         <button
           className={`px-2 sm:px-3 py-1.5 sm:py-1 flex items-center bg-accent text-white gap-1 sm:gap-2 font-semibold rounded-lg hover:bg-accent-hover cursor-pointer transition-all duration-300`}
-          onClick={() => navigate('/submit')}
+          onClick={() => openSubmitModal()}
         >
           <Icon name="add" variant="fill" className="w-4 h-4" />
           <span className="hidden sm:inline">Submit</span>

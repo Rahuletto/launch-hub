@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { HiSortDescending } from 'react-icons/hi';
 import { BiCategoryAlt } from 'react-icons/bi';
+import { FaChevronDown, FaChevronUp } from 'react-icons/fa';
 import { useProducts } from '../context/ProductContext';
 import { useCategories, useTags } from '../context/AppContext';
 import { ProductCard } from '../components/Product';
@@ -20,72 +21,102 @@ export const Browse = ({ type, value }: BrowseProps) => {
 
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<'newest' | 'upvotes' | 'az'>('newest');
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
 
   const decodedValue = decodeURIComponent(value);
+  const isOthersView = type === 'category' && decodedValue.toLowerCase() === 'others';
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
+    const decoded = decodedValue.toLowerCase();
 
     let list = products.filter((p) => {
       if (type === 'category') {
-        return p.genre?.toLowerCase() === decodedValue.toLowerCase();
+        if (isOthersView) {
+          // In Others view, show items whose genre is NOT in effectiveCategories
+          const isKnown =
+            p.genre && effectiveCategories.some((c) => c.toLowerCase() === p.genre?.toLowerCase());
+          if (isKnown) return false;
+        } else {
+          if (p.genre?.toLowerCase() !== decoded) return false;
+        }
       } else {
-        return p.tags.some((t) => t.toLowerCase() === decodedValue.toLowerCase());
+        if (!p.tags.some((t) => t.toLowerCase() === decoded)) return false;
       }
+
+      if (
+        type !== 'category' &&
+        effectiveCategories.length > 0 &&
+        !effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
+      ) {
+        return false;
+      }
+
+      if (
+        type !== 'tag' &&
+        effectiveTags.length > 0 &&
+        !p.tags.some((tag) => effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase()))
+      ) {
+        return false;
+      }
+
+      if (!term) return true;
+
+      const inTitle = p.title.toLowerCase().includes(term);
+      const inDesc = p.description.toLowerCase().includes(term);
+      const inTags = p.tags.some((t) => t.toLowerCase().includes(term));
+
+      return inTitle || inDesc || inTags;
     });
 
-    // Also filter by effective categories/tags from mod settings
-    list = list.filter((p) => {
-      const categoryMatch =
-        effectiveCategories.length === 0 ||
-        effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase());
-
-      const tagMatch =
-        effectiveTags.length === 0 ||
-        p.tags.some((tag) => effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase()));
-
-      if (!categoryMatch && effectiveCategories.length > 0) return false;
-      if (!tagMatch && effectiveTags.length > 0) return false;
-
-      return true;
-    });
-
-    // Apply search filter
-    if (term) {
-      list = list.filter((p) => {
-        const inTitle = p.title.toLowerCase().includes(term);
-        const inDesc = p.description.toLowerCase().includes(term);
-        const inTags = p.tags.some((t) => t.toLowerCase().includes(term));
-        return inTitle || inDesc || inTags;
-      });
-    }
-
-    // Apply sorting
-    const sorted = [...list];
     if (sort === 'upvotes') {
-      sorted.sort((a, b) => b.upvotes - a.upvotes);
+      list = [...list].sort((a, b) => b.upvotes - a.upvotes);
     } else if (sort === 'az') {
-      sorted.sort((a, b) => a.title.localeCompare(b.title));
+      list = [...list].sort((a, b) => a.title.localeCompare(b.title));
     } else {
-      sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      list = [...list].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
     }
 
-    return sorted;
-  }, [products, search, sort, type, decodedValue, effectiveCategories, effectiveTags]);
+    return list;
+  }, [
+    products,
+    search,
+    sort,
+    type,
+    decodedValue,
+    effectiveCategories,
+    effectiveTags,
+    isOthersView,
+  ]);
 
-  // Get related categories/tags for sidebar suggestions
+  const groupedProducts = useMemo(() => {
+    if (!isOthersView) return null;
+    const groups: Record<string, typeof filteredProducts> = {};
+    filteredProducts.forEach((p) => {
+      const genre = p.genre || 'Unknown';
+      if (!groups[genre]) groups[genre] = [];
+      groups[genre]!.push(p);
+    });
+    return groups;
+  }, [filteredProducts, isOthersView]);
+
+  const toggleCategory = (category: string) => {
+    setExpandedCategories((prev) => ({
+      ...prev,
+      [category]: !prev[category],
+    }));
+  };
+
   const relatedItems = useMemo(() => {
+    const decoded = decodedValue.toLowerCase();
+
     if (type === 'category') {
-      // Show other categories
-      return effectiveCategories
-        .filter((cat) => cat.toLowerCase() !== decodedValue.toLowerCase())
-        .slice(0, 5);
-    } else {
-      // Show other tags
-      return effectiveTags
-        .filter((tag) => tag.toLowerCase() !== decodedValue.toLowerCase())
-        .slice(0, 8);
+      return effectiveCategories.filter((cat) => cat.toLowerCase() !== decoded).slice(0, 5);
     }
+
+    return effectiveTags.filter((tag) => tag.toLowerCase() !== decoded).slice(0, 8);
   }, [type, decodedValue, effectiveCategories, effectiveTags]);
 
   return (
@@ -179,10 +210,43 @@ export const Browse = ({ type, value }: BrowseProps) => {
                     No products found. Try adjusting your search.
                   </div>
                 ) : (
-                  <div className="flex flex-col gap-1.5 sm:gap-2">
-                    {filteredProducts.map((product) => (
-                      <ProductCard key={product.id} product={product} />
-                    ))}
+                  <div
+                    className={`flex flex-col ${groupedProducts && Object.entries(groupedProducts).length > 0 ? '' : 'gap-1.5 sm:gap-2'}`}
+                  >
+                    {isOthersView && groupedProducts
+                      ? Object.entries(groupedProducts).map(([category, items]) => (
+                          <div
+                            key={category}
+                            className="border-b border-border-secondary overflow-hidden"
+                          >
+                            <button
+                              onClick={() => toggleCategory(category)}
+                              className="w-full flex items-center justify-between p-3 sm:p-4 transition-colors"
+                            >
+                              <div className="flex items-center gap-2">
+                                {expandedCategories[category] ? (
+                                  <FaChevronUp className="w-3 h-3 text-text-tertiary" />
+                                ) : (
+                                  <FaChevronDown className="w-3 h-3 text-text-tertiary" />
+                                )}
+                                <h3 className="font-semibold text-sm sm:text-base">{category}</h3>
+                                <span className="text-xs text-text-tertiary bg-bg-primary px-2 py-0.5 rounded-full">
+                                  {items.length}
+                                </span>
+                              </div>
+                            </button>
+                            {expandedCategories[category] && (
+                              <div className="flex flex-col gap-2 p-3 sm:p-4 border-t border-border-secondary">
+                                {items.map((product) => (
+                                  <ProductCard key={product.id} product={product} />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      : filteredProducts.map((product) => (
+                          <ProductCard key={product.id} product={product} />
+                        ))}
                   </div>
                 )}
               </section>

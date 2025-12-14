@@ -3,6 +3,7 @@ import { reddit, context } from '@devvit/web/server';
 import { ProductStatus } from '../../shared/types/api';
 import {
   getProductsBySubreddit,
+  getProductById,
   updateProductStatus,
   dismissReports,
   deleteReport,
@@ -174,6 +175,35 @@ router.put('/api/mod/products/:id/status', async (req, res): Promise<void> => {
     if (!updatedProduct) {
       res.status(404).json({ status: 'error', message: 'Product not found' });
       return;
+    }
+
+    // Send modmail notification when requesting changes
+    if (status === 'action_required' && updatedProduct.authorName) {
+      try {
+        const product = await getProductById(productId);
+        const productTitle = product?.title || 'Your product';
+
+        await reddit.sendPrivateMessage({
+          to: updatedProduct.authorName,
+          subject: `Changes requested for "${productTitle}" on r/${subredditName}`,
+          text: `Hi u/${updatedProduct.authorName},
+
+The moderation team on r/${subredditName} has reviewed your product submission and requested some changes before it can be approved.
+
+**Product:** ${productTitle}
+
+${reviewNotes ? `**Requested Changes:**\n${reviewNotes}` : 'Please review your submission and make the necessary updates.'}
+
+You can edit your product by visiting the Prodhunt app on r/${subredditName} and going to your account page.
+
+If you have any questions, please reach out to the moderation team.
+
+— The r/${subredditName} Moderation Team`,
+        });
+      } catch (msgError) {
+        // Log but don't fail the request if messaging fails
+        console.error('Failed to send change request notification:', msgError);
+      }
     }
 
     res.json(updatedProduct);

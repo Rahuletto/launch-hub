@@ -31,12 +31,6 @@ type MonthData = {
   isCurrentMonth: boolean;
 };
 
-type YearData = {
-  year: number;
-  isFuture: boolean;
-  isCurrentYear: boolean;
-};
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const FULL_MONTHS = [
   'January',
@@ -163,28 +157,6 @@ const generateMonths = (today: Date): MonthData[] => {
   return months;
 };
 
-const PAST_YEARS = 5;
-const FUTURE_YEARS = 0;
-
-const generateYears = (today: Date): YearData[] => {
-  const years: YearData[] = [];
-  const currentYear = today.getFullYear();
-
-  for (let i = -PAST_YEARS; i <= FUTURE_YEARS; i++) {
-    const year = currentYear + i;
-    const isFuture = i > 0;
-    const isCurrentYear = i === 0;
-
-    years.push({
-      year,
-      isFuture,
-      isCurrentYear,
-    });
-  }
-
-  return years;
-};
-
 const isSameDay = (date1: Date, date2: Date): boolean => {
   return (
     date1.getFullYear() === date2.getFullYear() &&
@@ -220,14 +192,13 @@ const formatCountdown = (endDate: Date): string => {
 };
 
 export const WeekPicker = () => {
-  const { viewMode, setViewMode, selectedDate, setSelectedDate, dateRange } = useDatePicker();
+  const { viewMode, setViewMode, selectedDate, setSelectedDate } = useDatePicker();
   const launchPeriod = useLaunchPeriod();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const [weeks] = useState(() => generateWeeks(new Date()));
   const [days] = useState(() => generateDays(new Date()));
   const [months] = useState(() => generateMonths(new Date()));
-  const [years] = useState(() => generateYears(new Date()));
   const [countdown, setCountdown] = useState('');
 
   // Calculate voting end based on launchPeriod setting (not viewMode)
@@ -289,12 +260,6 @@ export const WeekPicker = () => {
     setSelectedDate(month.date);
   };
 
-  const handleYearClick = (year: YearData) => {
-    if (year.isFuture) return;
-    const date = new Date(year.year, 0, 1);
-    setSelectedDate(date);
-  };
-
   const formatSelectedDate = () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -352,30 +317,17 @@ export const WeekPicker = () => {
           return `Top Products in ${FULL_MONTHS[selectedMonth]} ${selectedYear}`;
         }
       }
-      case 'yearly': {
-        const currentYear = today.getFullYear();
-        const selectedYear = selectedDate.getFullYear();
 
-        if (selectedYear === currentYear) {
-          return 'Top Products This Year';
-        } else if (selectedYear === currentYear - 1) {
-          return 'Top Products Last Year';
-        } else {
-          return `Top Products in ${selectedYear}`;
-        }
-      }
       default:
         return 'Top Products';
     }
   };
-
 
   const viewModeOptions: { value: ViewMode; label: string }[] = useMemo(() => {
     const options: { value: ViewMode; label: string }[] = [
       { value: 'daily', label: 'Daily' },
       { value: 'weekly', label: 'Weekly' },
       { value: 'monthly', label: 'Monthly' },
-      { value: 'yearly', label: 'Yearly' },
     ];
     // If weekly mode, filter out daily option
     if (launchPeriod === 'weekly') {
@@ -526,30 +478,6 @@ export const WeekPicker = () => {
                     >
                       {month.year}
                     </span>
-                  </button>
-                );
-              })}
-
-            {viewMode === 'yearly' &&
-              years.map((year) => {
-                const isSelected = selectedDate.getFullYear() === year.year && !year.isFuture;
-                return (
-                  <button
-                    key={year.year}
-                    data-selected={isSelected}
-                    disabled={year.isFuture}
-                    onClick={() => handleYearClick(year)}
-                    className={`flex items-center justify-center px-6 py-2 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[80px] ${
-                      year.isFuture
-                        ? 'opacity-50 cursor-not-allowed'
-                        : isSelected
-                          ? 'bg-accent text-white cursor-pointer'
-                          : year.isCurrentYear
-                            ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
-                            : 'text-text-primary hover:bg-bg-hover cursor-pointer'
-                    }`}
-                  >
-                    <span className="text-sm font-medium">{year.year}</span>
                   </button>
                 );
               })}

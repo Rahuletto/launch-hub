@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+  useCallback,
+  useRef,
+} from 'react';
 import { Product } from '../../../shared/types/Product';
 import { ProductData } from '../../../shared/types/api';
 import { useSubreddit } from './AppContext';
@@ -9,6 +17,7 @@ type ProductContextValue = {
   error: string | null;
   refresh: () => Promise<void>;
   updateProduct: (product: Product) => void;
+  isRefreshing: boolean;
 };
 
 const ProductContext = createContext<ProductContextValue | null>(null);
@@ -21,7 +30,9 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
   const subredditName = useSubreddit();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isInitialLoad = useRef(true);
 
   const updateProduct = useCallback((updatedProduct: Product) => {
     setProducts((prev) => prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p)));
@@ -35,7 +46,12 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
     }
 
     try {
-      setLoading(true);
+      // Only show full loading spinner on initial load
+      if (isInitialLoad.current) {
+        setLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
       setError(null);
       const res = await fetch(`/api/products?subreddit=${encodeURIComponent(subredditName)}`);
 
@@ -47,11 +63,16 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
       const data: ProductData[] = await res.json();
       const productInstances = data.map((productData) => new Product(productData, updateProduct));
       setProducts(productInstances);
+      isInitialLoad.current = false;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      setProducts([]);
+      // Don't clear products on refresh error, keep cached data
+      if (isInitialLoad.current) {
+        setProducts([]);
+      }
     } finally {
       setLoading(false);
+      setIsRefreshing(false);
     }
   }, [subredditName, updateProduct]);
 
@@ -67,6 +88,7 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
         error,
         refresh: fetchProducts,
         updateProduct,
+        isRefreshing,
       }}
     >
       {children}

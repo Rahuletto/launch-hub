@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useProduct, useProducts } from '../context/ProductContext';
-import { useUser, useTags } from '../context/AppContext';
+import { useUser, useTags, useCategories } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { BiCategoryAlt } from 'react-icons/bi';
 import { Product as ProductClass } from '../../../shared/types/Product';
@@ -20,6 +20,7 @@ export const Product = ({ id }: ProductProps) => {
   const user = useUser();
   const navigate = useNavigate();
   const { effective: effectiveTags } = useTags();
+  const { effective: effectiveCategories } = useCategories();
   const [product, setProduct] = useState<ProductClass | null>(productFromContext);
   const [loading, setLoading] = useState(!productFromContext);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -102,7 +103,7 @@ export const Product = ({ id }: ProductProps) => {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen animate-slide-up">
       <div className="flex-1 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto flex flex-col gap-3 sm:gap-4">
           <div className="flex-1">
@@ -155,14 +156,37 @@ export const Product = ({ id }: ProductProps) => {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
-                    onClick={() =>
-                      navigate(
-                        `/browse/category/${encodeURIComponent(product.genre.split(',')[0]!)}`
+                    onClick={() => {
+                      const isKnownCategory =
+                        product.genre &&
+                        effectiveCategories.some(
+                          (c) => c.toLowerCase() === product.genre?.toLowerCase()
+                        );
+                      if (isKnownCategory) {
+                        navigate(
+                          `/browse/category/${encodeURIComponent(product.genre.split(',')[0]!)}`
+                        );
+                      } else {
+                        navigate('/browse/category/Others');
+                      }
+                    }}
+                    title={
+                      !product.genre ||
+                      effectiveCategories.some(
+                        (c) => c.toLowerCase() === product.genre?.toLowerCase()
                       )
+                        ? undefined
+                        : `Others (${product.genre})`
                     }
                     className="text-text-secondary text-xs flex items-center gap-1 px-2 py-1 rounded-full hover:bg-accent/10 hover:text-accent cursor-pointer transition-colors"
                   >
-                    <BiCategoryAlt className="w-4 h-4" /> {product.genre.split(',')[0]!}
+                    <BiCategoryAlt className="w-4 h-4" />{' '}
+                    {product.genre &&
+                    effectiveCategories.some(
+                      (c) => c.toLowerCase() === product.genre?.toLowerCase()
+                    )
+                      ? product.genre.split(',')[0]!
+                      : 'Others'}
                   </button>
                   {product.tags
                     .filter(

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from '../context/RouterContext';
 import { useUser, useLaunchPeriod } from '../context/AppContext';
+import { useOpenProductModal, useOpenSubmitModal } from '../context/ModalContext';
 import { ProductData } from '../../../shared/types/api';
 import { FiArrowUpRight, FiCalendar, FiExternalLink } from 'react-icons/fi';
 import { navigateTo } from '@devvit/web/client';
@@ -67,7 +67,8 @@ const getWeekNumber = (date: Date): number => {
 };
 
 export const Account = ({ username }: AccountProps) => {
-  const navigate = useNavigate();
+  const openProductModal = useOpenProductModal();
+  const openSubmitModal = useOpenSubmitModal();
   const currentUser = useUser();
   const launchPeriod = useLaunchPeriod();
   const isWeeklyMode = launchPeriod === 'weekly';
@@ -248,7 +249,7 @@ export const Account = ({ username }: AccountProps) => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => navigate(`/product/${product.id}`)}
+                        onClick={() => openProductModal(product.id)}
                         className="font-semibold text-sm sm:text-base text-text-primary hover:text-accent cursor-pointer truncate"
                       >
                         {product.title}
@@ -308,7 +309,7 @@ export const Account = ({ username }: AccountProps) => {
                 {isOwnProfile && (
                   <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto">
                     <button
-                      onClick={() => navigate(`/submit/${product.id}`)}
+                      onClick={() => openSubmitModal(product.id)}
                       className="p-1.5 sm:p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-secondary hover:text-accent"
                       title="Edit"
                     >

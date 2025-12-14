@@ -32,7 +32,14 @@ const isProductVisible = (product: ProductData): boolean => {
   if (product.status === 'scheduled' && product.launchDate) {
     const now = new Date();
     const launchDate = new Date(product.launchDate);
-    return launchDate <= now;
+    // Compare dates only (ignore time) to handle timezone issues
+    const nowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const launchDateOnly = new Date(
+      launchDate.getFullYear(),
+      launchDate.getMonth(),
+      launchDate.getDate()
+    );
+    return launchDateOnly <= nowDate;
   }
 
   return product.status === 'launched';
@@ -43,8 +50,22 @@ const autoUpdateLaunchStatus = async (product: ProductData): Promise<ProductData
     return product;
   }
 
+  const now = new Date();
   const launchDate = new Date(product.launchDate);
-  if (Number.isNaN(launchDate.getTime()) || launchDate > new Date()) {
+
+  if (Number.isNaN(launchDate.getTime())) {
+    return product;
+  }
+
+  // Compare dates only (ignore time) to handle timezone issues
+  const nowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const launchDateOnly = new Date(
+    launchDate.getFullYear(),
+    launchDate.getMonth(),
+    launchDate.getDate()
+  );
+
+  if (launchDateOnly > nowDate) {
     return product;
   }
 

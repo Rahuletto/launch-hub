@@ -17,12 +17,23 @@ export const Explore = () => {
   const [displayMode, setDisplayMode] = useState<'list' | 'grid'>('list');
 
   const categoriesWithProducts = useMemo(() => {
-    return effectiveCategories
+    const known = effectiveCategories
       .map((name) => {
         const items = products.filter((p) => p.genre?.toLowerCase() === name.toLowerCase());
         return { name, items };
       })
       .filter((entry) => entry.items.length > 0);
+
+    const othersItems = products.filter(
+      (p) =>
+        p.genre && !effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
+    );
+
+    if (othersItems.length > 0) {
+      known.push({ name: 'Others', items: othersItems });
+    }
+
+    return known;
   }, [effectiveCategories, products]);
 
   const categoryCards = useMemo(() => {
@@ -36,44 +47,44 @@ export const Explore = () => {
     const term = search.trim().toLowerCase();
 
     let list = products.filter((p) => {
-      const categoryMatch =
-        effectiveCategories.length === 0 ||
-        effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase());
+      if (categoryFilter !== 'all') {
+        if (categoryFilter === 'Others') {
+          const isKnown =
+            p.genre && effectiveCategories.some((c) => c.toLowerCase() === p.genre?.toLowerCase());
+          if (isKnown) return false;
+        } else if (p.genre?.toLowerCase() !== categoryFilter.toLowerCase()) {
+          return false;
+        }
+      }
 
-      const tagMatch =
-        effectiveTags.length === 0 ||
-        p.tags.some((tag) => effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase()));
-
-      if (!categoryMatch && effectiveCategories.length > 0) return false;
-      if (!tagMatch && effectiveTags.length > 0) return false;
+      if (tagFilter !== 'all') {
+        if (!p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) {
+          return false;
+        }
+      }
 
       if (!term) return true;
+
       const inTitle = p.title.toLowerCase().includes(term);
       const inDesc = p.description.toLowerCase().includes(term);
       const inTags = p.tags.some((t) => t.toLowerCase().includes(term));
       const inCategory = p.genre?.toLowerCase().includes(term);
+
       return inTitle || inDesc || inTags || inCategory;
     });
 
-    if (categoryFilter !== 'all') {
-      list = list.filter((p) => p.genre?.toLowerCase() === categoryFilter.toLowerCase());
-    }
-
-    if (tagFilter !== 'all') {
-      list = list.filter((p) => p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase()));
-    }
-
-    const sorted = [...list];
     if (sort === 'upvotes') {
-      sorted.sort((a, b) => b.upvotes - a.upvotes);
+      list = [...list].sort((a, b) => b.upvotes - a.upvotes);
     } else if (sort === 'az') {
-      sorted.sort((a, b) => a.title.localeCompare(b.title));
+      list = [...list].sort((a, b) => a.title.localeCompare(b.title));
     } else {
-      sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      list = [...list].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
     }
 
-    return sorted;
-  }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories, effectiveTags]);
+    return list;
+  }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories]);
 
   return (
     <main className="min-h-screen px-4 sm:px-6 py-6 sm:py-8">
@@ -116,6 +127,7 @@ export const Explore = () => {
                       {name}
                     </option>
                   ))}
+                  <option value="Others">Others</option>
                 </select>
               </div>
               {effectiveTags.length > 0 && (

@@ -1,6 +1,6 @@
 import { ChangeEvent, FormEvent, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from '../context/RouterContext';
-import { useUser, useCategories, useTags, useApp } from '../context/AppContext';
+import { useUser, useCategories, useTags, useApp, useLaunchPeriod } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
 
 import { DEFAULT_RULES, SubredditSettings } from '../../../shared/types/api';
@@ -8,68 +8,14 @@ import { HiCheck, HiChevronLeft, HiChevronRight } from 'react-icons/hi';
 import { DevvitImagePicker } from '../components/DevvitImagePicker';
 import { DevvitMultiImagePicker } from '../components/DevvitMultiimagePicker';
 import { TagBadge } from '../components/Badges';
+import { LaunchDatePicker } from '../components/LaunchDatePicker';
 
 type SubmitProps = {
   editProductId?: string | undefined;
+  onSuccess?: () => void;
 };
 
-type WeekOption = {
-  value: string;
-  label: string;
-  startDate: Date;
-  endDate: Date;
-};
-
-const generateWeekOptions = (): WeekOption[] => {
-  const weeks: WeekOption[] = [];
-  const today = new Date();
-  const startOfWeek = new Date(today);
-  const day = startOfWeek.getDay();
-  startOfWeek.setDate(startOfWeek.getDate() - day + (day === 0 ? -6 : 1));
-  startOfWeek.setHours(0, 0, 0, 0);
-
-  for (let i = 0; i < 12; i++) {
-    const weekStart = new Date(startOfWeek);
-    weekStart.setDate(weekStart.getDate() + i * 7);
-    weekStart.setHours(0, 0, 0, 0);
-
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    weekEnd.setHours(23, 59, 59, 999);
-
-    const weekNum = getWeekNumber(weekStart);
-    const startMonth = weekStart.toLocaleDateString('en-US', {
-      month: 'short',
-    });
-    const endMonth = weekEnd.toLocaleDateString('en-US', { month: 'short' });
-
-    const dateRange =
-      startMonth === endMonth
-        ? `${startMonth} ${weekStart.getDate()}-${weekEnd.getDate()}`
-        : `${startMonth} ${weekStart.getDate()}-${endMonth} ${weekEnd.getDate()}`;
-
-    const valueKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
-
-    weeks.push({
-      value: valueKey,
-      label: `Week ${weekNum} (${dateRange})`,
-      startDate: weekStart,
-      endDate: weekEnd,
-    });
-  }
-
-  return weeks;
-};
-
-const getWeekNumber = (date: Date): number => {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-};
-
-export const Submit = ({ editProductId }: SubmitProps) => {
+export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   const navigate = useNavigate();
   const user = useUser();
   const { data } = useApp();
@@ -86,6 +32,8 @@ export const Submit = ({ editProductId }: SubmitProps) => {
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<SubredditSettings | null>(null);
   const [rulesAccepted, setRulesAccepted] = useState(false);
+  const [customCategorySuggestions, setCustomCategorySuggestions] = useState<string[]>([]);
+  const [customTagSuggestions, setCustomTagSuggestions] = useState<string[]>([]);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -123,8 +71,6 @@ export const Submit = ({ editProductId }: SubmitProps) => {
     return uiStep;
   };
 
-  const weekOptions = useMemo(() => generateWeekOptions(), []);
-
   useEffect(() => {
     const fetchSettings = async () => {
       try {
@@ -139,6 +85,41 @@ export const Submit = ({ editProductId }: SubmitProps) => {
     };
     void fetchSettings();
   }, []);
+
+  // Fetch custom categories/tags from existing products as suggestions
+  useEffect(() => {
+    const fetchCustomSuggestions = async () => {
+      try {
+        const res = await fetch('/api/products');
+        if (res.ok) {
+          const products = await res.json();
+          const predefinedCategories = new Set(effectiveCategories.map((c) => c.toLowerCase()));
+          const predefinedTags = new Set(effectiveTags.map((t) => t.toLowerCase()));
+
+          // Extract unique custom genres
+          const customGenres = new Set<string>();
+          const customTags = new Set<string>();
+
+          products.forEach((p: { genre?: string; tags?: string[] }) => {
+            if (p.genre && !predefinedCategories.has(p.genre.toLowerCase())) {
+              customGenres.add(p.genre);
+            }
+            p.tags?.forEach((tag: string) => {
+              if (!predefinedTags.has(tag.toLowerCase())) {
+                customTags.add(tag);
+              }
+            });
+          });
+
+          setCustomCategorySuggestions(Array.from(customGenres).slice(0, 10));
+          setCustomTagSuggestions(Array.from(customTags).slice(0, 15));
+        }
+      } catch (err) {
+        console.error('Error fetching custom suggestions:', err);
+      }
+    };
+    void fetchCustomSuggestions();
+  }, [effectiveCategories, effectiveTags]);
 
   useEffect(() => {
     if (!editProductId) return;
@@ -200,33 +181,26 @@ export const Submit = ({ editProductId }: SubmitProps) => {
   };
 
   const handleTagToggle = (tag: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      tags: prev.tags.includes(tag) ? prev.tags.filter((t) => t !== tag) : [...prev.tags, tag],
-    }));
+    setFormData((prev) => {
+      const isSelected = prev.tags.includes(tag);
+      if (isSelected) {
+        return { ...prev, tags: prev.tags.filter((t) => t !== tag) };
+      }
+      // Count total tags (selected + custom other tags)
+      const otherTagsCount = prev.otherTags
+        .split(',')
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0).length;
+      const totalTags = prev.tags.length + otherTagsCount;
+      if (totalTags >= 5) {
+        return prev; // Don't add if already at limit
+      }
+      return { ...prev, tags: [...prev.tags, tag] };
+    });
   };
 
-  const isWeeklyMode = settings?.launchPeriod === 'weekly';
-
-  const handleWeekChange = (weekValue: string) => {
-    const selectedWeek = weekOptions.find((w) => w.value === weekValue);
-    if (selectedWeek) {
-      // For weekly mode, set launchDate to the start of the week
-      const startDate = selectedWeek.startDate;
-      const launchDateValue = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`;
-      setFormData((prev) => ({
-        ...prev,
-        selectedWeek: weekValue,
-        launchDate: launchDateValue,
-      }));
-    }
-  };
-
-  // Get today's date in YYYY-MM-DD format for min date on date picker
-  const getTodayString = () => {
-    const today = new Date();
-    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  };
+  const launchPeriod = useLaunchPeriod();
+  const isWeeklyMode = launchPeriod === 'weekly';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -285,7 +259,11 @@ export const Submit = ({ editProductId }: SubmitProps) => {
       }
 
       await refresh();
-      navigate('/');
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        navigate('/');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
@@ -548,11 +526,49 @@ export const Submit = ({ editProductId }: SubmitProps) => {
                   className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
                   placeholder="Enter category"
                 />
+                {customCategorySuggestions.length > 0 && (
+                  <div className="mt-2">
+                    <p className="text-xs text-text-muted mb-1">Suggestions:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {customCategorySuggestions.map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setFormData((prev) => ({ ...prev, otherGenre: cat }))}
+                          className="px-2 py-0.5 text-xs bg-bg-tertiary text-text-secondary rounded-full hover:bg-accent/10 hover:text-accent cursor-pointer transition-colors"
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-semibold mb-2">Tags</label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-sm font-semibold">Tags</label>
+                <span
+                  className={`text-xs ${
+                    formData.tags.length +
+                      formData.otherTags
+                        .split(',')
+                        .map((t) => t.trim())
+                        .filter((t) => t.length > 0).length >=
+                    5
+                      ? 'text-warning'
+                      : 'text-text-tertiary'
+                  }`}
+                >
+                  {formData.tags.length +
+                    formData.otherTags
+                      .split(',')
+                      .map((t) => t.trim())
+                      .filter((t) => t.length > 0).length}
+                  /5 tags
+                </span>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {availableTags.map((tag) => (
                   <button
@@ -574,7 +590,7 @@ export const Submit = ({ editProductId }: SubmitProps) => {
 
             <div>
               <label htmlFor="otherTags" className="block text-sm font-semibold mb-2">
-                Other Tags (comma-separated)
+                Other Tags (comma-separated, max 25 chars each)
               </label>
               <input
                 type="text"
@@ -585,6 +601,28 @@ export const Submit = ({ editProductId }: SubmitProps) => {
                 className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
                 placeholder="AI, Automation, No-code"
               />
+              {customTagSuggestions.length > 0 && (
+                <div className="mt-2">
+                  <p className="text-xs text-text-muted mb-1">Suggestions:</p>
+                  <div className="flex flex-wrap gap-1">
+                    {customTagSuggestions.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            otherTags: prev.otherTags ? `${prev.otherTags}, ${tag}` : tag,
+                          }))
+                        }
+                        className="px-2 py-0.5 text-xs bg-bg-tertiary text-text-secondary rounded-full hover:bg-accent/10 hover:text-accent cursor-pointer transition-colors"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {formData.otherTags.trim() && (
                 <div className="flex flex-wrap gap-2 mt-2">
                   {formData.otherTags
@@ -609,65 +647,28 @@ export const Submit = ({ editProductId }: SubmitProps) => {
               Choose when your product will be visible to the community.
             </p>
 
-            {isWeeklyMode ? (
-              /* Weekly mode: show week selection only */
-              <div>
-                <label htmlFor="selectedWeek" className="block text-sm font-semibold mb-2">
-                  Select Week to Launch
-                </label>
-                <select
-                  id="selectedWeek"
-                  name="selectedWeek"
-                  value={formData.selectedWeek}
-                  onChange={(e) => handleWeekChange(e.target.value)}
-                  className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
-                >
-                  <option value="">Select a week</option>
-                  {weekOptions.map((week) => (
-                    <option key={week.value} value={week.value}>
-                      {week.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              /* Daily mode: show native date picker */
-              <div>
-                <label htmlFor="launchDate" className="block text-sm font-semibold mb-2">
-                  Select Launch Date
-                </label>
-                <input
-                  type="date"
-                  id="launchDate"
-                  name="launchDate"
-                  value={formData.launchDate}
-                  onChange={handleChange}
-                  min={getTodayString()}
-                  className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
-                />
-              </div>
-            )}
-
-            {formData.launchDate && (
-              <div className="bg-accent/10 rounded-lg p-4">
-                <p className="text-sm text-text-secondary">
-                  <span className="font-semibold">Scheduled launch:</span>{' '}
-                  {isWeeklyMode
-                    ? `Week ${getWeekNumber(new Date(formData.launchDate + 'T00:00:00'))} (${new Date(
-                        formData.launchDate + 'T00:00:00'
-                      ).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })})`
-                    : new Date(formData.launchDate + 'T00:00:00').toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                      })}
-                </p>
-              </div>
-            )}
+            <LaunchDatePicker
+              value={formData.launchDate ? new Date(formData.launchDate + 'T00:00:00') : null}
+              onChange={(date) => {
+                if (date) {
+                  const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                  setFormData((prev) => ({
+                    ...prev,
+                    launchDate: dateStr,
+                    selectedWeek: isWeeklyMode ? dateStr : prev.selectedWeek,
+                  }));
+                } else {
+                  setFormData((prev) => ({
+                    ...prev,
+                    launchDate: '',
+                    selectedWeek: '',
+                  }));
+                }
+              }}
+              isWeekly={isWeeklyMode}
+              minDate={new Date()}
+              label={isWeeklyMode ? 'Select Week to Launch' : 'Select Launch Date'}
+            />
           </div>
         );
 
