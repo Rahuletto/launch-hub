@@ -32,14 +32,22 @@ const isProductVisible = (product: ProductData): boolean => {
   if (product.status === 'scheduled' && product.launchDate) {
     const now = new Date();
     const launchDate = new Date(product.launchDate);
-    // Compare dates only (ignore time) to handle timezone issues
-    const nowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const launchDateOnly = new Date(
-      launchDate.getFullYear(),
-      launchDate.getMonth(),
-      launchDate.getDate()
+
+    // Launch time is 12:01 AM PST (Pacific Standard Time)
+    // PST is UTC-8, so 12:01 AM PST = 08:01 AM UTC
+    // Create launch threshold: launch date at 08:01 UTC (12:01 AM PST)
+    const launchThreshold = new Date(
+      Date.UTC(
+        launchDate.getUTCFullYear(),
+        launchDate.getUTCMonth(),
+        launchDate.getUTCDate(),
+        8, // 8 AM UTC = 12 AM PST
+        1, // 1 minute (12:01 AM)
+        0
+      )
     );
-    return launchDateOnly <= nowDate;
+
+    return now >= launchThreshold;
   }
 
   return product.status === 'launched';
@@ -57,15 +65,20 @@ const autoUpdateLaunchStatus = async (product: ProductData): Promise<ProductData
     return product;
   }
 
-  // Compare dates only (ignore time) to handle timezone issues
-  const nowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const launchDateOnly = new Date(
-    launchDate.getFullYear(),
-    launchDate.getMonth(),
-    launchDate.getDate()
+  // Launch time is 12:01 AM PST (Pacific Standard Time)
+  // PST is UTC-8, so 12:01 AM PST = 08:01 AM UTC
+  const launchThreshold = new Date(
+    Date.UTC(
+      launchDate.getUTCFullYear(),
+      launchDate.getUTCMonth(),
+      launchDate.getUTCDate(),
+      8, // 8 AM UTC = 12 AM PST
+      1, // 1 minute (12:01 AM)
+      0
+    )
   );
 
-  if (launchDateOnly > nowDate) {
+  if (now < launchThreshold) {
     return product;
   }
 

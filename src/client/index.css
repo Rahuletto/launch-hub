@@ -23,10 +23,10 @@
   --color-border-secondary: #edeff1;
   --color-border-hover: #898989;
 
-  --color-success: #46d160;
-  --color-warning: #ffc800;
-  --color-error: #ff585b;
-  --color-info: #0079d3;
+  --color-success: #2ecc71;
+  --color-warning: #f39c12;
+  --color-error: #e74c3c;
+  --color-info: #3498db;
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */

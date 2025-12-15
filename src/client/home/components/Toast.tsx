@@ -25,7 +25,7 @@ const ToastItem = ({ toast, onRemove }: { toast: ToastType; onRemove: (id: strin
 
   return (
     <div
-      className={`flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-sm shadow-lg animate-slide-in ${typeStyles[toast.type]}`}
+      className={`flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg animate-slide-in ${typeStyles[toast.type]}`}
     >
       {renderIcon()}
       <p className="text-sm font-medium flex-1">{toast.message}</p>

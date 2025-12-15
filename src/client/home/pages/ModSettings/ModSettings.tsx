@@ -430,9 +430,9 @@ export const ModSettings = () => {
     {} as Record<string, ProductData[]>
   );
 
-  // Include both launched and scheduled products for manage-listings
+  // Only show launched products - scheduled products are in Launch Queue tab
   const launchedProducts = allProducts
-    .filter((p) => p.status === 'launched' || p.status === 'scheduled')
+    .filter((p) => p.status === 'launched')
     .filter((p) => p.title.toLowerCase().includes(listingFilter.toLowerCase()))
     .filter(
       (p) =>

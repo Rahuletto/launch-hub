@@ -16,7 +16,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const [availableCategories, setAvailableCategories] = useState<string[]>(allCategories);
   const [newCategory, setNewCategory] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
@@ -118,7 +117,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   };
 
   const handleDeleteClick = (category: string) => {
-    setOpenMenu(null);
     setDeleteConfirmCategory(category);
   };
 
@@ -151,7 +149,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   };
 
   const handleStartEdit = (category: string) => {
-    setOpenMenu(null);
     setEditingCategory(category);
     setEditValue(category);
   };
@@ -195,7 +192,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   };
 
   const handleStartMerge = (category: string) => {
-    setOpenMenu(null);
     setMergeTarget(category);
     setMergeInto('');
   };
@@ -271,7 +267,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
               } ${isEnabled(cat) ? 'bg-bg-primary' : 'bg-bg-tertiary/50'}`}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <button
+                {/* <button
                   onClick={() => handleToggleCategory(cat, !isEnabled(cat))}
                   disabled={loading === cat}
                   className={`w-5 h-5 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${
@@ -281,7 +277,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                   } disabled:opacity-50`}
                 >
                   {isEnabled(cat) && <HiCheck className="w-3 h-3" />}
-                </button>
+                </button> */}
                 {editingCategory === cat ? (
                   <div className="flex items-center gap-2 flex-1">
                     <input
@@ -321,39 +317,28 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                 {getCategoryCount(cat)} {getCategoryCount(cat) === 1 ? 'Launch' : 'Launches'}
               </button>
 
-              <div className="relative">
+              <div className="flex items-center gap-1">
                 <button
-                  onClick={() => setOpenMenu(openMenu === cat ? null : cat)}
-                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-secondary"
+                  onClick={() => handleStartEdit(cat)}
+                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
+                  title="Edit"
                 >
-                  <Icon name="more" className="w-5 h-5" />
+                  <Icon name="edit" variant="outline" className="w-4 h-4" />
                 </button>
-
-                {openMenu === cat && (
-                  <div className="absolute right-0 top-8 z-10 w-40 bg-bg-elevated border border-border-secondary rounded-lg shadow-lg overflow-hidden">
-                    <button
-                      onClick={() => handleStartEdit(cat)}
-                      className="w-full px-3 py-2 text-sm text-left hover:bg-bg-hover flex items-center gap-2 cursor-pointer"
-                    >
-                      <Icon name="edit" variant="outline" className="w-4 h-4" />
-                      Edit Name
-                    </button>
-                    <button
-                      onClick={() => handleStartMerge(cat)}
-                      className="w-full px-3 py-2 text-sm text-left hover:bg-bg-hover flex items-center gap-2 cursor-pointer"
-                    >
-                      <HiRefresh className="w-4 h-4" />
-                      Merge Into...
-                    </button>
-                    <button
-                      onClick={() => handleDeleteClick(cat)}
-                      className="w-full px-3 py-2 text-sm text-left hover:bg-error/10 text-error flex items-center gap-2 cursor-pointer"
-                    >
-                      <Icon name="delete" variant="outline" className="w-4 h-4" />
-                      Delete
-                    </button>
-                  </div>
-                )}
+                <button
+                  onClick={() => handleStartMerge(cat)}
+                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-warning"
+                  title="Merge"
+                >
+                  <HiRefresh className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => handleDeleteClick(cat)}
+                  className="p-1.5 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
+                  title="Delete"
+                >
+                  <Icon name="delete" variant="outline" className="w-4 h-4" />
+                </button>
               </div>
             </div>
           ))

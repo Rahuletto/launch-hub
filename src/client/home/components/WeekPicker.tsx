@@ -202,19 +202,39 @@ export const WeekPicker = () => {
   const [countdown, setCountdown] = useState('');
 
   // Calculate voting end based on launchPeriod setting (not viewMode)
+  // Voting ends at 12:01 AM PST (8:01 AM UTC) the next day/week
   const votingEndDate = useMemo(() => {
     const now = new Date();
     if (launchPeriod === 'daily') {
-      // End of current day
-      const endOfDay = new Date(now);
-      endOfDay.setHours(23, 59, 59, 999);
-      return endOfDay;
+      // Voting ends at 12:01 AM PST tomorrow
+      // PST is UTC-8, so 12:01 AM PST = 8:01 AM UTC
+      const tomorrow = new Date(now);
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+      return new Date(
+        Date.UTC(
+          tomorrow.getUTCFullYear(),
+          tomorrow.getUTCMonth(),
+          tomorrow.getUTCDate(),
+          8, // 8 AM UTC = 12 AM PST
+          1, // 1 minute (12:01 AM)
+          0
+        )
+      );
     } else {
-      // End of current week (weekly)
-      const endOfWeek = getStartOfWeek(now);
-      endOfWeek.setDate(endOfWeek.getDate() + 6);
-      endOfWeek.setHours(23, 59, 59, 999);
-      return endOfWeek;
+      // Weekly: Voting ends at 12:01 AM PST on Monday of next week
+      const startOfThisWeek = getStartOfWeek(now);
+      const nextMonday = new Date(startOfThisWeek);
+      nextMonday.setDate(nextMonday.getDate() + 7);
+      return new Date(
+        Date.UTC(
+          nextMonday.getFullYear(),
+          nextMonday.getMonth(),
+          nextMonday.getDate(),
+          8, // 8 AM UTC = 12 AM PST
+          1, // 1 minute (12:01 AM)
+          0
+        )
+      );
     }
   }, [launchPeriod]);
 

@@ -16,7 +16,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const [availableTags, setAvailableTags] = useState<string[]>(allTags);
   const [newTag, setNewTag] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [editingTag, setEditingTag] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
@@ -118,7 +117,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   };
 
   const handleDeleteClick = (tag: string) => {
-    setOpenMenu(null);
     setDeleteConfirmTag(tag);
   };
 
@@ -151,7 +149,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   };
 
   const handleStartEdit = (tag: string) => {
-    setOpenMenu(null);
     setEditingTag(tag);
     setEditValue(tag);
   };
@@ -191,7 +188,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   };
 
   const handleStartMerge = (tag: string) => {
-    setOpenMenu(null);
     setMergeTarget(tag);
     setMergeInto('');
   };
@@ -267,7 +263,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
               } ${isEnabled(tag) ? 'bg-bg-primary' : 'bg-bg-tertiary/50'}`}
             >
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <button
+                {/* <button
                   onClick={() => handleToggleTag(tag, !isEnabled(tag))}
                   disabled={loading === tag}
                   className={`w-5 h-5 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${
@@ -277,7 +273,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                   } disabled:opacity-50`}
                 >
                   {isEnabled(tag) && <HiCheck className="w-3 h-3" />}
-                </button>
+                </button> */}
                 {editingTag === tag ? (
                   <div className="flex items-center gap-2 flex-1">
                     <input
@@ -317,39 +313,28 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                 {getTagCount(tag)} {getTagCount(tag) === 1 ? 'Launch' : 'Launches'}
               </button>
 
-              <div className="relative">
+              <div className="flex items-center gap-1">
                 <button
-                  onClick={() => setOpenMenu(openMenu === tag ? null : tag)}
-                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-secondary"
+                  onClick={() => handleStartEdit(tag)}
+                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
+                  title="Edit"
                 >
-                  <Icon name="more" className="w-5 h-5" />
+                  <Icon name="edit" variant="outline" className="w-4 h-4" />
                 </button>
-
-                {openMenu === tag && (
-                  <div className="absolute right-0 top-8 z-10 w-40 bg-bg-elevated border border-border-secondary rounded-lg shadow-lg overflow-hidden">
-                    <button
-                      onClick={() => handleStartEdit(tag)}
-                      className="w-full px-3 py-2 text-sm text-left hover:bg-bg-hover flex items-center gap-2 cursor-pointer"
-                    >
-                      <Icon name="edit" variant="outline" className="w-4 h-4" />
-                      Edit Name
-                    </button>
-                    <button
-                      onClick={() => handleStartMerge(tag)}
-                      className="w-full px-3 py-2 text-sm text-left hover:bg-bg-hover flex items-center gap-2 cursor-pointer"
-                    >
-                      <HiRefresh className="w-4 h-4" />
-                      Merge Into...
-                    </button>
-                    <button
-                      onClick={() => handleDeleteClick(tag)}
-                      className="w-full px-3 py-2 text-sm text-left hover:bg-error/10 text-error flex items-center gap-2 cursor-pointer"
-                    >
-                      <Icon name="delete" variant="outline" className="w-4 h-4" />
-                      Delete
-                    </button>
-                  </div>
-                )}
+                <button
+                  onClick={() => handleStartMerge(tag)}
+                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-warning"
+                  title="Merge"
+                >
+                  <HiRefresh className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => handleDeleteClick(tag)}
+                  className="p-1.5 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
+                  title="Delete"
+                >
+                  <Icon name="delete" variant="outline" className="w-4 h-4" />
+                </button>
               </div>
             </div>
           ))

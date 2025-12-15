@@ -34,18 +34,7 @@ export const ConfirmDialog = ({
         }`}
       >
         <div className="p-5">
-          <div className="flex items-start gap-4">
-            <div
-              className={`p-2.5 rounded-full flex-shrink-0 ${
-                variant === 'danger' ? 'bg-red-500/20' : 'bg-warning/10'
-              }`}
-            >
-              <Icon
-                name="report"
-                variant="fill"
-                className={`w-6 h-6 ${variant === 'danger' ? 'text-error' : 'text-warning'}`}
-              />
-            </div>
+          <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
               <h3 className="text-lg font-semibold text-text-primary">{title}</h3>
               <div className="mt-2 text-sm text-text-secondary">{message}</div>
