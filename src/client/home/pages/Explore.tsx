@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { HiFilter, HiSortDescending, HiViewGrid, HiViewList } from 'react-icons/hi';
 import { useProducts } from '../context/ProductContext';
 import { useCategories, useTags } from '../context/AppContext';
@@ -15,6 +15,7 @@ export const Explore = () => {
   const [tagFilter, setTagFilter] = useState<string>('all');
   const [sort, setSort] = useState<'newest' | 'upvotes' | 'az'>('newest');
   const [displayMode, setDisplayMode] = useState<'list' | 'grid'>('list');
+  const [displayCount, setDisplayCount] = useState(10);
 
   const categoriesWithProducts = useMemo(() => {
     const known = effectiveCategories
@@ -85,6 +86,18 @@ export const Explore = () => {
 
     return list;
   }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories]);
+
+  // Reset display count when filters change
+  useEffect(() => {
+    setDisplayCount(10);
+  }, [search, categoryFilter, tagFilter, sort]);
+
+  const displayedProducts = filteredProducts.slice(0, displayCount);
+  const hasMore = displayCount < filteredProducts.length;
+
+  const handleLoadMore = () => {
+    setDisplayCount((prev) => prev + 10);
+  };
 
   return (
     <main className="min-h-screen px-4 sm:px-6 py-6 sm:py-8">
@@ -245,17 +258,37 @@ export const Explore = () => {
                   No products found. Try adjusting your search or filters.
                 </div>
               ) : displayMode === 'grid' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                  {filteredProducts.map((product) => (
-                    <ProductGridCard key={product.id} product={product} />
-                  ))}
-                </div>
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                    {displayedProducts.map((product) => (
+                      <ProductGridCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                  {hasMore && (
+                    <button
+                      onClick={handleLoadMore}
+                      className="mt-4 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
+                    >
+                      Load More ({filteredProducts.length - displayCount} remaining)
+                    </button>
+                  )}
+                </>
               ) : (
-                <div className="flex flex-col gap-2">
-                  {filteredProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </div>
+                <>
+                  <div className="flex flex-col gap-2">
+                    {displayedProducts.map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
+                  {hasMore && (
+                    <button
+                      onClick={handleLoadMore}
+                      className="mt-4 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
+                    >
+                      Load More ({filteredProducts.length - displayCount} remaining)
+                    </button>
+                  )}
+                </>
               )}
             </section>
           </>

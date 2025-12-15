@@ -20,6 +20,10 @@ export default defineConfig({
         chunkFileNames: '[name].js',
         assetFileNames: '[name][extname]',
         sourcemapFileNames: '[name].js.map',
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-icons': ['react-icons'],
+        },
       },
     },
   },

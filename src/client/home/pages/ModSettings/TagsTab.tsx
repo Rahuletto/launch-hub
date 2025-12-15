@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
 import { HiCheck, HiRefresh } from 'react-icons/hi';
 import { useApp, useTags, useSubreddit } from '../../context/AppContext';
+import { useShowToast } from '../../context/ToastContext';
 import { ProductData } from '../../../../shared/types/api';
 import { Icon } from '../../components/Icons';
 import { TagsTabProps } from './types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
-export const TagsTab = ({ setSuccess, setError, onViewListings }: TagsTabProps) => {
+export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const { refetchSettings } = useApp();
   const subredditName = useSubreddit();
+  const showToast = useShowToast();
   const { effective: effectiveTags, all: allTags } = useTags();
   const [enabledTags, setEnabledTags] = useState<string[]>(effectiveTags);
   const [availableTags, setAvailableTags] = useState<string[]>(allTags);
@@ -73,8 +75,7 @@ export const TagsTab = ({ setSuccess, setError, onViewListings }: TagsTabProps) 
         setEnabledTags((prev) => prev.filter((t) => t !== tag));
       }
       await refetchSettings();
-      setSuccess(`"${tag}" ${enabled ? 'enabled' : 'disabled'} for this post`);
-      setTimeout(() => setSuccess(null), 2000);
+      showToast(`Tag ${enabled ? 'enabled' : 'disabled'}`, 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update tag');
     } finally {
@@ -108,8 +109,7 @@ export const TagsTab = ({ setSuccess, setError, onViewListings }: TagsTabProps) 
       setEnabledTags((prev) => [...prev, trimmed]);
       setNewTag('');
       await refetchSettings();
-      setSuccess(`"${trimmed}" added and enabled`);
-      setTimeout(() => setSuccess(null), 2000);
+      showToast('Tag Added', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add tag');
     } finally {
@@ -141,8 +141,7 @@ export const TagsTab = ({ setSuccess, setError, onViewListings }: TagsTabProps) 
       setAvailableTags((prev) => prev.filter((t) => t !== tag));
       setEnabledTags((prev) => prev.filter((t) => t !== tag));
       await refetchSettings();
-      setSuccess(`"${tag}" deleted. Products will keep this as a custom tag.`);
-      setTimeout(() => setSuccess(null), 3000);
+      showToast('Tag Deleted', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete tag');
     } finally {
@@ -181,8 +180,7 @@ export const TagsTab = ({ setSuccess, setError, onViewListings }: TagsTabProps) 
       setAvailableTags((prev) => prev.map((t) => (t === editingTag ? editValue.trim() : t)));
       setEnabledTags((prev) => prev.map((t) => (t === editingTag ? editValue.trim() : t)));
       await refetchSettings();
-      setSuccess(`Tag renamed to "${editValue.trim()}"`);
-      setTimeout(() => setSuccess(null), 2000);
+      showToast('Changes Saved', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename tag');
     } finally {
@@ -217,8 +215,7 @@ export const TagsTab = ({ setSuccess, setError, onViewListings }: TagsTabProps) 
       setAvailableTags((prev) => prev.filter((t) => t !== mergeTarget));
       setEnabledTags((prev) => prev.filter((t) => t !== mergeTarget));
       await refetchSettings();
-      setSuccess(`"${mergeTarget}" merged into "${mergeInto}"`);
-      setTimeout(() => setSuccess(null), 2000);
+      showToast('Tag Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge tag');
     } finally {

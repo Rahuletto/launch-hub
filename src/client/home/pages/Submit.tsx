@@ -2,9 +2,10 @@ import { ChangeEvent, FormEvent, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useUser, useCategories, useTags, useApp, useLaunchPeriod } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
-
+import { useShowToast } from '../context/ToastContext';
 import { DEFAULT_RULES, SubredditSettings } from '../../../shared/types/api';
-import { HiCheck, HiChevronLeft, HiChevronRight } from 'react-icons/hi';
+import { HiChevronRight, HiChevronLeft, HiCheck } from 'react-icons/hi';
+import { Icon } from '../components/Icons';
 import { DevvitImagePicker } from '../components/DevvitImagePicker';
 import { DevvitMultiImagePicker } from '../components/DevvitMultiimagePicker';
 import { TagBadge } from '../components/Badges';
@@ -20,6 +21,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   const user = useUser();
   const { data } = useApp();
   const { refresh } = useProducts();
+  const showToast = useShowToast();
   const { effective: effectiveCategories } = useCategories();
   const { effective: effectiveTags } = useTags();
 
@@ -259,6 +261,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       }
 
       await refresh();
+      showToast(editProductId ? 'Changes Saved' : 'Launch Scheduled', 'success');
       if (onSuccess) {
         onSuccess();
       } else {

@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
 import { HiCheck, HiRefresh } from 'react-icons/hi';
 import { useApp, useCategories, useSubreddit } from '../../context/AppContext';
+import { useShowToast } from '../../context/ToastContext';
 import { ProductData } from '../../../../shared/types/api';
 import { Icon } from '../../components/Icons';
 import { CategoriesTabProps } from './types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
-export const CategoriesTab = ({ setSuccess, setError, onViewListings }: CategoriesTabProps) => {
+export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) => {
   const { refetchSettings } = useApp();
   const subredditName = useSubreddit();
+  const showToast = useShowToast();
   const { effective: effectiveCategories, all: allCategories } = useCategories();
   const [enabledCategories, setEnabledCategories] = useState<string[]>(effectiveCategories);
   const [availableCategories, setAvailableCategories] = useState<string[]>(allCategories);
@@ -73,8 +75,7 @@ export const CategoriesTab = ({ setSuccess, setError, onViewListings }: Categori
         setEnabledCategories((prev) => prev.filter((c) => c !== category));
       }
       await refetchSettings();
-      setSuccess(`"${category}" ${enabled ? 'enabled' : 'disabled'} for this post`);
-      setTimeout(() => setSuccess(null), 2000);
+      showToast(`Category ${enabled ? 'enabled' : 'disabled'}`, 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update category');
     } finally {
@@ -108,8 +109,7 @@ export const CategoriesTab = ({ setSuccess, setError, onViewListings }: Categori
       setEnabledCategories((prev) => [...prev, trimmed]);
       setNewCategory('');
       await refetchSettings();
-      setSuccess(`"${trimmed}" added and enabled`);
-      setTimeout(() => setSuccess(null), 2000);
+      showToast('Category Added', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add category');
     } finally {
@@ -141,8 +141,7 @@ export const CategoriesTab = ({ setSuccess, setError, onViewListings }: Categori
       setAvailableCategories((prev) => prev.filter((c) => c !== category));
       setEnabledCategories((prev) => prev.filter((c) => c !== category));
       await refetchSettings();
-      setSuccess(`"${category}" deleted. Products moved to "Other" category.`);
-      setTimeout(() => setSuccess(null), 3000);
+      showToast('Category Deleted', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete category');
     } finally {
@@ -185,8 +184,7 @@ export const CategoriesTab = ({ setSuccess, setError, onViewListings }: Categori
         prev.map((c) => (c === editingCategory ? editValue.trim() : c))
       );
       await refetchSettings();
-      setSuccess(`Category renamed to "${editValue.trim()}"`);
-      setTimeout(() => setSuccess(null), 2000);
+      showToast('Changes Saved', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename category');
     } finally {
@@ -221,8 +219,7 @@ export const CategoriesTab = ({ setSuccess, setError, onViewListings }: Categori
       setAvailableCategories((prev) => prev.filter((c) => c !== mergeTarget));
       setEnabledCategories((prev) => prev.filter((c) => c !== mergeTarget));
       await refetchSettings();
-      setSuccess(`"${mergeTarget}" merged into "${mergeInto}"`);
-      setTimeout(() => setSuccess(null), 2000);
+      showToast('Category Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge category');
     } finally {

@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useCallback } from 'react';
+import { ReactNode, useEffect, useCallback, useState } from 'react';
 import { Icon } from './Icons';
 
 type ModalProps = {
@@ -9,14 +9,25 @@ type ModalProps = {
 };
 
 export const Modal = ({ isOpen, onClose, children, title }: ModalProps) => {
+  const [isClosing, setIsClosing] = useState(false);
+
+  // Handle close with animation
+  const handleClose = useCallback(() => {
+    setIsClosing(true);
+    setTimeout(() => {
+      setIsClosing(false);
+      onClose();
+    }, 300); // Match animation duration
+  }, [onClose]);
+
   // Handle escape key
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        handleClose();
       }
     },
-    [onClose]
+    [handleClose]
   );
 
   useEffect(() => {
@@ -35,20 +46,22 @@ export const Modal = ({ isOpen, onClose, children, title }: ModalProps) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center">
+    <div className="fixed inset-x-0 top-[44px] bottom-0 z-40 flex items-start justify-center">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
-        onClick={onClose}
+        className={`absolute inset-0 bg-black/60 ${isClosing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
+        onClick={handleClose}
       />
 
       {/* Modal Content */}
-      <div className="relative w-full h-full max-w-4xl bg-bg-primary overflow-y-auto animate-in slide-in-from-bottom-4 fade-in duration-300">
+      <div
+        className={`relative w-full h-full max-w-4xl rounded-t-xl bg-bg-primary overflow-y-auto ${isClosing ? 'animate-slide-down' : 'animate-slide-up'}`}
+      >
         {/* Header with close button */}
         <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-bg-primary/95 backdrop-blur-sm border-b border-border-secondary">
           <h2 className="text-lg font-semibold text-text-primary truncate">{title || ''}</h2>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="p-2 hover:bg-bg-hover rounded-lg cursor-pointer transition-colors"
             aria-label="Close"
           >

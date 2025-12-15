@@ -50,6 +50,14 @@ export const ConfirmDialog = ({
               <h3 className="text-lg font-semibold text-text-primary">{title}</h3>
               <div className="mt-2 text-sm text-text-secondary">{message}</div>
             </div>
+            <button
+              onClick={onClose}
+              disabled={loading}
+              className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer transition-colors flex-shrink-0 disabled:opacity-50"
+              aria-label="Close"
+            >
+              <Icon name="clear" variant="fill" className="w-5 h-5 text-text-tertiary" />
+            </button>
           </div>
         </div>
         <div className="flex gap-3 p-5 pt-0">

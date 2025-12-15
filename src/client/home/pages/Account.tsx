@@ -1,69 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useUser, useLaunchPeriod } from '../context/AppContext';
 import { useOpenProductModal, useOpenSubmitModal } from '../context/ModalContext';
+import { useShowToast } from '../context/ToastContext';
 import { ProductData } from '../../../shared/types/api';
 import { FiArrowUpRight, FiCalendar, FiExternalLink } from 'react-icons/fi';
 import { navigateTo } from '@devvit/web/client';
 import { Icon } from '../components/Icons';
+import { LaunchDatePicker } from '../components/LaunchDatePicker';
 
 type AccountProps = {
   username: string;
-};
-
-type WeekOption = {
-  value: string;
-  label: string;
-  startDate: Date;
-  endDate: Date;
-};
-
-const generateWeekOptions = (): WeekOption[] => {
-  const weeks: WeekOption[] = [];
-  const today = new Date();
-  const startOfWeek = new Date(today);
-  const day = startOfWeek.getDay();
-  startOfWeek.setDate(startOfWeek.getDate() - day + (day === 0 ? -6 : 1));
-  startOfWeek.setHours(0, 0, 0, 0);
-
-  for (let i = 0; i < 12; i++) {
-    const weekStart = new Date(startOfWeek);
-    weekStart.setDate(weekStart.getDate() + i * 7);
-    weekStart.setHours(0, 0, 0, 0);
-
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    weekEnd.setHours(23, 59, 59, 999);
-
-    const weekNum = getWeekNumber(weekStart);
-    const startMonth = weekStart.toLocaleDateString('en-US', {
-      month: 'short',
-    });
-    const endMonth = weekEnd.toLocaleDateString('en-US', { month: 'short' });
-
-    const dateRange =
-      startMonth === endMonth
-        ? `${startMonth} ${weekStart.getDate()}-${weekEnd.getDate()}`
-        : `${startMonth} ${weekStart.getDate()}-${endMonth} ${weekEnd.getDate()}`;
-
-    const valueKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
-
-    weeks.push({
-      value: valueKey,
-      label: `Week ${weekNum} (${dateRange})`,
-      startDate: weekStart,
-      endDate: weekEnd,
-    });
-  }
-
-  return weeks;
-};
-
-const getWeekNumber = (date: Date): number => {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 };
 
 export const Account = ({ username }: AccountProps) => {
@@ -71,6 +17,7 @@ export const Account = ({ username }: AccountProps) => {
   const openSubmitModal = useOpenSubmitModal();
   const currentUser = useUser();
   const launchPeriod = useLaunchPeriod();
+  const showToast = useShowToast();
   const isWeeklyMode = launchPeriod === 'weekly';
   const [products, setProducts] = useState<ProductData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,16 +29,7 @@ export const Account = ({ username }: AccountProps) => {
   const [isRescheduling, setIsRescheduling] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
-
-  const [selectedWeek, setSelectedWeek] = useState('');
-  const [selectedDay, setSelectedDay] = useState('');
-  const weekOptions = generateWeekOptions();
-
-  // Get today's date in YYYY-MM-DD format for min date on date picker
-  const getTodayString = () => {
-    const today = new Date();
-    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  };
+  const [rescheduleDate, setRescheduleDate] = useState<Date | null>(null);
 
   const isOwnProfile = currentUser?.username === username;
 
@@ -137,6 +75,7 @@ export const Account = ({ username }: AccountProps) => {
       setProducts((prev) => prev.filter((p) => p.id !== selectedProduct.id));
       setShowDeleteModal(false);
       setSelectedProduct(null);
+      showToast('Item Deleted', 'success');
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : 'Failed to delete');
     } finally {
@@ -145,17 +84,19 @@ export const Account = ({ username }: AccountProps) => {
   };
 
   const handleReschedule = async () => {
-    const rescheduleDate = isWeeklyMode ? selectedWeek : selectedDay;
     if (!selectedProduct || !rescheduleDate) return;
 
     setIsRescheduling(true);
     setRescheduleError(null);
 
     try {
+      // Format date as YYYY-MM-DD for API
+      const dateStr = `${rescheduleDate.getFullYear()}-${String(rescheduleDate.getMonth() + 1).padStart(2, '0')}-${String(rescheduleDate.getDate()).padStart(2, '0')}`;
+
       const res = await fetch(`/api/products/${selectedProduct.id}/reschedule`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ launchDate: rescheduleDate }),
+        body: JSON.stringify({ launchDate: dateStr }),
       });
 
       if (!res.ok) {
@@ -167,8 +108,8 @@ export const Account = ({ username }: AccountProps) => {
       setProducts((prev) => prev.map((p) => (p.id === selectedProduct.id ? updated : p)));
       setShowRescheduleModal(false);
       setSelectedProduct(null);
-      setSelectedWeek('');
-      setSelectedDay('');
+      setRescheduleDate(null);
+      showToast('Launch Rescheduled', 'success');
     } catch (err) {
       setRescheduleError(err instanceof Error ? err.message : 'Failed to reschedule');
     } finally {
@@ -179,8 +120,7 @@ export const Account = ({ username }: AccountProps) => {
   const openRescheduleModal = (product: ProductData) => {
     setSelectedProduct(product);
     setShowRescheduleModal(true);
-    setSelectedWeek('');
-    setSelectedDay('');
+    setRescheduleDate(null);
     setRescheduleError(null);
   };
 
@@ -282,9 +222,7 @@ export const Account = ({ username }: AccountProps) => {
                       </span>
                       <span>
                         {product.status === 'scheduled'
-                          ? isWeeklyMode
-                            ? `Week ${getWeekNumber(new Date(product.launchDate))}`
-                            : `Launching ${new Date(product.launchDate).toLocaleDateString()}`
+                          ? `Launching ${new Date(product.launchDate).toLocaleDateString()}`
                           : new Date(product.createdAt).toLocaleDateString()}
                       </span>
                       {product.status === 'scheduled' && (
@@ -390,8 +328,7 @@ export const Account = ({ username }: AccountProps) => {
               <button
                 onClick={() => {
                   setShowRescheduleModal(false);
-                  setSelectedWeek('');
-                  setSelectedDay('');
+                  setRescheduleDate(null);
                 }}
                 className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer"
               >
@@ -404,36 +341,13 @@ export const Account = ({ username }: AccountProps) => {
                 Select a new launch date for <strong>{selectedProduct.title}</strong>
               </p>
 
-              {isWeeklyMode ? (
-                /* Weekly mode: show week selection only */
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Select Week</label>
-                  <select
-                    value={selectedWeek}
-                    onChange={(e) => setSelectedWeek(e.target.value)}
-                    className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
-                  >
-                    <option value="">Choose a week</option>
-                    {weekOptions.map((week) => (
-                      <option key={week.value} value={week.value}>
-                        {week.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                /* Daily mode: show native date picker */
-                <div>
-                  <label className="block text-sm font-semibold mb-2">Select Date</label>
-                  <input
-                    type="date"
-                    value={selectedDay}
-                    onChange={(e) => setSelectedDay(e.target.value)}
-                    min={getTodayString()}
-                    className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
-                  />
-                </div>
-              )}
+              <LaunchDatePicker
+                value={rescheduleDate}
+                onChange={(date) => setRescheduleDate(date)}
+                isWeekly={isWeeklyMode}
+                minDate={new Date()}
+                label={isWeeklyMode ? 'Select Week' : 'Select Date'}
+              />
 
               {rescheduleError && <p className="text-sm text-error">{rescheduleError}</p>}
 
@@ -441,8 +355,7 @@ export const Account = ({ username }: AccountProps) => {
                 <button
                   onClick={() => {
                     setShowRescheduleModal(false);
-                    setSelectedWeek('');
-                    setSelectedDay('');
+                    setRescheduleDate(null);
                   }}
                   className="flex-1 px-4 py-2 bg-bg-tertiary text-text-primary rounded-lg hover:bg-bg-hover cursor-pointer font-medium"
                 >
@@ -450,7 +363,7 @@ export const Account = ({ username }: AccountProps) => {
                 </button>
                 <button
                   onClick={handleReschedule}
-                  disabled={!(isWeeklyMode ? selectedWeek : selectedDay) || isRescheduling}
+                  disabled={!rescheduleDate || isRescheduling}
                   className="flex-1 px-4 py-2 bg-accent text-white rounded-full hover:bg-accent-hover cursor-pointer font-medium disabled:opacity-50"
                 >
                   {isRescheduling ? 'Rescheduling...' : 'Reschedule'}

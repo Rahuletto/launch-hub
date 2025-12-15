@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Icon } from '../../components/Icons';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 type AdminsTabProps = {
   admins: string[];
@@ -17,6 +19,20 @@ export const AdminsTab = ({
   onAdd,
   onRemove,
 }: AdminsTabProps) => {
+  const [adminToRemove, setAdminToRemove] = useState<string | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
+
+  const handleConfirmRemove = async () => {
+    if (!adminToRemove) return;
+    setIsRemoving(true);
+    try {
+      await onRemove(adminToRemove);
+    } finally {
+      setIsRemoving(false);
+      setAdminToRemove(null);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">Manage Admins</h2>
@@ -51,7 +67,7 @@ export const AdminsTab = ({
             >
               <span className="text-sm font-medium">u/{admin}</span>
               <button
-                onClick={() => onRemove(admin)}
+                onClick={() => setAdminToRemove(admin)}
                 className="p-2 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
               >
                 <Icon name="delete" variant="fill" className="w-4 h-4" />
@@ -62,6 +78,22 @@ export const AdminsTab = ({
       ) : (
         <p className="text-sm text-text-tertiary text-center py-4">No admins added yet</p>
       )}
+
+      <ConfirmDialog
+        isOpen={adminToRemove !== null}
+        onClose={() => setAdminToRemove(null)}
+        onConfirm={handleConfirmRemove}
+        title="Remove Admin"
+        message={
+          <p>
+            Are you sure you want to remove <strong>u/{adminToRemove}</strong> as an admin? They
+            will no longer be able to manage product listings.
+          </p>
+        }
+        confirmText="Remove Admin"
+        variant="danger"
+        loading={isRemoving}
+      />
     </div>
   );
 };

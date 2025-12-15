@@ -1,11 +1,13 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { Header } from './components/Header';
 import { Modal } from './components/Modal';
+import { ToastContainer } from './components/Toast';
 import { AppProvider, useApp, useLaunchPeriod } from './context/AppContext';
 import { DatePickerProvider } from './context/DatePickerContext';
 import { RouterProvider, useRoute } from './context/RouterContext';
 import { ProductProvider } from './context/ProductContext';
 import { ModalProvider, useModal } from './context/ModalContext';
+import { ToastProvider } from './context/ToastContext';
 import { Router } from './Router';
 import { Product } from './pages/Product';
 import { Submit } from './pages/Submit';
@@ -46,6 +48,7 @@ const AppContent = () => {
       <RouteChangeListener />
       <Router />
       <ModalRenderer />
+      <ToastContainer />
     </>
   );
 };
@@ -101,15 +104,17 @@ const DatePickerWrapper = ({ children }: { children: ReactNode }) => {
 export const App = () => {
   return (
     <AppProvider>
-      <DatePickerWrapper>
-        <RouterProvider>
-          <ProductProvider>
-            <ModalProvider>
-              <AppContent />
-            </ModalProvider>
-          </ProductProvider>
-        </RouterProvider>
-      </DatePickerWrapper>
+      <ToastProvider>
+        <DatePickerWrapper>
+          <RouterProvider>
+            <ProductProvider>
+              <ModalProvider>
+                <AppContent />
+              </ModalProvider>
+            </ProductProvider>
+          </RouterProvider>
+        </DatePickerWrapper>
+      </ToastProvider>
     </AppProvider>
   );
 };

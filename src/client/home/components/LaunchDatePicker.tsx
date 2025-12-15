@@ -81,40 +81,43 @@ export const LaunchDatePicker = ({
         .launch-datepicker-calendar {
           font-family: inherit;
           border: 1px solid var(--color-border-primary) !important;
-          border-radius: 12px !important;
+          border-radius: 10px !important;
           background: var(--color-bg-elevated) !important;
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
           overflow: hidden;
+          font-size: 0.8rem !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__header {
           background: var(--color-bg-secondary) !important;
           border-bottom: 1px solid var(--color-border-secondary) !important;
-          padding: 12px !important;
+          padding: 8px !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__current-month,
         .launch-datepicker-calendar .react-datepicker-year-header {
           color: var(--color-text-primary) !important;
           font-weight: 600 !important;
-          font-size: 1rem !important;
+          font-size: 0.85rem !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__day-name {
           color: var(--color-text-tertiary) !important;
           font-weight: 500 !important;
-          width: 2.2rem !important;
-          margin: 0.2rem !important;
+          width: 1.75rem !important;
+          margin: 0.1rem !important;
+          font-size: 0.7rem !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__day {
           color: var(--color-text-primary) !important;
-          width: 2.2rem !important;
-          height: 2.2rem !important;
-          line-height: 2.2rem !important;
-          margin: 0.2rem !important;
-          border-radius: 8px !important;
+          width: 1.75rem !important;
+          height: 1.75rem !important;
+          line-height: 1.75rem !important;
+          margin: 0.1rem !important;
+          border-radius: 6px !important;
           transition: all 0.15s ease !important;
+          font-size: 0.75rem !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__day:hover {
@@ -136,11 +139,11 @@ export const LaunchDatePicker = ({
         }
 
         .launch-datepicker-calendar .react-datepicker__day--range-start {
-          border-radius: 8px 0 0 8px !important;
+          border-radius: 6px 0 0 6px !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__day--range-end {
-          border-radius: 0 8px 8px 0 !important;
+          border-radius: 0 6px 6px 0 !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__day--disabled {
@@ -159,16 +162,20 @@ export const LaunchDatePicker = ({
         .launch-datepicker-calendar .react-datepicker__week-number {
           color: var(--color-accent) !important;
           font-weight: 600 !important;
-          width: 2rem !important;
-          margin: 0.2rem !important;
+          width: 1.5rem !important;
+          margin: 0.1rem !important;
+          font-size: 0.7rem !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__navigation {
-          top: 12px !important;
+          top: 8px !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__navigation-icon::before {
           border-color: var(--color-text-secondary) !important;
+          border-width: 2px 2px 0 0 !important;
+          width: 7px !important;
+          height: 7px !important;
         }
 
         .launch-datepicker-calendar .react-datepicker__navigation:hover .react-datepicker__navigation-icon::before {
@@ -176,7 +183,7 @@ export const LaunchDatePicker = ({
         }
 
         .launch-datepicker-calendar .react-datepicker__month {
-          margin: 0.5rem !important;
+          margin: 0.3rem !important;
         }
 
         .launch-datepicker-popper {

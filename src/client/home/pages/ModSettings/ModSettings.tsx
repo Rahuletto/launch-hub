@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from '../../context/RouterContext';
 import { useOpenProductModal, useOpenSubmitModal } from '../../context/ModalContext';
+import { useShowToast } from '../../context/ToastContext';
 import { useApp, useLaunchPeriod } from '../../context/AppContext';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../../shared/types/api';
 import { HiCheck, HiRefresh, HiExclamation, HiChevronDown, HiChevronUp } from 'react-icons/hi';
@@ -24,6 +25,7 @@ export const ModSettings = () => {
   const navigate = useNavigate();
   const openProductModal = useOpenProductModal();
   const openSubmitModal = useOpenSubmitModal();
+  const showToast = useShowToast();
   const { data } = useApp();
   const launchPeriod = useLaunchPeriod();
   const [settings, setSettings] = useState<SubredditSettings | null>(null);
@@ -60,6 +62,8 @@ export const ModSettings = () => {
   const [changeRequestNotes, setChangeRequestNotes] = useState('');
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductData | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [queueDisplayCount, setQueueDisplayCount] = useState(10);
+  const [listingDisplayCount, setListingDisplayCount] = useState(10);
 
   const isMod = data?.isMod ?? false;
   const isAdmin = data?.isAdmin ?? false;
@@ -141,8 +145,7 @@ export const ModSettings = () => {
       const res = await fetch(`/api/products/${deleteConfirmProduct.id}`, { method: 'DELETE' });
       if (res.ok) {
         setAllProducts((prev) => prev.filter((p) => p.id !== deleteConfirmProduct.id));
-        setSuccess('Product deleted');
-        setTimeout(() => setSuccess(null), 3000);
+        showToast('Item Deleted', 'success');
       } else {
         throw new Error('Failed to delete');
       }
@@ -173,8 +176,7 @@ export const ModSettings = () => {
 
       const updated = await res.json();
       setSettings(updated);
-      setSuccess('Settings saved successfully');
-      setTimeout(() => setSuccess(null), 3000);
+      showToast('Changes Saved', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save');
     } finally {
@@ -223,8 +225,7 @@ export const ModSettings = () => {
       const updated = await res.json();
       setSettings(updated);
       setNewAdminUsername('');
-      setSuccess('Admin added successfully');
-      setTimeout(() => setSuccess(null), 3000);
+      showToast('Admin Added', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add admin');
     } finally {
@@ -247,8 +248,7 @@ export const ModSettings = () => {
 
       const updated = await res.json();
       setSettings(updated);
-      setSuccess('Admin removed');
-      setTimeout(() => setSuccess(null), 3000);
+      showToast('Admin Removed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to remove admin');
     }
@@ -276,14 +276,14 @@ export const ModSettings = () => {
       }
 
       void fetchReviews();
-      setSuccess(
+      showToast(
         status === 'removed'
-          ? 'Product removed'
+          ? 'Item Deleted'
           : status === 'action_required'
-            ? 'Changes requested'
-            : 'Product approved'
+            ? 'Changes Requested'
+            : 'Product Approved',
+        'success'
       );
-      setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update status');
     }
@@ -301,8 +301,7 @@ export const ModSettings = () => {
       }
 
       void fetchReviews();
-      setSuccess('Report dismissed');
-      setTimeout(() => setSuccess(null), 3000);
+      showToast('Report Ignored', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete report');
     }
@@ -449,6 +448,14 @@ export const ModSettings = () => {
       if (listingSort === 'upvotes') return b.upvotes - a.upvotes;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
+
+  const displayedLaunchedProducts = launchedProducts.slice(0, listingDisplayCount);
+  const hasMoreListings = listingDisplayCount < launchedProducts.length;
+
+  // Flatten scheduled products for pagination
+  const allScheduledProductsFlat = Object.values(groupedScheduledProducts).flat();
+  const displayedScheduledCount = queueDisplayCount;
+  const hasMoreQueue = displayedScheduledCount < allScheduledProductsFlat.length;
 
   return (
     <div className="flex flex-col min-h-screen px-6 py-8">
@@ -1014,7 +1021,7 @@ export const ModSettings = () => {
               <p className="text-sm text-text-tertiary text-center py-8">No products found</p>
             ) : (
               <div className="flex flex-col gap-4">
-                {launchedProducts.map((product) => (
+                {displayedLaunchedProducts.map((product) => (
                   <div key={product.id} className="border border-border-secondary rounded-xl p-4">
                     <div className="flex items-start gap-4">
                       <img
@@ -1066,6 +1073,14 @@ export const ModSettings = () => {
                     </div>
                   </div>
                 ))}
+                {hasMoreListings && (
+                  <button
+                    onClick={() => setListingDisplayCount((prev) => prev + 10)}
+                    className="mt-2 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
+                  >
+                    Load More ({launchedProducts.length - listingDisplayCount} remaining)
+                  </button>
+                )}
               </div>
             )}
           </div>

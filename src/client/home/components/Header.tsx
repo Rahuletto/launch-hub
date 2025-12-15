@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { context, requestExpandedMode } from '@devvit/web/client';
+import { context, navigateTo, requestExpandedMode } from '@devvit/web/client';
 import { useUser, useApp } from '../context/AppContext';
 import { useNavigate, useRoute, useGoBack } from '../context/RouterContext';
 import { useOpenSubmitModal } from '../context/ModalContext';
@@ -105,7 +105,7 @@ export const Header = () => {
 
               <button
                 onClick={() => {
-                  window.open('FEEDBACK_FORM_URL', '_blank');
+                  navigateTo('https://forms.gle/W8iAoiPaVthQsfty9');
                   setShowMenu(false);
                 }}
                 className="w-full px-4 py-2 text-left text-sm hover:bg-bg-hover flex items-center gap-2 cursor-pointer"

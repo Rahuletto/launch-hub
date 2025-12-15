@@ -374,11 +374,15 @@ export const Product = ({ id }: ProductProps) => {
                     <label className="block text-sm font-semibold mb-2">Additional notes</label>
                     <textarea
                       value={reportNotes}
-                      onChange={(e) => setReportNotes(e.target.value)}
+                      onChange={(e) => setReportNotes(e.target.value.slice(0, 300))}
                       rows={3}
+                      maxLength={300}
                       className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
                       placeholder="Provide additional details..."
                     />
+                    <div className="text-xs text-text-tertiary text-right mt-1">
+                      {reportNotes.length}/300
+                    </div>
                   </div>
 
                   {reportError && <p className="text-sm text-error">{reportError}</p>}
