@@ -13,6 +13,7 @@ import {
   rescheduleProduct,
   reportProduct,
   getLaunchCountsByDate,
+  getTopProductsForSplash,
 } from '../core/products';
 import { isSubredditAdmin, getSubredditSettings, updateSubredditSettings } from '../core/settings';
 import {
@@ -659,8 +660,32 @@ router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
   }
 });
 
+// Super fast splash endpoint - minimal data only
+router.get('/api/splash', async (req, res): Promise<void> => {
+  const subreddit = req.query.subreddit as string;
+
+  if (!subreddit) {
+    res.status(400).json({ status: 'error', message: 'subreddit query parameter is required' });
+    return;
+  }
+
+  try {
+    const result = await getTopProductsForSplash(subreddit, 3);
+    res.json(result);
+  } catch (error) {
+    console.error('Error fetching splash data:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
 router.get('/api/products', async (req, res): Promise<void> => {
   const subreddit = req.query.subreddit as string;
+  const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : undefined;
+  const sort = req.query.sort as string | undefined;
+  const status = req.query.status as string | undefined;
 
   if (!subreddit) {
     res.status(400).json({
@@ -671,7 +696,23 @@ router.get('/api/products', async (req, res): Promise<void> => {
   }
 
   try {
-    const products = await getProductsBySubreddit(subreddit);
+    let products = await getProductsBySubreddit(subreddit);
+
+    // Filter by status if specified
+    if (status) {
+      products = products.filter((p) => p.status === status);
+    }
+
+    // Sort by upvotes if specified
+    if (sort === 'upvotes') {
+      products = [...products].sort((a, b) => b.upvotes - a.upvotes);
+    }
+
+    // Limit results if specified
+    if (limit && limit > 0) {
+      products = products.slice(0, limit);
+    }
+
     res.json(products);
   } catch (error) {
     console.error('Error fetching products:', error);
@@ -1044,6 +1085,29 @@ router.get('/api/launch-counts', async (_req, res): Promise<void> => {
     res.json(counts);
   } catch (error) {
     console.error('Error fetching launch counts:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Fast count endpoint for splash screen
+router.get('/api/products/count', async (req, res): Promise<void> => {
+  const subreddit = req.query.subreddit as string;
+  const status = req.query.status as string | undefined;
+
+  if (!subreddit) {
+    res.status(400).json({ status: 'error', message: 'subreddit query parameter is required' });
+    return;
+  }
+
+  try {
+    const products = await getProductsBySubreddit(subreddit);
+    const filteredProducts = status ? products.filter((p) => p.status === status) : products;
+    res.json({ count: filteredProducts.length });
+  } catch (error) {
+    console.error('Error fetching products count:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',

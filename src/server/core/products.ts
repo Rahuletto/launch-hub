@@ -383,3 +383,60 @@ export const getLaunchCountsByDate = async (
 
   return counts;
 };
+
+// Minimal product data for splash screen - super fast
+type SplashProduct = {
+  id: string;
+  logo: string;
+  title: string;
+  description: string;
+  upvotes: number;
+  genre: string;
+};
+
+export const getTopProductsForSplash = async (
+  subredditName: string,
+  limit: number = 3
+): Promise<{ products: SplashProduct[]; total: number }> => {
+  const subredditKey = getSubredditProductsKey(subredditName);
+  const productIdsJson = await redis.get(subredditKey);
+
+  if (!productIdsJson) {
+    return { products: [], total: 0 };
+  }
+
+  const productIds: string[] = JSON.parse(productIdsJson);
+  const launchedProducts: SplashProduct[] = [];
+  let totalLaunched = 0;
+
+  // Fetch products and collect launched ones
+  for (const productId of productIds) {
+    const productKey = getProductKey(productId);
+    const productData = await redis.get(productKey);
+
+    if (productData) {
+      const product = JSON.parse(productData) as ProductData;
+
+      // Only include launched products
+      if (product.status === 'launched') {
+        totalLaunched++;
+        launchedProducts.push({
+          id: product.id,
+          logo: product.logo,
+          title: product.title,
+          description: product.description,
+          upvotes: product.upvotes,
+          genre: product.genre || 'General',
+        });
+      }
+    }
+  }
+
+  // Sort by upvotes and take top N
+  launchedProducts.sort((a, b) => b.upvotes - a.upvotes);
+
+  return {
+    products: launchedProducts.slice(0, limit),
+    total: totalLaunched,
+  };
+};

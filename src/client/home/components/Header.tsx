@@ -33,15 +33,6 @@ export const Header = () => {
       <div className="flex gap-1 sm:gap-2 items-center justify-center">
         <button
           className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
-          onClick={() => navigate('/')}
-        >
-          Launch
-          {route.page === 'home' && !isSubmitModalOpen && (
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
-          )}
-        </button>
-        <button
-          className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => navigate('/explore')}
         >
           Explore
@@ -49,6 +40,16 @@ export const Header = () => {
             <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
           )}
         </button>
+        <button
+          className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
+          onClick={() => navigate('/')}
+        >
+          Launch
+          {route.page === 'home' && !isSubmitModalOpen && (
+            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
+          )}
+        </button>
+
         <button
           className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => openSubmitModal()}
