@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { WeekPicker } from '../components/WeekPicker';
 import { ProductCard } from '../components/Product';
+import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { useProducts } from '../context/ProductContext';
 import { useDateRange } from '../context/DatePickerContext';
 
@@ -57,10 +58,12 @@ export const Home = () => {
 
   if (loading) {
     return (
-      <main className="min-h-screen">
+      <main className="min-h-screen max-w-5xl mx-auto">
         <WeekPicker />
-        <div className="flex items-center justify-center py-8">
-          <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full" />
+        <div className="flex relative flex-col justify-center items-center px-4">
+          <div className="flex gap-2 sm:gap-3 flex-col w-full max-w-4xl">
+            <ProductCardSkeletonList count={6} />
+          </div>
         </div>
       </main>
     );

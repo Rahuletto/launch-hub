@@ -36,6 +36,8 @@ export const ProductCard = ({ product }: ProductCardProps) => {
     e.stopPropagation();
     if (!isKnownCategory) {
       navigate('/explore?category=Others');
+    } else {
+      navigate(`/explore?category=${product.genre}`);
     }
   };
 
@@ -58,10 +60,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
           {/* Tags and Category */}
           <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5">
             {product.genre && (
-              <CategoryBadge
-                onClick={!isKnownCategory ? handleCategoryClick : undefined}
-                title={genreTooltip}
-              >
+              <CategoryBadge onClick={handleCategoryClick} title={genreTooltip}>
                 {displayGenre}
               </CategoryBadge>
             )}

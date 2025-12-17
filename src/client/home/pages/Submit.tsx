@@ -489,6 +489,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
               value={formData.logo}
               onChange={(url) => setFormData((prev) => ({ ...prev, logo: url }))}
               label="Logo *"
+              recommendedSize="200 x 200px recommended"
             />
 
             <div>
@@ -521,6 +522,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
               onChange={(urls) => setFormData((prev) => ({ ...prev, images: urls }))}
               label="Product Images"
               maxImages={4}
+              recommendedSize="1200 x 630px recommended"
             />
           </div>
         );
@@ -798,7 +800,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
               <button
                 type="button"
                 onClick={() => setStep((s) => s - 1)}
-                className="flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-bg-tertiary text-text-primary rounded-lg hover:bg-bg-hover cursor-pointer font-semibold text-sm sm:text-base order-2 sm:order-1"
+                className="flex items-center justify-center gap-2 py-2 px-6 border border-text-primary text-text-primary rounded-lg hover:bg-bg-hover cursor-pointer font-semibold text-sm sm:text-base order-2 sm:order-1"
               >
                 <HiChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
                 Back
@@ -812,7 +814,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 type="button"
                 onClick={() => setStep((s) => s + 1)}
                 disabled={!canProceed()}
-                className="flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-accent text-white rounded-lg hover:bg-accent-hover cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base order-1 sm:order-3"
+                className="flex items-center justify-center gap-2 py-2 px-6 bg-text-primary text-text-inverse rounded-lg hover:bg-text-primary/90 cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base order-1 sm:order-3"
               >
                 Continue
                 <HiChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -821,7 +823,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
               <button
                 type="submit"
                 disabled={loading || !canProceed()}
-                className="flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-accent text-white rounded-full hover:bg-accent-hover cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base order-1 sm:order-3"
+                className="flex items-center justify-center gap-2 py-2 px-6 bg-text-primary text-text-inverse rounded-lg hover:bg-text-primary/90 cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base order-1 sm:order-3"
               >
                 {loading ? 'Submitting...' : editProductId ? 'Save Changes' : 'Submit Product'}
               </button>

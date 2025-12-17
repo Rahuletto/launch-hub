@@ -133,9 +133,45 @@ export const Account = ({ username }: AccountProps) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col justify-center items-center min-h-screen gap-4">
-        <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full" />
-        <p className="text-text-secondary">Loading profile...</p>
+      <div className="flex flex-col min-h-screen px-4 sm:px-6 py-6 sm:py-8">
+        <div className="max-w-4xl mx-auto w-full">
+          {/* Header Skeleton */}
+          <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-bg-tertiary rounded-full animate-pulse" />
+            <div className="flex-1">
+              <div className="h-6 w-32 bg-bg-tertiary rounded animate-pulse mb-2" />
+              <div className="h-4 w-48 bg-bg-tertiary rounded animate-pulse" />
+            </div>
+          </div>
+
+          {/* Product Cards Skeleton */}
+          <div className="flex flex-col gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="border border-border-secondary rounded-xl p-3 sm:p-4">
+                <div className="flex items-start gap-3">
+                  {/* Logo skeleton */}
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-bg-tertiary animate-pulse flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    {/* Title skeleton */}
+                    <div className="h-5 w-3/4 bg-bg-tertiary rounded animate-pulse mb-2" />
+                    {/* Description skeleton */}
+                    <div className="h-4 w-full bg-bg-tertiary rounded animate-pulse mb-2" />
+                    {/* Tags skeleton */}
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="h-3 w-16 bg-bg-tertiary rounded animate-pulse" />
+                      <div className="h-3 w-12 bg-bg-tertiary rounded animate-pulse" />
+                    </div>
+                    {/* Stats skeleton */}
+                    <div className="flex items-center gap-3">
+                      <div className="h-3 w-10 bg-bg-tertiary rounded animate-pulse" />
+                      <div className="h-3 w-20 bg-bg-tertiary rounded animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }

@@ -28,8 +28,8 @@ export const Header = () => {
   }, []);
 
   return (
-    <header className="px-2 sm:px-3 py-0.5 sticky top-0 z-50 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
-      <img src="icon.svg" alt="Logo" className="w-5 h-5" />
+    <header className="px-2 sm:px-4 py-0.5 sticky top-0 z-50 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
+      <img src="icon.svg" alt="Logo" className="w-4 text-accent h-4" />
       <div className="flex gap-1 sm:gap-2 items-center justify-center">
         <button
           className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}

@@ -1,9 +1,10 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
-import { HiViewGrid, HiViewList, HiSortDescending } from 'react-icons/hi';
+import { HiSortDescending } from 'react-icons/hi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { useProducts } from '../context/ProductContext';
 import { useCategories, useTags } from '../context/AppContext';
 import { ProductCard, ProductGridCard } from '../components/Product';
+import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { Icon } from '../components/Icons';
 
 type ExploreTab = 'home' | 'categories' | 'launches';
@@ -207,8 +208,37 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
         </header>
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full" />
+          <div className="flex flex-col gap-4">
+            {/* Skeleton for category cards */}
+            <div className="flex flex-col gap-3">
+              <div className="animate-pulse h-6 w-40 bg-bg-tertiary rounded" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="p-3 border border-border-secondary rounded-xl bg-bg-elevated"
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="animate-pulse h-5 w-24 bg-bg-tertiary rounded" />
+                      <div className="animate-pulse h-4 w-8 bg-bg-tertiary rounded" />
+                    </div>
+                    <div className="flex items-center">
+                      {Array.from({ length: 4 }).map((_, j) => (
+                        <div
+                          key={j}
+                          className={`animate-pulse w-8 h-8 rounded-md bg-bg-tertiary ${j > 0 ? '-ml-2' : ''}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {/* Skeleton for product list */}
+            <div className="flex flex-col gap-3">
+              <div className="animate-pulse h-6 w-32 bg-bg-tertiary rounded" />
+              <ProductCardSkeletonList count={6} />
+            </div>
           </div>
         ) : error ? (
           <div className="p-4 bg-error/10 text-error rounded-lg text-sm">{error}</div>
@@ -274,26 +304,26 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                     <h2 className="text-base sm:text-lg font-semibold">Top Launches</h2>
                     <div className="flex items-center gap-2">
                       {/* Grid/List Toggle - Hidden on mobile */}
-                      <div className="hidden sm:flex items-center gap-1 p-0.5 bg-bg-tertiary rounded-lg">
+                      <div className="hidden sm:flex items-center gap-2">
                         <button
                           onClick={() => setDisplayMode('grid')}
-                          className={`p-1.5 rounded-md cursor-pointer transition-colors ${
-                            displayMode === 'grid'
-                              ? 'bg-bg-elevated shadow-sm'
-                              : 'hover:bg-bg-hover'
-                          }`}
+                          className="p-1.5 cursor-pointer transition-colors hover:text-text-primary"
                         >
-                          <HiViewGrid className="w-4 h-4" />
+                          <Icon
+                            name="view-grid"
+                            variant={displayMode === 'grid' ? 'fill' : 'outline'}
+                            className="w-4 h-4"
+                          />
                         </button>
                         <button
                           onClick={() => setDisplayMode('list')}
-                          className={`p-1.5 rounded-md cursor-pointer transition-colors ${
-                            displayMode === 'list'
-                              ? 'bg-bg-elevated shadow-sm'
-                              : 'hover:bg-bg-hover'
-                          }`}
+                          className="p-1.5 cursor-pointer transition-colors hover:text-text-primary"
                         >
-                          <HiViewList className="w-4 h-4" />
+                          <Icon
+                            name="list"
+                            variant={displayMode === 'list' ? 'fill' : 'outline'}
+                            className="w-4 h-4"
+                          />
                         </button>
                       </div>
 
@@ -440,22 +470,26 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                   </h2>
                   <div className="flex items-center gap-2">
                     {/* Grid/List Toggle - Hidden on mobile */}
-                    <div className="hidden sm:flex items-center gap-1 p-0.5 bg-bg-tertiary rounded-lg">
+                    <div className="hidden sm:flex items-center gap-2">
                       <button
                         onClick={() => setDisplayMode('grid')}
-                        className={`p-1.5 rounded-md cursor-pointer transition-colors ${
-                          displayMode === 'grid' ? 'bg-bg-elevated shadow-sm' : 'hover:bg-bg-hover'
-                        }`}
+                        className="p-1.5 cursor-pointer transition-colors hover:text-text-primary"
                       >
-                        <HiViewGrid className="w-4 h-4" />
+                        <Icon
+                          name="view-grid"
+                          variant={displayMode === 'grid' ? 'fill' : 'outline'}
+                          className="w-5 h-5"
+                        />
                       </button>
                       <button
                         onClick={() => setDisplayMode('list')}
-                        className={`p-1.5 rounded-md cursor-pointer transition-colors ${
-                          displayMode === 'list' ? 'bg-bg-elevated shadow-sm' : 'hover:bg-bg-hover'
-                        }`}
+                        className="p-1.5 cursor-pointer transition-colors hover:text-text-primary"
                       >
-                        <HiViewList className="w-4 h-4" />
+                        <Icon
+                          name="list"
+                          variant={displayMode === 'list' ? 'fill' : 'outline'}
+                          className="w-5 h-5"
+                        />
                       </button>
                     </div>
 

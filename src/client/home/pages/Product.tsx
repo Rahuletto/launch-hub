@@ -95,9 +95,52 @@ export const Product = ({ id }: ProductProps) => {
 
   if (loading || !product) {
     return (
-      <div className="flex flex-col justify-center items-center min-h-[50vh] gap-4">
-        <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full" />
-        <p className="text-text-secondary">Loading product...</p>
+      <div className="flex flex-col animate-slide-up">
+        {/* Main Content Skeleton */}
+        <div className="px-4 sm:px-6 pt-8 pb-4">
+          <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-4">
+            {/* Logo skeleton */}
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-bg-tertiary animate-pulse" />
+
+            {/* Title skeleton */}
+            <div className="h-6 w-48 bg-bg-tertiary rounded animate-pulse" />
+
+            {/* Description skeleton */}
+            <div className="flex flex-col items-center gap-2 w-full max-w-lg">
+              <div className="h-4 w-full bg-bg-tertiary rounded animate-pulse" />
+              <div className="h-4 w-3/4 bg-bg-tertiary rounded animate-pulse" />
+            </div>
+
+            {/* Tags skeleton */}
+            <div className="flex items-center gap-2">
+              <div className="h-4 w-16 bg-bg-tertiary rounded animate-pulse" />
+              <div className="h-4 w-12 bg-bg-tertiary rounded animate-pulse" />
+              <div className="h-4 w-14 bg-bg-tertiary rounded animate-pulse" />
+            </div>
+
+            {/* Buttons skeleton */}
+            <div className="flex items-center gap-3 mt-2">
+              <div className="h-10 w-24 bg-bg-tertiary rounded-lg animate-pulse" />
+              <div className="h-10 w-32 bg-bg-tertiary rounded-lg animate-pulse" />
+            </div>
+          </div>
+        </div>
+
+        {/* Image carousel skeleton */}
+        <div className="px-4 sm:px-6 py-4">
+          <div className="max-w-4xl mx-auto">
+            <div className="w-full aspect-video bg-bg-tertiary rounded-xl animate-pulse" />
+          </div>
+        </div>
+
+        {/* Content skeleton */}
+        <div className="px-4 sm:px-6 py-4">
+          <div className="max-w-2xl mx-auto flex flex-col gap-3">
+            <div className="h-4 w-full bg-bg-tertiary rounded animate-pulse" />
+            <div className="h-4 w-full bg-bg-tertiary rounded animate-pulse" />
+            <div className="h-4 w-2/3 bg-bg-tertiary rounded animate-pulse" />
+          </div>
+        </div>
       </div>
     );
   }

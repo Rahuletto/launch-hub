@@ -6,9 +6,16 @@ type ImageUploadProps = {
   onChange: (url: string) => void;
   label: string;
   className?: string;
+  recommendedSize?: string;
 };
 
-export const DevvitImagePicker = ({ value, onChange, label, className }: ImageUploadProps) => {
+export const DevvitImagePicker = ({
+  value,
+  onChange,
+  label,
+  className,
+  recommendedSize,
+}: ImageUploadProps) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +48,14 @@ export const DevvitImagePicker = ({ value, onChange, label, className }: ImageUp
 
   return (
     <div className={className}>
-      {label && <label className="block text-sm font-semibold mb-2">{label}</label>}
+      {label && (
+        <label className="block text-sm font-semibold mb-2">
+          {label}
+          {recommendedSize && (
+            <span className="font-normal text-text-tertiary ml-1">({recommendedSize})</span>
+          )}
+        </label>
+      )}
 
       {value && (
         <div className="relative">

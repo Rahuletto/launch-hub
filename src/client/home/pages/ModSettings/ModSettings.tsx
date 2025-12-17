@@ -4,7 +4,14 @@ import { useOpenProductModal, useOpenSubmitModal } from '../../context/ModalCont
 import { useShowToast } from '../../utils/toast';
 import { useApp, useLaunchPeriod } from '../../context/AppContext';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../../shared/types/api';
-import { HiRefresh, HiChevronDown, HiChevronLeft, HiChevronRight, HiUser } from 'react-icons/hi';
+import {
+  HiRefresh,
+  HiChevronDown,
+  HiChevronLeft,
+  HiChevronRight,
+  HiUser,
+  HiSortDescending,
+} from 'react-icons/hi';
 import { FiExternalLink, FiCalendar } from 'react-icons/fi';
 import { Icon } from '../../components/Icons';
 import { CategoriesTab } from './CategoriesTab';
@@ -712,8 +719,12 @@ export const ModSettings = () => {
                               <div className="flex flex-wrap items-center gap-2 mt-2">
                                 {product.genre && (
                                   <span className="flex items-center gap-1 text-xs text-text-tertiary">
-                                    <Icon name="view-grid" variant="outline" className="w-3 h-3" />
-                                    {product.genre}
+                                    <Icon
+                                      name="view-grid"
+                                      variant="outline"
+                                      className="w-3 h-3 flex-shrink-0"
+                                    />
+                                    <span className="truncate max-w-[120px]">{product.genre}</span>
                                   </span>
                                 )}
                                 {product.tags?.slice(0, 2).map((tag) => (
@@ -812,14 +823,12 @@ export const ModSettings = () => {
                                     className="flex items-center gap-1 text-text-secondary hover:text-error hover:underline cursor-pointer"
                                   >
                                     <Icon name="delete" variant="outline" className="w-4 h-4" />
-                                    Remove Item
                                   </button>
                                   <button
                                     onClick={() => handleDeleteReport(product.id, report.id)}
                                     className="flex items-center gap-1 text-text-secondary hover:text-accent hover:underline cursor-pointer"
                                   >
                                     <Icon name="clear" variant="fill" className="w-4 h-4" />
-                                    Ignore Report
                                   </button>
                                 </div>
                               </div>
@@ -1036,9 +1045,10 @@ export const ModSettings = () => {
                 {Object.entries(groupedScheduledProducts).map(([dateKey, products]) => (
                   <div key={dateKey} className="flex flex-col gap-3">
                     {/* Date/Week Header */}
-                    <div className="flex items-center justify-between border-b border-border-secondary pb-2">
-                      <h3 className="font-medium text-text-primary">{dateKey}</h3>
-                      <span className="text-sm text-accent font-medium">
+                    <div className="flex items-center gap-3">
+                      <h3 className="font-medium text-text-primary whitespace-nowrap">{dateKey}</h3>
+                      <div className="flex-1 h-px bg-border-secondary" />
+                      <span className="text-sm text-accent font-medium whitespace-nowrap">
                         {products.length} {products.length === 1 ? 'launch' : 'launches'}
                       </span>
                     </div>
@@ -1074,6 +1084,38 @@ export const ModSettings = () => {
                                     <FiExternalLink className="w-4 h-4" />
                                   </a>
                                 )}
+                                {/* Action Buttons - Top Right */}
+                                <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
+                                  <button
+                                    onClick={() => openMessageModal(product)}
+                                    className="p-1.5 sm:p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
+                                    title="Message owner"
+                                  >
+                                    <IoMailOutline className="w-4 h-4 sm:w-5 sm:h-5" />
+                                  </button>
+                                  <button
+                                    onClick={() => openSubmitModal(product.id)}
+                                    className="p-1.5 sm:p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
+                                    title="Edit"
+                                  >
+                                    <Icon
+                                      name="edit"
+                                      variant="outline"
+                                      className="w-4 h-4 sm:w-5 sm:h-5"
+                                    />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteProduct(product)}
+                                    className="p-1.5 sm:p-2 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
+                                    title="Delete"
+                                  >
+                                    <Icon
+                                      name="delete"
+                                      variant="outline"
+                                      className="w-4 h-4 sm:w-5 sm:h-5"
+                                    />
+                                  </button>
+                                </div>
                               </div>
                               <p className="text-sm text-text-secondary truncate">
                                 {product.description}
@@ -1082,8 +1124,12 @@ export const ModSettings = () => {
                               <div className="flex flex-wrap items-center gap-2 mt-1.5">
                                 {product.genre && (
                                   <span className="flex items-center gap-1 text-xs text-text-tertiary">
-                                    <Icon name="view-grid" variant="outline" className="w-3 h-3" />
-                                    {product.genre}
+                                    <Icon
+                                      name="view-grid"
+                                      variant="outline"
+                                      className="w-3 h-3 flex-shrink-0"
+                                    />
+                                    <span className="truncate max-w-[120px]">{product.genre}</span>
                                   </span>
                                 )}
                                 {product.tags?.slice(0, 2).map((tag) => (
@@ -1111,38 +1157,6 @@ export const ModSettings = () => {
                                 </button>
                               </div>
                             </div>
-                            {/* Action Buttons */}
-                            <div className="flex items-center gap-1 flex-shrink-0">
-                              <button
-                                onClick={() => openMessageModal(product)}
-                                className="sm:hidden p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
-                                title="Message owner"
-                              >
-                                <IoMailOutline className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => openSubmitModal(product.id)}
-                                className="p-1.5 sm:p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
-                                title="Edit"
-                              >
-                                <Icon
-                                  name="edit"
-                                  variant="outline"
-                                  className="w-4 h-4 sm:w-5 sm:h-5"
-                                />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteProduct(product)}
-                                className="p-1.5 sm:p-2 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
-                                title="Delete"
-                              >
-                                <Icon
-                                  name="delete"
-                                  variant="outline"
-                                  className="w-4 h-4 sm:w-5 sm:h-5"
-                                />
-                              </button>
-                            </div>
                           </div>
                         </div>
                       ))}
@@ -1159,8 +1173,8 @@ export const ModSettings = () => {
             {/* Header Row - Desktop: Title + Search + Sort + Refresh */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <h2 className="text-lg font-semibold">Manage Listings</h2>
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <div className="flex-1 sm:flex-none relative">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 sm:flex-none">
                   <Icon
                     name="search"
                     variant="outline"
@@ -1171,34 +1185,26 @@ export const ModSettings = () => {
                     placeholder="Search"
                     value={listingFilter}
                     onChange={(e) => setListingFilter(e.target.value)}
-                    className="w-full sm:w-40 pl-9 pr-3 py-1.5 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary text-sm"
+                    className="w-full sm:w-48 pl-9 pr-3 py-1.5 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary text-sm"
                   />
                 </div>
-                <select
-                  value={listingSort}
-                  onChange={(e) => setListingSort(e.target.value as 'newest' | 'upvotes')}
-                  className="px-3 py-1.5 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
-                >
-                  <option value="newest">Recent</option>
-                  <option value="upvotes">Upvotes</option>
-                </select>
                 <button
                   onClick={fetchModProducts}
                   disabled={loadingProducts}
-                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer"
+                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer flex-shrink-0"
                 >
                   <HiRefresh className={`w-5 h-5 ${loadingProducts ? 'animate-spin' : ''}`} />
                 </button>
               </div>
             </div>
 
-            {/* Filters Row */}
-            <div className="flex flex-wrap gap-2">
-              <div className="relative">
+            {/* Filters Row - Full Width, No Wrap */}
+            <div className="flex gap-2">
+              <div className="relative flex-1">
                 <select
                   value={listingCategoryFilter}
                   onChange={(e) => setListingCategoryFilter(e.target.value)}
-                  className="appearance-none pl-8 pr-8 py-1.5 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
+                  className="w-full appearance-none pl-8 pr-8 py-2 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
                 >
                   <option value="all">All Categories</option>
                   {settings?.categories.map((cat) => (
@@ -1214,11 +1220,11 @@ export const ModSettings = () => {
                 />
                 <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
               </div>
-              <div className="relative">
+              <div className="relative flex-1">
                 <select
                   value={listingTagFilter}
                   onChange={(e) => setListingTagFilter(e.target.value)}
-                  className="appearance-none pl-8 pr-8 py-1.5 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
+                  className="w-full appearance-none pl-8 pr-8 py-2 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
                 >
                   <option value="all">All Tags</option>
                   {settings?.tags.map((tag) => (
@@ -1232,6 +1238,18 @@ export const ModSettings = () => {
                   variant="outline"
                   className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none"
                 />
+                <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
+              </div>
+              <div className="relative flex-1">
+                <select
+                  value={listingSort}
+                  onChange={(e) => setListingSort(e.target.value as 'newest' | 'upvotes')}
+                  className="w-full appearance-none pl-8 pr-8 py-2 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
+                >
+                  <option value="newest">Recent</option>
+                  <option value="upvotes">Upvotes</option>
+                </select>
+                <HiSortDescending className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
                 <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
               </div>
             </div>
@@ -1282,8 +1300,12 @@ export const ModSettings = () => {
                         <div className="flex flex-wrap items-center gap-2 mt-1.5">
                           {product.genre && (
                             <span className="flex items-center gap-1 text-xs text-text-tertiary">
-                              <Icon name="view-grid" variant="outline" className="w-3 h-3" />
-                              {product.genre}
+                              <Icon
+                                name="view-grid"
+                                variant="outline"
+                                className="w-3 h-3 flex-shrink-0"
+                              />
+                              <span className="truncate max-w-[120px]">{product.genre}</span>
                             </span>
                           )}
                           {product.tags?.slice(0, 3).map((tag) => (

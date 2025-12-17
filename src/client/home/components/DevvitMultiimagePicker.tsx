@@ -7,6 +7,7 @@ type MultiImagePickerProps = {
   label: string;
   className?: string;
   maxImages?: number;
+  recommendedSize?: string;
 };
 
 export const DevvitMultiImagePicker = ({
@@ -15,6 +16,7 @@ export const DevvitMultiImagePicker = ({
   label,
   className,
   maxImages = 4,
+  recommendedSize,
 }: MultiImagePickerProps) => {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,14 @@ export const DevvitMultiImagePicker = ({
 
   return (
     <div className={className}>
-      {label && <label className="block text-sm font-semibold mb-2">{label}</label>}
+      {label && (
+        <label className="block text-sm font-semibold mb-2">
+          {label}
+          {recommendedSize && (
+            <span className="font-normal text-text-tertiary ml-1">({recommendedSize})</span>
+          )}
+        </label>
+      )}
 
       {value.length > 0 ? (
         <div className="space-y-4">
@@ -89,7 +98,7 @@ export const DevvitMultiImagePicker = ({
               type="button"
               onClick={handleAddImage}
               disabled={uploading}
-              className="w-full px-4 py-2 bg-accent text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-accent-hover transition-colors cursor-pointer"
+              className="w-full px-4 py-2 bg-text-primary text-text-inverse rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-text-primary/90 transition-colors cursor-pointer"
             >
               {uploading ? 'Uploading...' : `Add Image (${value.length}/${maxImages})`}
             </button>

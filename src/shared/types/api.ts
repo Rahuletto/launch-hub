@@ -12,11 +12,11 @@ export type InitResponse = {
 export const DEFAULT_PRODUCT_LOGO = '/default-icon.png';
 
 export const DEFAULT_RULES = [
-  'Products must be your own creation or you must have permission to submit',
-  'No spam, scams, or misleading content',
-  'Provide accurate descriptions and working links',
-  'Be respectful in all interactions',
-  'No duplicate submissions',
+  'You must be the product owner, creator, or have explicit permission to submit on their behalf',
+  'Submissions must be directly relevant to the subreddit and its audience. No NSFW, illegal, deceptive, or otherwise inappropriate content.',
+  'All product details must be accurate and honestly represented. Misleading claims, fake metrics, or false positioning are not allowed.',
+  'Repeated or duplicate submissions of the same product (including minor variations) are not allowed',
+  'Moderators reserve the right to remove any submission that violates the spirit of the community or these rules, even if not explicitly listed.',
 ];
 
 export type ProductStatus =

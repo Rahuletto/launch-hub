@@ -358,7 +358,7 @@ export const WeekPicker = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 px-2 sm:px-3 py-1 pt-3 border-b border-border-secondary">
+      <div className="flex flex-col gap-1 px-2 sm:px-3 pt-3 border-b border-border-secondary">
         {/* View Mode Selector */}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-b-gray-200 px-2">
           <div className="flex items-center justify-start gap-2">
@@ -376,7 +376,7 @@ export const WeekPicker = () => {
               <button
                 key={option.value}
                 onClick={() => setViewMode(option.value)}
-                className={`border-b py-1 cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 ${
+                className={`border-b-2 py-1 cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 ${
                   viewMode === option.value
                     ? 'border-text-primary text-text-primary font-medium'
                     : 'text-text-secondary border-transparent'
@@ -407,6 +407,7 @@ export const WeekPicker = () => {
               <div className="flex items-center gap-1 flex-shrink-0">
                 {days.map((day, index) => {
                   const isSelected = isSameDay(day.date, selectedDate) && !day.isFuture;
+                  const isCurrent = day.isToday && !day.isFuture;
                   const isFirstOfMonth = day.day === 1 || index === 0;
                   return (
                     <div
@@ -414,26 +415,29 @@ export const WeekPicker = () => {
                       className="flex items-center gap-1"
                     >
                       {isFirstOfMonth && (
-                        <div className="sticky left-0 z-10 flex items-center px-2 py-1 rounded-md bg-bg-tertiary text-text-primary font-medium text-sm">
+                        <div className="sticky left-0 z-10 flex items-center px-2 py-1 text-text-primary font-medium text-sm">
                           {day.month}
                         </div>
                       )}
-                      <button
-                        data-selected={isSelected}
-                        disabled={day.isFuture}
-                        onClick={() => handleDayClick(day)}
-                        className={`flex flex-col items-center justify-center w-10 h-10 rounded-lg transition-all duration-200 ${
-                          day.isFuture
-                            ? 'opacity-60 cursor-not-allowed text-text-muted'
-                            : isSelected
-                              ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
-                              : day.isToday
-                                ? ' text-accent font-medium hover:bg-accent/30 cursor-pointer'
+                      <div className="flex flex-col items-center justify-start">
+                        <button
+                          data-selected={isSelected}
+                          disabled={day.isFuture}
+                          onClick={() => handleDayClick(day)}
+                          className={`flex flex-col items-center justify-center w-6 h-6 rounded-lg transition-all duration-200 ${
+                            day.isFuture
+                              ? 'opacity-60 cursor-not-allowed text-text-muted'
+                              : isCurrent
+                                ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
                                 : 'text-text-primary hover:bg-bg-hover cursor-pointer'
-                        }`}
-                      >
-                        <span className="text-sm font-medium">{day.day}</span>
-                      </button>
+                          } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
+                        >
+                          <span className="text-sm font-medium">{day.day}</span>
+                        </button>
+                        <span
+                          className={`w-6 h-0.5 ${isSelected ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-0.5`}
+                        />
+                      </div>
                     </div>
                   );
                 })}
@@ -443,36 +447,33 @@ export const WeekPicker = () => {
             {viewMode === 'weekly' &&
               weeks.map((week) => {
                 const isSelected = isSameWeek(week, selectedDate) && !week.isFuture;
+                const isCurrent = week.isCurrentWeek && !week.isFuture;
                 return (
                   <div
                     key={week.weekNumber}
-                    className={`flex flex-col items-center gap-1 ${week.isFuture ? 'opacity-50' : ''}`}
+                    className={`flex flex-col items-center justify-start ${week.isFuture ? 'opacity-50' : ''}`}
                   >
                     <button
                       data-selected={isSelected}
                       disabled={week.isFuture}
                       onClick={() => handleWeekClick(week)}
-                      className={`flex flex-col items-center px-3 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] ${
+                      className={`flex flex-col items-center px-2 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
                         week.isFuture
-                          ? 'bg-transparent border-2 border-transparent cursor-not-allowed'
-                          : isSelected
-                            ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
-                            : week.isCurrentWeek
-                              ? 'text-accent font-medium hover:bg-accent/30 cursor-pointer'
-                              : 'text-text-primary hover:bg-bg-hover cursor-pointer'
-                      }`}
+                          ? 'bg-transparent cursor-not-allowed'
+                          : isCurrent
+                            ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
+                            : 'text-text-primary hover:bg-bg-hover cursor-pointer'
+                      } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
                     >
                       <span
-                        className={`text-sm font-medium ${isSelected ? 'text-accent' : week.isCurrentWeek ? 'text-accent' : 'text-text-primary'}`}
+                        className={`text-sm ${isCurrent ? 'text-accent font-medium' : isSelected ? 'text-text-primary font-bold' : 'text-text-primary'}`}
                       >
                         {week.label}
                       </span>
                     </button>
-                    {/* <span
-                      className={`text-xs ${isSelected ? 'text-accent/70' : 'text-text-tertiary'}`}
-                    >
-                      {week.dateRange}
-                    </span> */}
+                    {isSelected && (
+                      <span className="w-12 h-0.5 bg-text-primary rounded-full mt-0.5" />
+                    )}
                   </div>
                 );
               })}
@@ -480,31 +481,34 @@ export const WeekPicker = () => {
             {viewMode === 'monthly' &&
               months.map((month) => {
                 const isSelected = isSameMonth(month.date, selectedDate) && !month.isFuture;
+                const isCurrent = month.isCurrentMonth && !month.isFuture;
                 return (
-                  <button
+                  <div
                     key={`${month.year}-${month.month}`}
-                    data-selected={isSelected}
-                    disabled={month.isFuture}
-                    onClick={() => handleMonthClick(month)}
-                    className={`flex flex-col items-center px-4 py-2 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[80px] ${
-                      month.isFuture
-                        ? 'opacity-50 cursor-not-allowed'
-                        : isSelected
-                          ? 'bg-accent/20 text-accent cursor-pointer'
-                          : month.isCurrentMonth
-                            ? 'text-accent font-medium hover:bg-accent/30 cursor-pointer'
-                            : 'text-text-primary hover:bg-bg-hover cursor-pointer'
-                    }`}
+                    className={`flex flex-col items-center justify-start ${month.isFuture ? 'opacity-50' : ''}`}
                   >
-                    <span className="text-sm font-medium">
-                      {month.month} {month.year}
-                    </span>
-                    {/* <span
-                      className={`text-xs ${isSelected ? 'text-text-inverse/70' : 'text-text-tertiary'}`}
+                    <button
+                      data-selected={isSelected}
+                      disabled={month.isFuture}
+                      onClick={() => handleMonthClick(month)}
+                      className={`flex flex-col items-center px-2 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
+                        month.isFuture
+                          ? 'cursor-not-allowed'
+                          : isCurrent
+                            ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
+                            : 'text-text-primary hover:bg-bg-hover cursor-pointer'
+                      } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
                     >
-                      {month.year}
-                    </span> */}
-                  </button>
+                      <span
+                        className={`text-sm ${isCurrent ? 'text-accent font-medium' : isSelected ? 'font-bold' : ''}`}
+                      >
+                        {month.month} {month.year}
+                      </span>
+                    </button>
+                    {isSelected && (
+                      <span className="w-12 h-0.5 bg-text-primary rounded-full mt-0.5" />
+                    )}
+                  </div>
                 );
               })}
           </div>
