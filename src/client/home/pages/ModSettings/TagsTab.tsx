@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
-import { HiCheck, HiRefresh } from 'react-icons/hi';
+import { useState, useEffect, useMemo } from 'react';
+import { HiPlus } from 'react-icons/hi';
+import { BiGitMerge } from 'react-icons/bi';
 import { useApp, useTags, useSubreddit } from '../../context/AppContext';
-import { useShowToast } from '../../context/ToastContext';
+import { useShowToast } from '../../utils/toast';
 import { ProductData } from '../../../../shared/types/api';
 import { Icon } from '../../components/Icons';
 import { TagsTabProps } from './types';
@@ -11,8 +12,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const { refetchSettings } = useApp();
   const subredditName = useSubreddit();
   const showToast = useShowToast();
-  const { effective: effectiveTags, all: allTags } = useTags();
-  const [enabledTags, setEnabledTags] = useState<string[]>(effectiveTags);
+  const { all: allTags } = useTags();
   const [availableTags, setAvailableTags] = useState<string[]>(allTags);
   const [newTag, setNewTag] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
@@ -23,21 +23,22 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const [products, setProducts] = useState<ProductData[]>([]);
   const [deleteConfirmTag, setDeleteConfirmTag] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [editingSuggestion, setEditingSuggestion] = useState<string | null>(null);
+  const [editSuggestionValue, setEditSuggestionValue] = useState('');
+  const [mergeSuggestion, setMergeSuggestion] = useState<string | null>(null);
+  const [mergeSuggestionInto, setMergeSuggestionInto] = useState('');
 
   useEffect(() => {
-    setEnabledTags(effectiveTags);
     setAvailableTags(allTags);
-  }, [effectiveTags, allTags]);
+  }, [allTags]);
 
   useEffect(() => {
     if (!subredditName) return;
     const fetchProducts = async () => {
       try {
-        // Use mod API to include ALL products (launched + scheduled)
         const res = await fetch('/api/mod/products');
         if (res.ok) {
           const data = await res.json();
-          // Filter to only count launched and scheduled products
           const relevantProducts = data.filter(
             (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
           );
@@ -50,36 +51,26 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     void fetchProducts();
   }, [subredditName]);
 
+  // Extract custom/suggested tags from products (subtags under "Others")
+  const otherSubtags = useMemo(() => {
+    const officialSet = new Set(availableTags.map((t) => t.toLowerCase()));
+    const suggestions = new Map<string, number>();
+
+    for (const product of products) {
+      for (const tag of product.tags || []) {
+        if (!officialSet.has(tag.toLowerCase())) {
+          suggestions.set(tag, (suggestions.get(tag) || 0) + 1);
+        }
+      }
+    }
+
+    return Array.from(suggestions.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [products, availableTags]);
+
   const getTagCount = (tag: string) => {
     return products.filter((p) => p.tags?.includes(tag)).length;
-  };
-
-  const handleToggleTag = async (tag: string, enabled: boolean) => {
-    setLoading(tag);
-    try {
-      const res = await fetch('/api/post-settings/toggle-tag', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tag, enabled }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || `Failed to ${enabled ? 'enable' : 'disable'} tag`);
-      }
-
-      if (enabled) {
-        setEnabledTags((prev) => [...prev, tag]);
-      } else {
-        setEnabledTags((prev) => prev.filter((t) => t !== tag));
-      }
-      await refetchSettings();
-      showToast(`Tag ${enabled ? 'enabled' : 'disabled'}`, 'success');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update tag');
-    } finally {
-      setLoading(null);
-    }
   };
 
   const handleAddTag = async () => {
@@ -105,7 +96,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       }
 
       setAvailableTags((prev) => [...prev, trimmed]);
-      setEnabledTags((prev) => [...prev, trimmed]);
       setNewTag('');
       await refetchSettings();
       showToast('Tag Added', 'success');
@@ -137,7 +127,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       }
 
       setAvailableTags((prev) => prev.filter((t) => t !== tag));
-      setEnabledTags((prev) => prev.filter((t) => t !== tag));
       await refetchSettings();
       showToast('Tag Deleted', 'success');
     } catch (err) {
@@ -175,7 +164,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       }
 
       setAvailableTags((prev) => prev.map((t) => (t === editingTag ? editValue.trim() : t)));
-      setEnabledTags((prev) => prev.map((t) => (t === editingTag ? editValue.trim() : t)));
       await refetchSettings();
       showToast('Changes Saved', 'success');
     } catch (err) {
@@ -209,7 +197,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       }
 
       setAvailableTags((prev) => prev.filter((t) => t !== mergeTarget));
-      setEnabledTags((prev) => prev.filter((t) => t !== mergeTarget));
       await refetchSettings();
       showToast('Tag Merged', 'success');
     } catch (err) {
@@ -221,7 +208,140 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     }
   };
 
-  const isEnabled = (tag: string) => enabledTags.includes(tag);
+  // Handle adding a subtag as an official tag
+  const handleAddSubtagAsOfficial = async (subtag: string) => {
+    setLoading(subtag);
+    try {
+      const res = await fetch('/api/post-settings/add-tag', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tag: subtag }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to add tag');
+      }
+
+      setAvailableTags((prev) => [...prev, subtag]);
+      await refetchSettings();
+      showToast('Tag Added as Official', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add tag');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  // Handle renaming a subtag across all products
+  const handleSaveSubtagEdit = async () => {
+    if (!editingSuggestion || !editSuggestionValue.trim()) return;
+    if (editSuggestionValue.trim() === editingSuggestion) {
+      setEditingSuggestion(null);
+      setEditSuggestionValue('');
+      return;
+    }
+
+    setLoading(editingSuggestion);
+    try {
+      const productsToUpdate = products.filter((p) => p.tags?.includes(editingSuggestion));
+      for (const product of productsToUpdate) {
+        const updatedTags = (product.tags || []).map((t) =>
+          t === editingSuggestion ? editSuggestionValue.trim() : t
+        );
+        await fetch(`/api/products/${product.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tags: updatedTags }),
+        });
+      }
+
+      const res = await fetch('/api/mod/products');
+      if (res.ok) {
+        const data = await res.json();
+        const relevantProducts = data.filter(
+          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
+        );
+        setProducts(relevantProducts);
+      }
+
+      showToast('Subtag Renamed', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to rename subtag');
+    } finally {
+      setLoading(null);
+      setEditingSuggestion(null);
+      setEditSuggestionValue('');
+    }
+  };
+
+  // Handle deleting a subtag (remove from all products)
+  const handleDeleteSubtag = async (subtag: string) => {
+    setLoading(subtag);
+    try {
+      const productsToUpdate = products.filter((p) => p.tags?.includes(subtag));
+      for (const product of productsToUpdate) {
+        const updatedTags = (product.tags || []).filter((t) => t !== subtag);
+        await fetch(`/api/products/${product.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tags: updatedTags }),
+        });
+      }
+
+      const res = await fetch('/api/mod/products');
+      if (res.ok) {
+        const data = await res.json();
+        const relevantProducts = data.filter(
+          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
+        );
+        setProducts(relevantProducts);
+      }
+
+      showToast('Subtag Removed', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete subtag');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  // Handle merging a subtag into an official tag
+  const handleConfirmSubtagMerge = async () => {
+    if (!mergeSuggestion || !mergeSuggestionInto) return;
+
+    setLoading(mergeSuggestion);
+    try {
+      const productsToUpdate = products.filter((p) => p.tags?.includes(mergeSuggestion));
+      for (const product of productsToUpdate) {
+        const updatedTags = (product.tags || [])
+          .filter((t) => t !== mergeSuggestion)
+          .concat(product.tags?.includes(mergeSuggestionInto) ? [] : [mergeSuggestionInto]);
+        await fetch(`/api/products/${product.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tags: updatedTags }),
+        });
+      }
+
+      const res = await fetch('/api/mod/products');
+      if (res.ok) {
+        const data = await res.json();
+        const relevantProducts = data.filter(
+          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
+        );
+        setProducts(relevantProducts);
+      }
+
+      showToast('Subtag Merged', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to merge subtag');
+    } finally {
+      setLoading(null);
+      setMergeSuggestion(null);
+      setMergeSuggestionInto('');
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -249,95 +369,182 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
         </button>
       </div>
 
-      <div className="flex flex-col border border-border-secondary rounded-xl overflow-hidden">
-        {availableTags.length === 0 ? (
+      <div className="flex flex-col">
+        {availableTags.length === 0 && otherSubtags.length === 0 ? (
           <div className="p-4 text-center text-text-tertiary text-sm">
             No tags yet. Add one above.
           </div>
         ) : (
-          availableTags.map((tag, index) => (
-            <div
-              key={tag}
-              className={`flex items-center justify-between p-3 ${
-                index !== availableTags.length - 1 ? 'border-b border-border-secondary' : ''
-              } ${isEnabled(tag) ? 'bg-bg-primary' : 'bg-bg-tertiary/50'}`}
-            >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                {/* <button
-                  onClick={() => handleToggleTag(tag, !isEnabled(tag))}
-                  disabled={loading === tag}
-                  className={`w-5 h-5 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${
-                    isEnabled(tag)
-                      ? 'bg-accent border-accent text-white'
-                      : 'border-border-primary hover:border-accent'
-                  } disabled:opacity-50`}
-                >
-                  {isEnabled(tag) && <HiCheck className="w-3 h-3" />}
-                </button> */}
-                {editingTag === tag ? (
-                  <div className="flex items-center gap-2 flex-1">
-                    <input
-                      type="text"
-                      value={editValue}
-                      onChange={(e) => setEditValue(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit()}
-                      className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none"
-                      autoFocus
-                    />
-                    <button
-                      onClick={handleSaveEdit}
-                      className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer"
-                    >
-                      Save
-                    </button>
-                    <button
-                      onClick={() => setEditingTag(null)}
-                      className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <span
-                    className={`font-medium truncate ${isEnabled(tag) ? 'text-text-primary' : 'text-text-tertiary'}`}
-                  >
-                    {tag}
-                  </span>
-                )}
-              </div>
-
-              <button
-                onClick={() => onViewListings(tag)}
-                className="px-4 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer"
+          <>
+            {/* Official Tags */}
+            {availableTags.map((tag, index) => (
+              <div
+                key={tag}
+                className={`flex items-center justify-between py-2 px-3 ${
+                  index !== availableTags.length - 1 ? 'border-b border-border-secondary' : ''
+                }`}
               >
-                {getTagCount(tag)} {getTagCount(tag) === 1 ? 'Launch' : 'Launches'}
-              </button>
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <Icon
+                    name="tag"
+                    variant="outline"
+                    className="w-4 h-4 text-text-tertiary flex-shrink-0"
+                  />
+                  {editingTag === tag ? (
+                    <div className="flex items-center gap-2 flex-1">
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit()}
+                        className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none"
+                        autoFocus
+                      />
+                      <button
+                        onClick={handleSaveEdit}
+                        className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer"
+                      >
+                        Save
+                      </button>
+                      <button
+                        onClick={() => setEditingTag(null)}
+                        className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-sm truncate text-text-primary">{tag}</span>
+                  )}
+                </div>
 
-              <div className="flex items-center gap-1">
                 <button
-                  onClick={() => handleStartEdit(tag)}
-                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
-                  title="Edit"
+                  onClick={() => onViewListings(tag)}
+                  className="px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap"
                 >
-                  <Icon name="edit" variant="outline" className="w-4 h-4" />
+                  {getTagCount(tag)} {getTagCount(tag) === 1 ? 'Listing' : 'Listings'}
                 </button>
-                <button
-                  onClick={() => handleStartMerge(tag)}
-                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-warning"
-                  title="Merge"
-                >
-                  <HiRefresh className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => handleDeleteClick(tag)}
-                  className="p-1.5 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
-                  title="Delete"
-                >
-                  <Icon name="delete" variant="outline" className="w-4 h-4" />
-                </button>
+
+                <div className="flex items-center gap-0.5">
+                  <button
+                    onClick={() => handleStartEdit(tag)}
+                    className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-accent"
+                    title="Edit"
+                  >
+                    <Icon name="edit" variant="outline" className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleStartMerge(tag)}
+                    className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                    title="Merge"
+                  >
+                    <BiGitMerge className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteClick(tag)}
+                    className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error"
+                    title="Delete"
+                  >
+                    <Icon name="delete" variant="outline" className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))
+            ))}
+
+            {/* Suggestion Section - Others Subtags */}
+            {otherSubtags.length > 0 && (
+              <div className="mt-6">
+                <div className="mb-3">
+                  <h3 className="text-base font-semibold">Suggestion</h3>
+                  <p className="text-xs text-text-tertiary">
+                    Below are the custom tags users entered. You can add them as official tags or
+                    merge them into an existing tag.
+                  </p>
+                </div>
+
+                <div className="flex flex-col">
+                  {otherSubtags.map((subtag, index) => (
+                    <div
+                      key={subtag.name}
+                      className={`flex items-center justify-between py-2 px-3 ${
+                        index !== otherSubtags.length - 1 ? 'border-b border-border-secondary' : ''
+                      } bg-bg-primary`}
+                    >
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <Icon
+                          name="tag"
+                          variant="outline"
+                          className="w-4 h-4 text-text-tertiary flex-shrink-0"
+                        />
+                        {editingSuggestion === subtag.name ? (
+                          <div className="flex items-center gap-2 flex-1">
+                            <input
+                              type="text"
+                              value={editSuggestionValue}
+                              onChange={(e) => setEditSuggestionValue(e.target.value)}
+                              onKeyDown={(e) => e.key === 'Enter' && handleSaveSubtagEdit()}
+                              className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none"
+                              autoFocus
+                            />
+                            <button
+                              onClick={handleSaveSubtagEdit}
+                              className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer"
+                            >
+                              Save
+                            </button>
+                            <button
+                              onClick={() => setEditingSuggestion(null)}
+                              className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-sm truncate text-text-primary">#{subtag.name}</span>
+                        )}
+                      </div>
+
+                      <button
+                        onClick={() => onViewListings(subtag.name)}
+                        className="px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap"
+                      >
+                        {subtag.count} {subtag.count === 1 ? 'Listing' : 'Listings'}
+                      </button>
+
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          onClick={() => handleAddSubtagAsOfficial(subtag.name)}
+                          disabled={loading === subtag.name}
+                          className="p-1.5 hover:bg-accent/10 rounded cursor-pointer text-text-muted hover:text-accent disabled:opacity-50"
+                          title="Add as Official Tag"
+                        >
+                          <HiPlus className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMergeSuggestion(subtag.name);
+                            setMergeSuggestionInto('');
+                          }}
+                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                          title="Merge into Official"
+                        >
+                          <BiGitMerge className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteSubtag(subtag.name)}
+                          disabled={loading === subtag.name}
+                          className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
+                          title="Delete"
+                        >
+                          <Icon name="delete" variant="outline" className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -381,6 +588,45 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
         </div>
       )}
 
+      {/* Merge Subtag Modal */}
+      {mergeSuggestion && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-sm p-4">
+            <h3 className="text-lg font-semibold mb-4">Merge "{mergeSuggestion}"</h3>
+            <p className="text-sm text-text-secondary mb-4">
+              Select an official tag to merge this subtag into.
+            </p>
+            <select
+              value={mergeSuggestionInto}
+              onChange={(e) => setMergeSuggestionInto(e.target.value)}
+              className="w-full px-3 py-2 border border-border-primary rounded-lg mb-4 bg-bg-primary"
+            >
+              <option value="">Select tag...</option>
+              {availableTags.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setMergeSuggestion(null)}
+                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmSubtagMerge}
+                disabled={!mergeSuggestionInto}
+                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50"
+              >
+                Merge
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ConfirmDialog
         isOpen={deleteConfirmTag !== null}
         onClose={() => setDeleteConfirmTag(null)}
@@ -392,7 +638,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
               Are you sure you want to delete <strong>"{deleteConfirmTag}"</strong>?
             </p>
             <p className="text-text-tertiary text-xs">
-              Products using this tag will keep it as a custom tag.
+              Products using this tag will keep it as a custom tag under "Others".
             </p>
             <div className="bg-warning/10 border border-warning/30 rounded-lg p-3 text-warning text-xs">
               <strong>Tip:</strong> Consider using "Merge Into..." instead to reassign products to

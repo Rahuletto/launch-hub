@@ -6,9 +6,10 @@ type ModalProps = {
   onClose: () => void;
   children: ReactNode;
   title?: string;
+  showHeader?: boolean;
 };
 
-export const Modal = ({ isOpen, onClose, children, title }: ModalProps) => {
+export const Modal = ({ isOpen, onClose, children, title, showHeader = true }: ModalProps) => {
   const [isClosing, setIsClosing] = useState(false);
 
   // Handle close with animation
@@ -55,19 +56,24 @@ export const Modal = ({ isOpen, onClose, children, title }: ModalProps) => {
 
       {/* Modal Content */}
       <div
-        className={`relative w-full h-full max-w-4xl rounded-t-xl bg-bg-primary overflow-y-auto ${isClosing ? 'animate-slide-down' : 'animate-slide-up'}`}
+        className={`relative w-full h-full max-w-4xl bg-bg-primary overflow-y-auto ${isClosing ? 'animate-slide-down' : 'animate-slide-up'}`}
       >
-        {/* Header with close button */}
-        <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-bg-primary/95 backdrop-blur-sm border-b border-border-secondary">
-          <h2 className="text-lg font-semibold text-text-primary truncate">{title || ''}</h2>
-          <button
-            onClick={handleClose}
-            className="p-2 hover:bg-bg-hover rounded-lg cursor-pointer transition-colors"
-            aria-label="Close"
-          >
-            <Icon name="clear" variant="fill" className="w-5 h-5 text-text-tertiary" />
-          </button>
-        </div>
+        {/* Close button - always visible at top right */}
+        <button
+          onClick={handleClose}
+          className="absolute top-3 right-3 z-20 p-2 hover:bg-bg-hover rounded-lg cursor-pointer transition-colors"
+          aria-label="Close"
+        >
+          <Icon name="clear" variant="fill" className="w-5 h-5 text-text-tertiary" />
+        </button>
+
+        {/* Optional Header */}
+        {showHeader && title && (
+          <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-bg-primary/95 backdrop-blur-sm border-b border-border-secondary">
+            <h2 className="text-lg font-semibold text-text-primary truncate">{title}</h2>
+            <div className="w-9" /> {/* Spacer for close button */}
+          </div>
+        )}
 
         {/* Content */}
         <div className="pb-8">{children}</div>

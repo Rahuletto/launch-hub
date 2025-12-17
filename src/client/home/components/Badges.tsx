@@ -1,4 +1,5 @@
 import { ReactNode, MouseEvent } from 'react';
+import { Icon } from './Icons';
 
 type TagBadgeProps = {
   children: ReactNode;
@@ -15,7 +16,8 @@ export const TagBadge = ({
   onClick,
   className = '',
 }: TagBadgeProps) => {
-  const baseStyles = 'rounded-full font-medium transition-colors';
+  const baseStyles =
+    'font-medium transition-all flex items-center justify-center gap-1 text-text-secondary';
 
   const sizeStyles = {
     sm: 'px-2 py-0.5 text-xs',
@@ -23,33 +25,35 @@ export const TagBadge = ({
   };
 
   const variantStyles = {
-    default: 'bg-bg-tertiary text-text-primary',
-    selected: 'bg-accent text-white',
-    muted: 'bg-bg-secondary text-text-tertiary',
+    default: 'text-text-primary',
+    selected: 'text-white',
+    muted: 'text-text-tertiary',
   };
 
-  const interactiveStyles = onClick ? 'cursor-pointer hover:bg-bg-hover' : '';
+  const interactiveStyles = onClick ? 'cursor-pointer hover:text-bg-hover' : '';
 
   return (
     <span
       onClick={onClick}
       className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${interactiveStyles} ${className}`}
     >
-      {children}
+      <Icon name="tag" variant="outline" className="w-2 h-2 flex-shrink-0" />
+      <span className="truncate max-w-[120px]">{children}</span>
     </span>
   );
 };
 
 type CategoryBadgeProps = {
   children: ReactNode;
-  onClick?: (e: MouseEvent) => void;
+  onClick?: ((e: MouseEvent) => void) | undefined;
   className?: string;
-  title?: string;
+  title?: string | undefined;
 };
 
 export const CategoryBadge = ({ children, onClick, className = '', title }: CategoryBadgeProps) => {
-  const baseStyles = 'px-2 py-0.5 bg-accent/10 text-accent rounded-md text-xs font-medium';
-  const interactiveStyles = onClick ? 'cursor-pointer hover:bg-accent/20' : '';
+  const baseStyles =
+    'px-2 py-0.5 text-xs flex items-center justify-center text-text-secondary gap-1';
+  const interactiveStyles = onClick ? 'cursor-pointer hover:text-accent' : '';
 
   return (
     <span
@@ -57,7 +61,8 @@ export const CategoryBadge = ({ children, onClick, className = '', title }: Cate
       className={`${baseStyles} ${interactiveStyles} ${className}`}
       title={title}
     >
-      {children}
+      <Icon name="view-grid" variant="outline" className="w-2 h-2" />
+      <span className="truncate max-w-[120px]">{children}</span>
     </span>
   );
 };

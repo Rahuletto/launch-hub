@@ -74,7 +74,7 @@ const tryMigrateLegacySubredditSettings = async (
       const migrated: PostSettings = {
         postId,
         subredditName,
-        title: (parsed as { title?: string }).title || 'prodhunt',
+        title: (parsed as { title?: string }).title || 'launchhub',
         launchPeriod: (parsed as { launchPeriod?: LaunchPeriod }).launchPeriod || 'weekly',
         enabledCategories: null,
         enabledTags: null,
@@ -114,7 +114,7 @@ export const getPostSettingsOrDefault = async (
   const defaultSettings: PostSettings = {
     postId,
     subredditName,
-    title: 'prodhunt',
+    title: 'launchhub',
     launchPeriod: 'weekly',
     enabledCategories: [...subredditSettings.categories],
     enabledTags: [...subredditSettings.tags],

@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react';
 import { useProduct, useProducts } from '../context/ProductContext';
 import { useUser, useTags, useCategories } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
-import { BiCategoryAlt } from 'react-icons/bi';
 import { Product as ProductClass } from '../../../shared/types/Product';
 import { ProductData, REPORT_REASONS, ReportReason } from '../../../shared/types/api';
 import { navigateTo } from '@devvit/web/client';
-import { FiArrowUpRight } from 'react-icons/fi';
+import { FiArrowUpRight, FiTriangle, FiUser } from 'react-icons/fi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
+import { BsFillTriangleFill } from 'react-icons/bs';
 import { Icon } from '../components/Icons';
 
 type ProductProps = {
@@ -95,218 +95,205 @@ export const Product = ({ id }: ProductProps) => {
 
   if (loading || !product) {
     return (
-      <div className="flex flex-col justify-center items-center min-h-screen gap-4">
+      <div className="flex flex-col justify-center items-center min-h-[50vh] gap-4">
         <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full" />
         <p className="text-text-secondary">Loading product...</p>
       </div>
     );
   }
 
+  const displayCategory =
+    product.genre &&
+    effectiveCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase())
+      ? product.genre.split(',')[0]!
+      : 'Others';
+
+  const displayTags = product.tags.filter(
+    (tag) =>
+      effectiveTags.length === 0 ||
+      effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase())
+  );
+
   return (
-    <div className="flex flex-col min-h-screen animate-slide-up">
-      <div className="flex-1 px-4 sm:px-6">
-        <div className="max-w-4xl mx-auto flex flex-col gap-3 sm:gap-4">
-          <div className="flex-1">
-            {/* Header with logo, title, and category/tags */}
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-3">
+    <div className="flex flex-col animate-slide-up">
+      {/* Main Content - Centered Layout */}
+      <div className="px-4 sm:px-6 pt-8 pb-4">
+        <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-4">
+          {/* Logo */}
+          <img
+            src={product.logo}
+            alt={product.title}
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shadow-md"
+          />
+
+          {/* Title */}
+          <h1 className="text-lg sm:text-xl font-bold text-text-primary">{product.title}</h1>
+
+          {/* Tagline/Description */}
+          <p className="text-text-secondary text-sm max-w-lg -mt-2">{product.description}</p>
+
+          {/* Category and Tags */}
+          <div className="flex flex-wrap items-center justify-center gap-2 text-text-secondary text-sm">
+            <button
+              onClick={() => {
+                const isKnownCategory =
+                  product.genre &&
+                  effectiveCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
+                if (isKnownCategory) {
+                  navigate(`/explore?category=${encodeURIComponent(product.genre.split(',')[0]!)}`);
+                } else {
+                  navigate('/explore?category=Others');
+                }
+              }}
+              className="flex items-center gap-1 hover:text-accent cursor-pointer transition-colors"
+            >
+              <Icon name="view-grid" variant="outline" className="w-4 h-4" />
+              {displayCategory}
+            </button>
+
+            {displayTags.length > 0 && (
+              <>
+                {displayTags.map((tag) => (
+                  <button
+                    key={tag}
+                    onClick={() => navigate(`/explore?tag=${encodeURIComponent(tag)}`)}
+                    className="flex items-center gap-0.5 hover:text-accent cursor-pointer transition-colors"
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-3 mt-2">
+            {product.link && (
+              <button
+                onClick={() => navigateTo(product.link)}
+                className="flex items-center gap-2 px-5 py-2 border border-border-primary rounded-lg hover:bg-bg-hover cursor-pointer font-medium text-sm transition-colors"
+              >
+                Visit <FiArrowUpRight className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              onClick={handleUpvote}
+              disabled={!user}
+              className={`flex items-center gap-2 px-5 py-2 border rounded-lg font-medium text-sm transition-all duration-150 active:scale-95 ${
+                isUpvoted
+                  ? 'bg-[#ff4500] border-[#ff4500] text-white hover:bg-[#ff4500]/90'
+                  : 'border-border-primary hover:bg-bg-hover'
+              } ${!user ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+            >
+              {isUpvoted ? (
+                <BsFillTriangleFill className="w-3.5 h-3.5" />
+              ) : (
+                <FiTriangle className="w-3.5 h-3.5" />
+              )}
+              {isUpvoted ? 'Upvoted' : 'Upvote'} | {product.upvotes}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Image Carousel */}
+      {product.images.length > 0 && (
+        <div className="px-4 sm:px-6 py-4">
+          <div className="max-w-4xl mx-auto">
+            <div className="relative w-full aspect-video bg-bg-tertiary rounded-xl overflow-hidden group">
               <img
-                src={product.logo}
-                alt={product.title}
-                className="w-14 h-14 sm:w-18 sm:h-18 rounded-xl object-cover flex-shrink-0"
+                src={product.images[currentImageIndex]}
+                alt={`${product.title} - Image ${currentImageIndex + 1}`}
+                className="w-full h-full object-cover"
               />
 
-              <div className="flex-1 gap-1 min-w-0">
-                <div className="flex mb-1 flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
-                  <h1 className="text-xl sm:text-2xl font-bold">{product.title}</h1>
-
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    {product.link && (
-                      <button
-                        onClick={() => navigateTo(product.link)}
-                        className="flex flex-row justify-center items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 bg-bg-elevated text-text-primary rounded-lg hover:bg-bg-hover cursor-pointer font-semibold text-sm sm:text-base border border-border-primary"
-                      >
-                        Visit <FiArrowUpRight className="w-4 h-4" />
-                      </button>
-                    )}
-                    <button
-                      onClick={handleUpvote}
-                      disabled={!user}
-                      className={`flex items-center group cursor-pointer rounded-lg px-3 py-2 flex-row justify-center gap-2 transition-all duration-150 active:scale-95 ${
-                        isUpvoted
-                          ? 'bg-accent text-white hover:bg-accent-hover'
-                          : 'hover:bg-accent/10 bg-bg-tertiary'
-                      } ${!user ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    >
-                      {isUpvoted ? (
-                        <Icon name="upvote" variant="fill" className="w-4 h-4 text-text-inverse" />
-                      ) : (
-                        <Icon
-                          name="upvote"
-                          variant="outline"
-                          className="w-4 h-4 text-text-tertiary"
-                        />
-                      )}
-                      <span
-                        className={`text-sm ${isUpvoted ? 'text-text-inverse font-semibold' : 'text-text-tertiary'}`}
-                      >
-                        {product.upvotes}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
+              {/* Navigation Arrows */}
+              {product.images.length > 1 && (
+                <>
                   <button
-                    onClick={() => {
-                      const isKnownCategory =
-                        product.genre &&
-                        effectiveCategories.some(
-                          (c) => c.toLowerCase() === product.genre?.toLowerCase()
-                        );
-                      if (isKnownCategory) {
-                        navigate(
-                          `/browse/category/${encodeURIComponent(product.genre.split(',')[0]!)}`
-                        );
-                      } else {
-                        navigate('/browse/category/Others');
-                      }
-                    }}
-                    title={
-                      !product.genre ||
-                      effectiveCategories.some(
-                        (c) => c.toLowerCase() === product.genre?.toLowerCase()
+                    onClick={() =>
+                      setCurrentImageIndex((prev) =>
+                        prev === 0 ? product.images.length - 1 : prev - 1
                       )
-                        ? undefined
-                        : `Others (${product.genre})`
                     }
-                    className="text-text-secondary text-xs flex items-center gap-1 px-2 py-1 rounded-full hover:bg-accent/10 hover:text-accent cursor-pointer transition-colors"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-bg-elevated/90 hover:bg-bg-elevated rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    aria-label="Previous"
                   >
-                    <BiCategoryAlt className="w-4 h-4" />{' '}
-                    {product.genre &&
-                    effectiveCategories.some(
-                      (c) => c.toLowerCase() === product.genre?.toLowerCase()
-                    )
-                      ? product.genre.split(',')[0]!
-                      : 'Others'}
+                    <FaChevronLeft className="w-4 h-4 text-text-primary" />
                   </button>
-                  {product.tags
-                    .filter(
-                      (tag) =>
-                        effectiveTags.length === 0 ||
-                        effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase())
-                    )
-                    .map((tag) => (
-                      <button
-                        key={tag}
-                        onClick={() => navigate(`/browse/tag/${encodeURIComponent(tag)}`)}
-                        className="text-text-secondary text-xs flex items-center gap-1 px-2 py-1 rounded-full hover:bg-info/10 hover:text-info cursor-pointer transition-colors"
-                      >
-                        <Icon name="tag" variant="outline" className="w-4 h-4" /> {tag}
-                      </button>
-                    ))}
+                  <button
+                    onClick={() =>
+                      setCurrentImageIndex((prev) =>
+                        prev === product.images.length - 1 ? 0 : prev + 1
+                      )
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-bg-elevated/90 hover:bg-bg-elevated rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    aria-label="Next"
+                  >
+                    <FaChevronRight className="w-4 h-4 text-text-primary" />
+                  </button>
+                </>
+              )}
+
+              {/* Counter */}
+              {product.images.length > 1 && (
+                <div className="absolute bottom-3 right-3 px-2.5 py-1 bg-black/50 rounded-full text-white text-xs font-medium">
+                  {currentImageIndex + 1} / {product.images.length}
                 </div>
-              </div>
+              )}
             </div>
 
-            {/* Description */}
-            <div className="mt-6">
-              <div className="text-text-secondary text-sm max-w-none">
-                <p>{product.description}</p>
-              </div>
-            </div>
-
-            {product.images.length > 0 && (
-              <div className="mt-6 relative">
-                <div className="relative w-full aspect-video bg-bg-tertiary rounded-xl overflow-hidden group">
-                  <img
-                    src={product.images[currentImageIndex]}
-                    alt={`${product.title} - Image ${currentImageIndex + 1}`}
-                    className="w-full h-full object-cover"
+            {/* Dots Indicator */}
+            {product.images.length > 1 && (
+              <div className="flex justify-center gap-2 mt-3">
+                {product.images.map((_, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrentImageIndex(index)}
+                    className={`w-2 h-2 rounded-full transition-all cursor-pointer ${
+                      index === currentImageIndex
+                        ? 'bg-accent w-6'
+                        : 'bg-bg-tertiary hover:bg-bg-hover'
+                    }`}
+                    aria-label={`Go to image ${index + 1}`}
                   />
-
-                  {/* Navigation Arrows */}
-                  {product.images.length > 1 && (
-                    <>
-                      <button
-                        onClick={() =>
-                          setCurrentImageIndex((prev) =>
-                            prev === 0 ? product.images.length - 1 : prev - 1
-                          )
-                        }
-                        className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-bg-elevated/90 hover:bg-bg-elevated rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                        aria-label="Previous"
-                      >
-                        <FaChevronLeft className="w-4 h-4 text-text-primary" />
-                      </button>
-                      <button
-                        onClick={() =>
-                          setCurrentImageIndex((prev) =>
-                            prev === product.images.length - 1 ? 0 : prev + 1
-                          )
-                        }
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-bg-elevated/90 hover:bg-bg-elevated rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                        aria-label="Next"
-                      >
-                        <FaChevronRight className="w-4 h-4 text-text-primary" />
-                      </button>
-                    </>
-                  )}
-
-                  {/* Counter */}
-                  {product.images.length > 1 && (
-                    <div className="absolute top-3 right-3 px-2.5 py-1 bg-black/50 rounded-full text-white text-xs font-medium">
-                      {currentImageIndex + 1} / {product.images.length}
-                    </div>
-                  )}
-                </div>
-
-                {/* Dots Indicator */}
-                {product.images.length > 1 && (
-                  <div className="flex justify-center gap-2 mt-3">
-                    {product.images.map((_, index) => (
-                      <button
-                        key={index}
-                        onClick={() => setCurrentImageIndex(index)}
-                        className={`w-2 h-2 rounded-full transition-all cursor-pointer ${
-                          index === currentImageIndex
-                            ? 'bg-accent w-6'
-                            : 'bg-bg-tertiary hover:bg-bg-hover'
-                        }`}
-                        aria-label={`Go to image ${index + 1}`}
-                      />
-                    ))}
-                  </div>
-                )}
+                ))}
               </div>
             )}
-
-            {/* Readme/Additional Content */}
-            {product.readme && (
-              <div className="mt-6 sm:mt-8">
-                <p className="text-text-secondary text-sm sm:text-base whitespace-pre-wrap">
-                  {product.readme}
-                </p>
-              </div>
-            )}
-
-            <div className="mt-6 pt-4 sm:pt-6 pb-16 w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-border-secondary">
-              <p className="text-sm text-text-tertiary">
-                By{' '}
-                <button
-                  onClick={() => navigate(`/account/${product.authorName}`)}
-                  className="font-semibold text-accent hover:underline cursor-pointer"
-                >
-                  {product.authorName}
-                </button>
-              </p>
-              <button
-                onClick={() => setShowReportModal(true)}
-                disabled={!user}
-                className="text-xs sm:text-sm text-text-tertiary px-2 sm:px-3 py-1 rounded-lg hover:bg-bg-hover flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Icon name="report" variant="outline" className="w-4 h-4" /> Report Issues
-              </button>
-            </div>
           </div>
+        </div>
+      )}
+
+      {/* Readme/Additional Content */}
+      {product.readme && (
+        <div className="px-4 sm:px-6 py-4">
+          <div className="max-w-2xl mx-auto">
+            <p className="text-text-secondary text-sm sm:text-base whitespace-pre-wrap">
+              {product.readme}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <div className="px-4 sm:px-6 pt-4">
+        <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-4 border-t border-border-secondary">
+          <p className="text-sm text-text-tertiary flex items-center gap-1.5">
+            <FiUser className="w-4 h-4" />
+            <button
+              onClick={() => navigate(`/account/${product.authorName}`)}
+              className="font-semibold text-accent hover:underline cursor-pointer"
+            >
+              u/{product.authorName}
+            </button>
+          </p>
+          <button
+            onClick={() => setShowReportModal(true)}
+            disabled={!user}
+            className="text-xs sm:text-sm text-text-tertiary px-2 sm:px-3 py-1 rounded-lg hover:bg-bg-hover flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Icon name="report" variant="outline" className="w-4 h-4" /> Report Issues
+          </button>
         </div>
       </div>
 

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useUser, useLaunchPeriod } from '../context/AppContext';
 import { useOpenProductModal, useOpenSubmitModal } from '../context/ModalContext';
-import { useShowToast } from '../context/ToastContext';
+import { useShowToast } from '../utils/toast';
 import { ProductData } from '../../../shared/types/api';
-import { FiArrowUpRight, FiCalendar, FiExternalLink } from 'react-icons/fi';
+import { FiExternalLink, FiCalendar } from 'react-icons/fi';
+import { HiUser } from 'react-icons/hi';
 import { navigateTo } from '@devvit/web/client';
 import { Icon } from '../components/Icons';
 import { LaunchDatePicker } from '../components/LaunchDatePicker';
@@ -173,19 +174,18 @@ export const Account = ({ username }: AccountProps) => {
             <p>No products found</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 sm:gap-4">
+          <div className="flex flex-col gap-3">
             {products.map((product) => (
               <div
                 key={product.id}
-                className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-3 sm:p-4 border border-border-secondary rounded-xl hover:border-border-hover transition-colors"
+                className="border border-border-secondary rounded-xl p-3 sm:p-4"
               >
-                <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                <div className="flex items-start gap-3">
                   <img
                     src={product.logo}
                     alt={product.title}
-                    className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl object-cover flex-shrink-0"
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg object-cover flex-shrink-0"
                   />
-
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <button
@@ -195,82 +195,105 @@ export const Account = ({ username }: AccountProps) => {
                         {product.title}
                       </button>
                       {product.link && (
-                        <button
-                          onClick={() => navigateTo(product.link)}
-                          className="p-1 hover:bg-bg-hover rounded cursor-pointer flex-shrink-0"
+                        <a
+                          href={product.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-text-tertiary hover:text-accent flex-shrink-0"
                         >
-                          <FiArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-muted" />
-                        </button>
+                          <FiExternalLink className="w-4 h-4" />
+                        </a>
                       )}
                     </div>
                     <p className="text-xs sm:text-sm text-text-secondary truncate">
                       {product.description}
                     </p>
+                    {/* Category + Tags Row */}
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                      {product.genre && (
+                        <span className="flex items-center gap-1 text-xs text-text-tertiary">
+                          <Icon name="view-grid" variant="outline" className="w-3 h-3" />
+                          {product.genre}
+                        </span>
+                      )}
+                      {product.tags?.slice(0, 3).map((tag) => (
+                        <span key={tag} className="text-xs text-text-tertiary">
+                          #{tag}
+                        </span>
+                      ))}
+                      {(product.tags?.length ?? 0) > 3 && (
+                        <span className="text-xs text-text-muted">
+                          +{(product.tags?.length ?? 0) - 3}
+                        </span>
+                      )}
+                    </div>
+                    {/* Mod note if action required */}
                     {product.status === 'action_required' && product.reviewNotes && (
                       <p className="text-xs text-error mt-1 font-medium">
                         Mod Note: {product.reviewNotes}
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1 text-xs text-text-tertiary">
+                    {/* Stats Row */}
+                    <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-text-tertiary">
                       <span className="flex items-center gap-1">
-                        <Icon
-                          name="upvote"
-                          variant="outline"
-                          className="w-3 h-3 sm:w-3.5 sm:h-3.5"
-                        />{' '}
+                        <Icon name="upvote" variant="outline" className="w-3.5 h-3.5" />
                         {product.upvotes}
                       </span>
-                      <span>
-                        {product.status === 'scheduled'
-                          ? `Launching ${new Date(product.launchDate).toLocaleDateString()}`
-                          : new Date(product.createdAt).toLocaleDateString()}
+                      <span className="flex items-center gap-1">
+                        <FiCalendar className="w-3.5 h-3.5" />
+                        {new Date(product.launchDate).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
                       </span>
-                      {product.status === 'scheduled' && (
-                        <span className="px-1.5 sm:px-2 py-0.5 bg-warning/20 text-warning rounded-full text-xs font-medium">
+                      <button
+                        onClick={() => navigateTo(`https://reddit.com/u/${product.authorName}`)}
+                        className="flex items-center gap-1 hover:text-accent hover:underline cursor-pointer"
+                      >
+                        <HiUser className="w-3.5 h-3.5" />
+                        u/{product.authorName}
+                      </button>
+                    </div>
+                    {/* Scheduled Badge */}
+                    {product.status === 'scheduled' && (
+                      <div className="mt-2">
+                        <span className="inline-block px-2.5 py-1 bg-warning/10 text-warning text-xs font-medium rounded-full">
                           Scheduled
                         </span>
-                      )}
-                      {product.status === 'under_review' && (
-                        <span className="px-1.5 sm:px-2 py-0.5 bg-warning/20 text-warning rounded-full text-xs font-medium">
-                          Under Review
-                        </span>
-                      )}
-                      {product.status === 'action_required' && (
-                        <span className="px-1.5 sm:px-2 py-0.5 bg-error/20 text-error rounded-full text-xs font-medium">
-                          Changes Requested
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {isOwnProfile && (
-                  <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto">
-                    <button
-                      onClick={() => openSubmitModal(product.id)}
-                      className="p-1.5 sm:p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-secondary hover:text-accent"
-                      title="Edit"
-                    >
-                      <Icon name="edit" variant="outline" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    </button>
-                    {product.status === 'scheduled' && (
-                      <button
-                        onClick={() => openRescheduleModal(product)}
-                        className="p-1.5 sm:p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-secondary hover:text-accent"
-                        title="Reschedule"
-                      >
-                        <FiCalendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      </button>
+                      </div>
                     )}
-                    <button
-                      onClick={() => openDeleteModal(product)}
-                      className="p-1.5 sm:p-2 hover:bg-error/10 rounded-lg cursor-pointer text-text-secondary hover:text-error"
-                      title="Delete"
-                    >
-                      <Icon name="delete" variant="outline" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    </button>
                   </div>
-                )}
+                  {/* Action Buttons */}
+                  {isOwnProfile && (
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <button
+                        onClick={() => openSubmitModal(product.id)}
+                        className="p-1.5 sm:p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
+                        title="Edit"
+                      >
+                        <Icon name="edit" variant="outline" className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                      {product.status === 'scheduled' && (
+                        <button
+                          onClick={() => openRescheduleModal(product)}
+                          className="p-1.5 sm:p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
+                          title="Reschedule"
+                        >
+                          <FiCalendar className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => openDeleteModal(product)}
+                        className="p-1.5 sm:p-2 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
+                        title="Delete"
+                      >
+                        <Icon name="delete" variant="outline" className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
           </div>

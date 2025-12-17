@@ -12,7 +12,7 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       input: {
-        // splash: 'splash.html',
+        splash: 'splash.html',
         home: 'home.html',
       },
       output: {

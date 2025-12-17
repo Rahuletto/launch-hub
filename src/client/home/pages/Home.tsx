@@ -2,18 +2,17 @@ import { useMemo, useState, useEffect } from 'react';
 import { WeekPicker } from '../components/WeekPicker';
 import { ProductCard } from '../components/Product';
 import { useProducts } from '../context/ProductContext';
-import { useCategories } from '../context/AppContext';
 import { useDateRange } from '../context/DatePickerContext';
 
 const ITEMS_PER_PAGE = 10;
 
-const startOfDay = (date: any) => {
+const startOfDay = (date: Date | string | number) => {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
   return d;
 };
 
-const endOfDay = (date: any) => {
+const endOfDay = (date: Date | string | number) => {
   const d = new Date(date);
   d.setHours(23, 59, 59, 999);
   return d;
@@ -81,14 +80,14 @@ export const Home = () => {
   return (
     <main className="min-h-screen max-w-5xl mx-auto">
       <WeekPicker />
-      <div className="flex relative flex-col justify-center items-center px-4 sm:px-6 py-3 sm:py-4">
+      <div className="flex relative flex-col justify-center items-center px-4">
         <div className="flex gap-2 sm:gap-3 flex-col w-full max-w-4xl">
           {filteredProducts.length === 0 ? (
             <div className="text-center py-6 sm:py-8 text-text-tertiary text-sm sm:text-base flex flex-col gap-2">
               <p>No products found for this period</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-1.5 sm:gap-2">
+            <div className="flex flex-col">
               {displayedProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

@@ -35,7 +35,7 @@ router.post(
         showForm: {
           name: 'postCreateForm',
           form: {
-            title: 'Create New Prodhunt Post',
+            title: 'Create New LaunchHub Post',
             description: 'Configure the post title and launch schedule',
             fields: [
               {
@@ -44,7 +44,7 @@ router.post(
                 label: 'Post Title',
                 helpText: 'The title that will appear on the Reddit post',
                 required: true,
-                defaultValue: 'prodhunt',
+                defaultValue: 'launchhub',
               },
               {
                 type: 'select',
@@ -135,7 +135,7 @@ router.post(
       if (!postId || !subredditName) {
         res.status(400).json({
           showToast:
-            'Post context is required. Please access this menu from within a prodhunt post.',
+            'Post context is required. Please access this menu from within a launchhub post.',
         });
         return;
       }

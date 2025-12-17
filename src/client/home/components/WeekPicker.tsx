@@ -293,13 +293,13 @@ export const WeekPicker = () => {
         selectedDateNormalized.setHours(0, 0, 0, 0);
 
         if (isSameDay(selectedDateNormalized, today)) {
-          return 'Top Products Today';
+          return 'Launching Today';
         } else if (isSameDay(selectedDateNormalized, yesterday)) {
-          return 'Top Products Yesterday';
+          return 'Launched Yesterday';
         } else {
           const month = MONTHS[selectedDate.getMonth()];
           const day = selectedDate.getDate();
-          return `Top Products on ${month} ${day}`;
+          return `Launched on ${month} ${day}`;
         }
       }
       case 'weekly': {
@@ -313,11 +313,11 @@ export const WeekPicker = () => {
         lastWeekEnd.setDate(lastWeekEnd.getDate() + 6);
 
         if (selectedDate >= thisWeekStart && selectedDate <= thisWeekEnd) {
-          return 'Top Products This Week';
+          return 'Launching This Week';
         } else if (selectedDate >= lastWeekStart && selectedDate <= lastWeekEnd) {
-          return 'Top Products Last Week';
+          return 'Launched Last Week';
         } else {
-          return `Top Products Week ${getWeekNumber(selectedDate)}`;
+          return `Launched at Week ${getWeekNumber(selectedDate)}`;
         }
       }
       case 'monthly': {
@@ -327,19 +327,19 @@ export const WeekPicker = () => {
         const selectedYear = selectedDate.getFullYear();
 
         if (selectedMonth === currentMonth && selectedYear === currentYear) {
-          return 'Top Products This Month';
+          return 'Launching This Month';
         } else if (
           (selectedMonth === currentMonth - 1 && selectedYear === currentYear) ||
           (selectedMonth === 11 && currentMonth === 0 && selectedYear === currentYear - 1)
         ) {
-          return 'Top Products Last Month';
+          return 'Launched Last Month';
         } else {
-          return `Top Products in ${FULL_MONTHS[selectedMonth]} ${selectedYear}`;
+          return `Launched in ${FULL_MONTHS[selectedMonth]} ${selectedYear}`;
         }
       }
 
       default:
-        return 'Top Products';
+        return 'Launching';
     }
   };
 
@@ -357,30 +357,34 @@ export const WeekPicker = () => {
   }, [launchPeriod]);
 
   return (
-    <div className="flex flex-col gap-2 sm:gap-3">
-      <div className="flex flex-col gap-2 sm:gap-3 px-2 sm:px-3 py-2 border-b border-border-secondary">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1 px-2 sm:px-3 py-1 pt-3 border-b border-border-secondary">
         {/* View Mode Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-          <div className="flex items-center gap-0.5 sm:gap-1 p-0.5 bg-bg-tertiary w-fit rounded-lg text-xs sm:text-sm overflow-x-auto scrollbar-hide">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-b-gray-200 px-2">
+          <div className="flex items-center justify-start gap-2">
+            <span className="text-lg font-bold text-text-secondary">{formatSelectedDate()}</span>
+
+            <div className="text-xs text-text-primary text-left sm:text-right">
+              Voting{' '}
+              <span className="font-medium text-text-secondary">
+                {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 w-fit text-xs sm:text-sm overflow-x-auto scrollbar-hide">
             {viewModeOptions.map((option) => (
               <button
                 key={option.value}
                 onClick={() => setViewMode(option.value)}
-                className={`px-2 sm:px-3 py-1 rounded-lg cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 ${
+                className={`border-b py-1 cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 ${
                   viewMode === option.value
-                    ? 'bg-accent text-white font-medium'
-                    : 'text-text-secondary hover:bg-bg-hover'
+                    ? 'border-text-primary text-text-primary font-medium'
+                    : 'text-text-secondary border-transparent'
                 }`}
               >
                 {option.label}
               </button>
             ))}
-          </div>
-          <div className="text-xs text-text-tertiary text-left sm:text-right">
-            Voting{' '}
-            <span className="font-medium text-text-primary">
-              {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
-            </span>
           </div>
         </div>
 
@@ -422,9 +426,9 @@ export const WeekPicker = () => {
                           day.isFuture
                             ? 'opacity-60 cursor-not-allowed text-text-muted'
                             : isSelected
-                              ? 'bg-accent text-white cursor-pointer'
+                              ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
                               : day.isToday
-                                ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
+                                ? ' text-accent font-medium hover:bg-accent/30 cursor-pointer'
                                 : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                         }`}
                       >
@@ -452,23 +456,23 @@ export const WeekPicker = () => {
                         week.isFuture
                           ? 'bg-transparent border-2 border-transparent cursor-not-allowed'
                           : isSelected
-                            ? 'bg-accent border-2 border-accent text-white cursor-pointer'
+                            ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
                             : week.isCurrentWeek
-                              ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 border border-transparent cursor-pointer'
-                              : 'bg-transparent border-2 border-transparent hover:bg-bg-hover cursor-pointer'
+                              ? 'text-accent font-medium hover:bg-accent/30 cursor-pointer'
+                              : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                       }`}
                     >
                       <span
-                        className={`text-sm font-medium ${isSelected ? 'text-text-inverse' : week.isCurrentWeek ? 'text-accent' : 'text-text-primary'}`}
+                        className={`text-sm font-medium ${isSelected ? 'text-accent' : week.isCurrentWeek ? 'text-accent' : 'text-text-primary'}`}
                       >
                         {week.label}
                       </span>
                     </button>
-                    <span
+                    {/* <span
                       className={`text-xs ${isSelected ? 'text-accent/70' : 'text-text-tertiary'}`}
                     >
                       {week.dateRange}
-                    </span>
+                    </span> */}
                   </div>
                 );
               })}
@@ -486,18 +490,20 @@ export const WeekPicker = () => {
                       month.isFuture
                         ? 'opacity-50 cursor-not-allowed'
                         : isSelected
-                          ? 'bg-accent text-white cursor-pointer'
+                          ? 'bg-accent/20 text-accent cursor-pointer'
                           : month.isCurrentMonth
-                            ? 'bg-accent/20 text-accent font-medium hover:bg-accent/30 cursor-pointer'
+                            ? 'text-accent font-medium hover:bg-accent/30 cursor-pointer'
                             : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                     }`}
                   >
-                    <span className="text-sm font-medium">{month.month}</span>
-                    <span
+                    <span className="text-sm font-medium">
+                      {month.month} {month.year}
+                    </span>
+                    {/* <span
                       className={`text-xs ${isSelected ? 'text-text-inverse/70' : 'text-text-tertiary'}`}
                     >
                       {month.year}
-                    </span>
+                    </span> */}
                   </button>
                 );
               })}
@@ -510,11 +516,6 @@ export const WeekPicker = () => {
           >
             <FaChevronRight className="w-3 h-3 text-text-tertiary" />
           </button>
-        </div>
-      </div>
-      <div className="flex items-center px-3 sm:px-5 justify-between">
-        <div className="text-lg sm:text-2xl font-bold text-text-secondary">
-          {formatSelectedDate()}
         </div>
       </div>
     </div>

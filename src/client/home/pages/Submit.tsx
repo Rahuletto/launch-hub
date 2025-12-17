@@ -2,10 +2,9 @@ import { ChangeEvent, FormEvent, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from '../context/RouterContext';
 import { useUser, useCategories, useTags, useApp, useLaunchPeriod } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
-import { useShowToast } from '../context/ToastContext';
+import { useShowToast } from '../utils/toast';
 import { DEFAULT_RULES, SubredditSettings } from '../../../shared/types/api';
 import { HiChevronRight, HiChevronLeft, HiCheck } from 'react-icons/hi';
-import { Icon } from '../components/Icons';
 import { DevvitImagePicker } from '../components/DevvitImagePicker';
 import { DevvitMultiImagePicker } from '../components/DevvitMultiimagePicker';
 import { TagBadge } from '../components/Badges';
@@ -57,12 +56,11 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
   const isEdit = Boolean(editProductId);
   const includeScheduleStep = !isEdit;
-  // Mods/admins skip rules step when editing
-  const skipRulesStep = isEdit && canManage;
-  // For mods editing: step 0 = product info, step 1 = category
-  // For regular users editing: step 0 = rules, step 1 = product info, step 2 = category
+  // All users skip rules step when editing (they already accepted rules during initial submission)
+  const skipRulesStep = isEdit;
+  // For editing: step 0 = product info, step 1 = category
   // For new submission: step 0 = rules, step 1 = product info, step 2 = category, step 3 = schedule
-  const totalSteps = includeScheduleStep ? 4 : skipRulesStep ? 2 : 3;
+  const totalSteps = includeScheduleStep ? 4 : 2;
   const lastStepIndex = totalSteps - 1;
 
   // Maps UI step to logical step (rules=0, product=1, category=2, schedule=3)
@@ -201,6 +199,45 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
     });
   };
 
+  const handleOtherTagsChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    const officialTagCount = formData.tags.length;
+    const maxOtherTags = 5 - officialTagCount;
+
+    // Split by comma and process
+    const parts = value.split(',');
+
+    // Limit to max allowed other tags
+    const limitedParts = parts.slice(0, Math.max(maxOtherTags, 1));
+
+    // If we're at the limit and user tries to add a comma for a new tag, prevent it
+    if (parts.length > maxOtherTags && maxOtherTags > 0) {
+      // Check if the last part is empty (user just typed a comma)
+      const lastPart = parts[parts.length - 1] ?? '';
+      if (lastPart.trim() === '') {
+        // User is trying to add another tag, limit to maxOtherTags
+        const validatedParts = parts.slice(0, maxOtherTags).map((part) => part.slice(0, 25));
+        setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
+        return;
+      }
+    }
+
+    // Limit each tag to 25 chars
+    const validatedParts = limitedParts.map((part) => part.slice(0, 25));
+    setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
+  };
+
+  const getTotalTagCount = () => {
+    const officialCount = formData.tags.length;
+    const otherCount = formData.otherTags
+      .split(',')
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0).length;
+    return officialCount + otherCount;
+  };
+
+  const isTagLimitReached = getTotalTagCount() >= 5;
+
   const launchPeriod = useLaunchPeriod();
   const isWeeklyMode = launchPeriod === 'weekly';
 
@@ -219,7 +256,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       if (formData.otherTags) {
         const otherTagsArray = formData.otherTags
           .split(',')
-          .map((t) => t.trim())
+          .map((t) => t.trim().slice(0, 25))
           .filter((t) => t.length > 0);
         allTags.push(...otherTagsArray);
       }
@@ -516,7 +553,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
             </div>
 
             {formData.genre === 'Other' && (
-              <div>
+              <div className="relative">
                 <label htmlFor="otherGenre" className="block text-sm font-semibold mb-2">
                   Specify Category *
                 </label>
@@ -528,12 +565,41 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                   onChange={handleChange}
                   className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
                   placeholder="Enter category"
+                  autoComplete="off"
                 />
-                {customCategorySuggestions.length > 0 && (
+                {/* Autocomplete dropdown */}
+                {formData.otherGenre.trim() && customCategorySuggestions.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-bg-elevated border border-border-primary rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                    {customCategorySuggestions
+                      .filter((cat) =>
+                        cat.toLowerCase().includes(formData.otherGenre.toLowerCase().trim())
+                      )
+                      .slice(0, 8)
+                      .map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setFormData((prev) => ({ ...prev, otherGenre: cat }))}
+                          className="w-full px-4 py-2 text-left text-sm hover:bg-accent/10 hover:text-accent cursor-pointer transition-colors border-b border-border-secondary last:border-0"
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    {customCategorySuggestions.filter((cat) =>
+                      cat.toLowerCase().includes(formData.otherGenre.toLowerCase().trim())
+                    ).length === 0 && (
+                      <div className="px-4 py-2 text-sm text-text-muted italic">
+                        No matching categories
+                      </div>
+                    )}
+                  </div>
+                )}
+                {/* Suggestions when input is empty */}
+                {!formData.otherGenre.trim() && customCategorySuggestions.length > 0 && (
                   <div className="mt-2">
                     <p className="text-xs text-text-muted mb-1">Suggestions:</p>
                     <div className="flex flex-wrap gap-1">
-                      {customCategorySuggestions.map((cat) => (
+                      {customCategorySuggestions.slice(0, 8).map((cat) => (
                         <button
                           key={cat}
                           type="button"
@@ -554,40 +620,35 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 <label className="text-sm font-semibold">Tags</label>
                 <span
                   className={`text-xs ${
-                    formData.tags.length +
-                      formData.otherTags
-                        .split(',')
-                        .map((t) => t.trim())
-                        .filter((t) => t.length > 0).length >=
-                    5
-                      ? 'text-warning'
-                      : 'text-text-tertiary'
+                    getTotalTagCount() >= 5 ? 'text-warning' : 'text-text-tertiary'
                   }`}
                 >
-                  {formData.tags.length +
-                    formData.otherTags
-                      .split(',')
-                      .map((t) => t.trim())
-                      .filter((t) => t.length > 0).length}
-                  /5 tags
+                  {getTotalTagCount()}/5 tags
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {availableTags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => handleTagToggle(tag)}
-                    className={`px-3 py-1.5 rounded-full text-sm cursor-pointer transition-colors ${
-                      formData.tags.includes(tag)
-                        ? 'bg-accent text-white'
-                        : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover'
-                    }`}
-                  >
-                    {formData.tags.includes(tag) && <HiCheck className="inline w-4 h-4 mr-1" />}
-                    {tag}
-                  </button>
-                ))}
+                {availableTags.map((tag) => {
+                  const isSelected = formData.tags.includes(tag);
+                  const isDisabled = !isSelected && isTagLimitReached;
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => handleTagToggle(tag)}
+                      disabled={isDisabled}
+                      className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
+                        isSelected
+                          ? 'bg-accent text-white cursor-pointer'
+                          : isDisabled
+                            ? 'bg-bg-tertiary text-text-muted cursor-not-allowed opacity-50'
+                            : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover cursor-pointer'
+                      }`}
+                    >
+                      {isSelected && <HiCheck className="inline w-4 h-4 mr-1" />}
+                      {tag}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -600,9 +661,14 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 id="otherTags"
                 name="otherTags"
                 value={formData.otherTags}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
-                placeholder="AI, Automation, No-code"
+                onChange={handleOtherTagsChange}
+                disabled={isTagLimitReached && formData.otherTags.trim() === ''}
+                className={`w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary ${
+                  isTagLimitReached && formData.otherTags.trim() === ''
+                    ? 'opacity-50 cursor-not-allowed'
+                    : ''
+                }`}
+                placeholder={isTagLimitReached ? 'Tag limit reached' : 'AI, Automation, No-code'}
               />
               {customTagSuggestions.length > 0 && (
                 <div className="mt-2">
@@ -612,29 +678,48 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                       <button
                         key={tag}
                         type="button"
-                        onClick={() =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            otherTags: prev.otherTags ? `${prev.otherTags}, ${tag}` : tag,
-                          }))
-                        }
-                        className="px-2 py-0.5 text-xs bg-bg-tertiary text-text-secondary rounded-full hover:bg-accent/10 hover:text-accent cursor-pointer transition-colors"
+                        disabled={isTagLimitReached}
+                        onClick={() => {
+                          if (!isTagLimitReached) {
+                            setFormData((prev) => ({
+                              ...prev,
+                              otherTags: prev.otherTags
+                                ? `${prev.otherTags}, ${tag.slice(0, 25)}`
+                                : tag.slice(0, 25),
+                            }));
+                          }
+                        }}
+                        className={`px-2 py-0.5 text-xs rounded-full transition-colors ${
+                          isTagLimitReached
+                            ? 'bg-bg-tertiary text-text-muted cursor-not-allowed opacity-50'
+                            : 'bg-bg-tertiary text-text-secondary hover:bg-accent/10 hover:text-accent cursor-pointer'
+                        }`}
                       >
-                        {tag}
+                        {tag.length > 25 ? tag.slice(0, 22) + '...' : tag}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
               {formData.otherTags.trim() && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {formData.otherTags
-                    .split(',')
-                    .map((t) => t.trim())
-                    .filter((t) => t.length > 0)
-                    .map((tag, index) => (
-                      <TagBadge key={index}>{tag}</TagBadge>
-                    ))}
+                <div className="flex flex-col gap-1 mt-2">
+                  <div className="flex flex-wrap gap-2">
+                    {formData.otherTags
+                      .split(',')
+                      .map((t) => t.trim())
+                      .filter((t) => t.length > 0)
+                      .map((tag, index) => (
+                        <TagBadge
+                          key={index}
+                          className={tag.length > 25 ? 'border border-error' : ''}
+                        >
+                          {tag.length > 25 ? tag.slice(0, 25) + '...' : tag}
+                        </TagBadge>
+                      ))}
+                  </div>
+                  {formData.otherTags.split(',').some((t) => t.trim().length > 25) && (
+                    <p className="text-xs text-error">Tags over 25 characters will be truncated</p>
+                  )}
                 </div>
               )}
             </div>

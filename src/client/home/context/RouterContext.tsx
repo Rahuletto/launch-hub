@@ -14,8 +14,7 @@ export type Route =
   | { page: 'submit'; editProductId?: string }
   | { page: 'account'; username: string }
   | { page: 'mod' }
-  | { page: 'explore' }
-  | { page: 'browse'; type: 'category' | 'tag'; value: string };
+  | { page: 'explore'; category?: string; tag?: string };
 
 type HistoryEntry = {
   route: Route;
@@ -39,8 +38,18 @@ const parseHash = (): Route => {
     return { page: 'submit' };
   }
 
-  if (hash === '/explore') {
-    return { page: 'explore' };
+  // Handle /explore with optional query params
+  if (hash.startsWith('/explore')) {
+    const exploreRoute: Route = { page: 'explore' };
+    const queryStart = hash.indexOf('?');
+    if (queryStart !== -1) {
+      const params = new URLSearchParams(hash.slice(queryStart));
+      const category = params.get('category');
+      const tag = params.get('tag');
+      if (category) exploreRoute.category = decodeURIComponent(category);
+      if (tag) exploreRoute.tag = decodeURIComponent(tag);
+    }
+    return exploreRoute;
   }
 
   if (hash === '/mod') {
@@ -62,9 +71,16 @@ const parseHash = (): Route => {
     return { page: 'account', username: accountMatch[1]! };
   }
 
+  // Legacy browse URLs - redirect to explore with filters
   const browseMatch = hash.match(/^\/browse\/(category|tag)\/(.+)$/);
   if (browseMatch) {
-    return { page: 'browse', type: browseMatch[1] as 'category' | 'tag', value: browseMatch[2]! };
+    const type = browseMatch[1] as 'category' | 'tag';
+    const value = browseMatch[2]!;
+    if (type === 'category') {
+      return { page: 'explore', category: decodeURIComponent(value) };
+    } else {
+      return { page: 'explore', tag: decodeURIComponent(value) };
+    }
   }
 
   return { page: 'home' };
@@ -82,10 +98,13 @@ const routeToPath = (route: Route): string => {
       return `/account/${route.username}`;
     case 'mod':
       return '/mod';
-    case 'explore':
-      return '/explore';
-    case 'browse':
-      return `/browse/${route.type}/${route.value}`;
+    case 'explore': {
+      const params = new URLSearchParams();
+      if (route.category) params.set('category', route.category);
+      if (route.tag) params.set('tag', route.tag);
+      const query = params.toString();
+      return query ? `/explore?${query}` : '/explore';
+    }
     default:
       return '/';
   }

@@ -8,19 +8,8 @@ const getSettingsKey = (subredditName: string): string => `${SETTINGS_KEY_PREFIX
 const getDefaultSettings = (subredditName: string): SubredditSettings => ({
   subredditName,
   rules: null,
-  categories: [
-    'General',
-    'Productivity',
-    'Developer Tools',
-    'Design',
-    'AI/ML',
-    'SaaS',
-    'Mobile',
-    'Gaming',
-    'Education',
-    'Other',
-  ],
-  tags: ['Free', 'Freemium', 'Paid', 'Open Source', 'Beta', 'New'],
+  categories: [],
+  tags: [],
   admins: [],
   updatedAt: new Date().toISOString(),
 });
@@ -117,7 +106,11 @@ export const addSubredditAdmin = async (
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
 
-  if (settings.admins.includes(username)) {
+  // Case-insensitive check to prevent duplicates
+  const alreadyExists = settings.admins.some(
+    (admin) => admin.toLowerCase() === username.toLowerCase()
+  );
+  if (alreadyExists) {
     return settings;
   }
 
@@ -131,7 +124,10 @@ export const removeSubredditAdmin = async (
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
 
-  const updatedAdmins = settings.admins.filter((admin) => admin !== username);
+  // Case-insensitive removal
+  const updatedAdmins = settings.admins.filter(
+    (admin) => admin.toLowerCase() !== username.toLowerCase()
+  );
   return updateSubredditSettings(subredditName, { admins: updatedAdmins });
 };
 

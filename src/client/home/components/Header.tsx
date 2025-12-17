@@ -1,18 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
 import { context, navigateTo, requestExpandedMode } from '@devvit/web/client';
 import { useUser, useApp } from '../context/AppContext';
-import { useNavigate, useRoute, useGoBack } from '../context/RouterContext';
-import { useOpenSubmitModal } from '../context/ModalContext';
-import { HiChevronLeft, HiCog, HiUser, HiChat, HiArrowsExpand } from 'react-icons/hi';
-import { Icon } from './Icons';
+import { useNavigate, useRoute } from '../context/RouterContext';
+import { useModal } from '../context/ModalContext';
+import { HiCog, HiUser, HiChat, HiArrowsExpand } from 'react-icons/hi';
 
 export const Header = () => {
   const navigate = useNavigate();
   const route = useRoute();
-  const { goBack } = useGoBack();
   const user = useUser();
   const { data } = useApp();
-  const openSubmitModal = useOpenSubmitModal();
+  const { openSubmitModal, modalState } = useModal();
+  const isSubmitModalOpen = modalState.type === 'submit';
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -29,23 +28,16 @@ export const Header = () => {
   }, []);
 
   return (
-    <header className="px-2 sm:px-3 py-2 sticky top-0 z-50 bg-bg-primary flex items-center justify-between gap-2">
+    <header className="px-2 sm:px-3 py-0.5 sticky top-0 z-50 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
+      <img src="icon.svg" alt="Logo" className="w-5 h-5" />
       <div className="flex gap-1 sm:gap-2 items-center justify-center">
-        {route.page !== 'home' && (
-          <button
-            className="p-1 bg-bg-tertiary rounded-lg cursor-pointer hover:bg-bg-hover flex-shrink-0"
-            onClick={goBack}
-          >
-            <HiChevronLeft className="w-4 h-4" />
-          </button>
-        )}
         <button
           className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => navigate('/')}
         >
           Launch
-          {route.page === 'home' && (
-            <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-accent rounded-full" />
+          {route.page === 'home' && !isSubmitModalOpen && (
+            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
           )}
         </button>
         <button
@@ -53,26 +45,35 @@ export const Header = () => {
           onClick={() => navigate('/explore')}
         >
           Explore
-          {route.page === 'explore' && (
-            <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-accent rounded-full" />
+          {route.page === 'explore' && !isSubmitModalOpen && (
+            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
+          )}
+        </button>
+        <button
+          className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
+          onClick={() => openSubmitModal()}
+        >
+          Submit
+          {isSubmitModalOpen && (
+            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
           )}
         </button>
       </div>
       <div className="flex items-center gap-1 sm:gap-2">
-        <button
+        {/* <button
           onClick={(e) => requestExpandedMode(e.nativeEvent, 'default')}
           className="p-1.5 sm:p-2 bg-bg-secondary text-text-secondary rounded-lg hover:bg-bg-hover cursor-pointer transition-colors"
           title="Expand to fullscreen"
         >
           <HiArrowsExpand className="w-4 h-4" />
-        </button>
-        <button
+        </button> */}
+        {/* <button
           className={`px-2 sm:px-3 py-1.5 sm:py-1 flex items-center bg-accent text-white gap-1 sm:gap-2 font-semibold rounded-lg hover:bg-accent-hover cursor-pointer transition-all duration-300`}
           onClick={() => openSubmitModal()}
         >
           <Icon name="add" variant="fill" className="w-4 h-4" />
           <span className="hidden sm:inline">Submit</span>
-        </button>
+        </button> */}
 
         <div className="relative" ref={menuRef}>
           <button

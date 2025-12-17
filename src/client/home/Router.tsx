@@ -5,7 +5,6 @@ import { Submit } from './pages/Submit';
 import { Account } from './pages/Account';
 import { ModSettings } from './pages/ModSettings';
 import { Explore } from './pages/Explore';
-import { Browse } from './pages/Browse';
 
 export const Router = () => {
   const route = useRoute();
@@ -20,9 +19,7 @@ export const Router = () => {
     case 'mod':
       return <ModSettings />;
     case 'explore':
-      return <Explore />;
-    case 'browse':
-      return <Browse type={route.type} value={route.value} />;
+      return <Explore initialCategory={route.category} initialTag={route.tag} />;
     case 'home':
     default:
       return <Home />;

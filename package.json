@@ -1,6 +1,6 @@
 {
   "private": true,
-  "name": "prodhunt",
+  "name": "launchhub",
   "version": "0.0.1",
   "license": "BSD-3-Clause",
   "type": "module",
@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@devvit/web": "0.12.4",
+    "@lottiefiles/dotlottie-react": "^0.17.10",
     "@types/react-datepicker": "^7.0.0",
     "clsx": "2.1.1",
     "date-fns": "^4.1.0",

@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
-import { HiCheck, HiRefresh } from 'react-icons/hi';
+import { useState, useEffect, useMemo } from 'react';
+import { HiPlus } from 'react-icons/hi';
+import { BiGitMerge } from 'react-icons/bi';
 import { useApp, useCategories, useSubreddit } from '../../context/AppContext';
-import { useShowToast } from '../../context/ToastContext';
+import { useShowToast } from '../../utils/toast';
 import { ProductData } from '../../../../shared/types/api';
 import { Icon } from '../../components/Icons';
 import { CategoriesTabProps } from './types';
@@ -11,8 +12,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const { refetchSettings } = useApp();
   const subredditName = useSubreddit();
   const showToast = useShowToast();
-  const { effective: effectiveCategories, all: allCategories } = useCategories();
-  const [enabledCategories, setEnabledCategories] = useState<string[]>(effectiveCategories);
+  const { all: allCategories } = useCategories();
   const [availableCategories, setAvailableCategories] = useState<string[]>(allCategories);
   const [newCategory, setNewCategory] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
@@ -23,21 +23,22 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const [products, setProducts] = useState<ProductData[]>([]);
   const [deleteConfirmCategory, setDeleteConfirmCategory] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [editingSuggestion, setEditingSuggestion] = useState<string | null>(null);
+  const [editSuggestionValue, setEditSuggestionValue] = useState('');
+  const [mergeSuggestion, setMergeSuggestion] = useState<string | null>(null);
+  const [mergeSuggestionInto, setMergeSuggestionInto] = useState('');
 
   useEffect(() => {
-    setEnabledCategories(effectiveCategories);
     setAvailableCategories(allCategories);
-  }, [effectiveCategories, allCategories]);
+  }, [allCategories]);
 
   useEffect(() => {
     if (!subredditName) return;
     const fetchProducts = async () => {
       try {
-        // Use mod API to include ALL products (launched + scheduled)
         const res = await fetch('/api/mod/products');
         if (res.ok) {
           const data = await res.json();
-          // Filter to only count launched and scheduled products
           const relevantProducts = data.filter(
             (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
           );
@@ -50,36 +51,24 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     void fetchProducts();
   }, [subredditName]);
 
+  // Extract custom/suggested categories from products (subcategories under "Others")
+  const otherSubcategories = useMemo(() => {
+    const officialSet = new Set(availableCategories.map((c) => c.toLowerCase()));
+    const suggestions = new Map<string, number>();
+
+    for (const product of products) {
+      if (product.genre && !officialSet.has(product.genre.toLowerCase())) {
+        suggestions.set(product.genre, (suggestions.get(product.genre) || 0) + 1);
+      }
+    }
+
+    return Array.from(suggestions.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [products, availableCategories]);
+
   const getCategoryCount = (category: string) => {
     return products.filter((p) => p.genre === category).length;
-  };
-
-  const handleToggleCategory = async (category: string, enabled: boolean) => {
-    setLoading(category);
-    try {
-      const res = await fetch('/api/post-settings/toggle-category', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category, enabled }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || `Failed to ${enabled ? 'enable' : 'disable'} category`);
-      }
-
-      if (enabled) {
-        setEnabledCategories((prev) => [...prev, category]);
-      } else {
-        setEnabledCategories((prev) => prev.filter((c) => c !== category));
-      }
-      await refetchSettings();
-      showToast(`Category ${enabled ? 'enabled' : 'disabled'}`, 'success');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update category');
-    } finally {
-      setLoading(null);
-    }
   };
 
   const handleAddCategory = async () => {
@@ -105,7 +94,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       }
 
       setAvailableCategories((prev) => [...prev, trimmed]);
-      setEnabledCategories((prev) => [...prev, trimmed]);
       setNewCategory('');
       await refetchSettings();
       showToast('Category Added', 'success');
@@ -137,7 +125,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       }
 
       setAvailableCategories((prev) => prev.filter((c) => c !== category));
-      setEnabledCategories((prev) => prev.filter((c) => c !== category));
       await refetchSettings();
       showToast('Category Deleted', 'success');
     } catch (err) {
@@ -177,9 +164,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       setAvailableCategories((prev) =>
         prev.map((c) => (c === editingCategory ? editValue.trim() : c))
       );
-      setEnabledCategories((prev) =>
-        prev.map((c) => (c === editingCategory ? editValue.trim() : c))
-      );
       await refetchSettings();
       showToast('Changes Saved', 'success');
     } catch (err) {
@@ -213,7 +197,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       }
 
       setAvailableCategories((prev) => prev.filter((c) => c !== mergeTarget));
-      setEnabledCategories((prev) => prev.filter((c) => c !== mergeTarget));
       await refetchSettings();
       showToast('Category Merged', 'success');
     } catch (err) {
@@ -225,7 +208,133 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     }
   };
 
-  const isEnabled = (category: string) => enabledCategories.includes(category);
+  // Handle adding a subcategory as an official category
+  const handleAddSubcategoryAsOfficial = async (subcategory: string) => {
+    setLoading(subcategory);
+    try {
+      const res = await fetch('/api/post-settings/add-category', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: subcategory }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to add category');
+      }
+
+      setAvailableCategories((prev) => [...prev, subcategory]);
+      await refetchSettings();
+      showToast('Category Added as Official', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add category');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  // Handle renaming a subcategory across all products
+  const handleSaveSubcategoryEdit = async () => {
+    if (!editingSuggestion || !editSuggestionValue.trim()) return;
+    if (editSuggestionValue.trim() === editingSuggestion) {
+      setEditingSuggestion(null);
+      setEditSuggestionValue('');
+      return;
+    }
+
+    setLoading(editingSuggestion);
+    try {
+      const productsToUpdate = products.filter((p) => p.genre === editingSuggestion);
+      for (const product of productsToUpdate) {
+        await fetch(`/api/products/${product.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ genre: editSuggestionValue.trim() }),
+        });
+      }
+
+      const res = await fetch('/api/mod/products');
+      if (res.ok) {
+        const data = await res.json();
+        const relevantProducts = data.filter(
+          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
+        );
+        setProducts(relevantProducts);
+      }
+
+      showToast('Subcategory Renamed', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to rename subcategory');
+    } finally {
+      setLoading(null);
+      setEditingSuggestion(null);
+      setEditSuggestionValue('');
+    }
+  };
+
+  // Handle deleting a subcategory
+  const handleDeleteSubcategory = async (subcategory: string) => {
+    setLoading(subcategory);
+    try {
+      const productsToUpdate = products.filter((p) => p.genre === subcategory);
+      for (const product of productsToUpdate) {
+        await fetch(`/api/products/${product.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ genre: availableCategories[0] || 'General' }),
+        });
+      }
+
+      const res = await fetch('/api/mod/products');
+      if (res.ok) {
+        const data = await res.json();
+        const relevantProducts = data.filter(
+          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
+        );
+        setProducts(relevantProducts);
+      }
+
+      showToast('Subcategory Removed', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete subcategory');
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  // Handle merging a subcategory into an official category
+  const handleConfirmSubcategoryMerge = async () => {
+    if (!mergeSuggestion || !mergeSuggestionInto) return;
+
+    setLoading(mergeSuggestion);
+    try {
+      const productsToUpdate = products.filter((p) => p.genre === mergeSuggestion);
+      for (const product of productsToUpdate) {
+        await fetch(`/api/products/${product.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ genre: mergeSuggestionInto }),
+        });
+      }
+
+      const res = await fetch('/api/mod/products');
+      if (res.ok) {
+        const data = await res.json();
+        const relevantProducts = data.filter(
+          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
+        );
+        setProducts(relevantProducts);
+      }
+
+      showToast('Subcategory Merged', 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to merge subcategory');
+    } finally {
+      setLoading(null);
+      setMergeSuggestion(null);
+      setMergeSuggestionInto('');
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -253,95 +362,186 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         </button>
       </div>
 
-      <div className="flex flex-col border border-border-secondary rounded-xl overflow-hidden">
-        {availableCategories.length === 0 ? (
+      <div className="flex flex-col">
+        {availableCategories.length === 0 && otherSubcategories.length === 0 ? (
           <div className="p-4 text-center text-text-tertiary text-sm">
             No categories yet. Add one above.
           </div>
         ) : (
-          availableCategories.map((cat, index) => (
-            <div
-              key={cat}
-              className={`flex items-center justify-between p-3 ${
-                index !== availableCategories.length - 1 ? 'border-b border-border-secondary' : ''
-              } ${isEnabled(cat) ? 'bg-bg-primary' : 'bg-bg-tertiary/50'}`}
-            >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                {/* <button
-                  onClick={() => handleToggleCategory(cat, !isEnabled(cat))}
-                  disabled={loading === cat}
-                  className={`w-5 h-5 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${
-                    isEnabled(cat)
-                      ? 'bg-accent border-accent text-white'
-                      : 'border-border-primary hover:border-accent'
-                  } disabled:opacity-50`}
-                >
-                  {isEnabled(cat) && <HiCheck className="w-3 h-3" />}
-                </button> */}
-                {editingCategory === cat ? (
-                  <div className="flex items-center gap-2 flex-1">
-                    <input
-                      type="text"
-                      value={editValue}
-                      onChange={(e) => setEditValue(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit()}
-                      className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none"
-                      autoFocus
-                    />
-                    <button
-                      onClick={handleSaveEdit}
-                      className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer"
-                    >
-                      Save
-                    </button>
-                    <button
-                      onClick={() => setEditingCategory(null)}
-                      className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <span
-                    className={`font-medium truncate ${isEnabled(cat) ? 'text-text-primary' : 'text-text-tertiary'}`}
-                  >
-                    {cat}
-                  </span>
-                )}
-              </div>
-
-              <button
-                onClick={() => onViewListings(cat)}
-                className="px-4 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer"
+          <>
+            {/* Official Categories */}
+            {availableCategories.map((cat, index) => (
+              <div
+                key={cat}
+                className={`flex items-center justify-between py-2 px-3 ${
+                  index !== availableCategories.length - 1 ? 'border-b border-border-secondary' : ''
+                }`}
               >
-                {getCategoryCount(cat)} {getCategoryCount(cat) === 1 ? 'Launch' : 'Launches'}
-              </button>
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <Icon
+                    name="view-grid"
+                    variant="outline"
+                    className="w-4 h-4 text-text-tertiary flex-shrink-0"
+                  />
+                  {editingCategory === cat ? (
+                    <div className="flex items-center gap-2 flex-1">
+                      <input
+                        type="text"
+                        value={editValue}
+                        onChange={(e) => setEditValue(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit()}
+                        className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none"
+                        autoFocus
+                      />
+                      <button
+                        onClick={handleSaveEdit}
+                        className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer"
+                      >
+                        Save
+                      </button>
+                      <button
+                        onClick={() => setEditingCategory(null)}
+                        className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-sm truncate text-text-primary">{cat}</span>
+                  )}
+                </div>
 
-              <div className="flex items-center gap-1">
                 <button
-                  onClick={() => handleStartEdit(cat)}
-                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
-                  title="Edit"
+                  onClick={() => onViewListings(cat)}
+                  className="px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap"
                 >
-                  <Icon name="edit" variant="outline" className="w-4 h-4" />
+                  {getCategoryCount(cat)} {getCategoryCount(cat) === 1 ? 'Listing' : 'Listings'}
                 </button>
-                <button
-                  onClick={() => handleStartMerge(cat)}
-                  className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-warning"
-                  title="Merge"
-                >
-                  <HiRefresh className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => handleDeleteClick(cat)}
-                  className="p-1.5 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
-                  title="Delete"
-                >
-                  <Icon name="delete" variant="outline" className="w-4 h-4" />
-                </button>
+
+                <div className="flex items-center gap-0.5">
+                  <button
+                    onClick={() => handleStartEdit(cat)}
+                    className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-accent"
+                    title="Edit"
+                  >
+                    <Icon name="edit" variant="outline" className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleStartMerge(cat)}
+                    className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                    title="Merge"
+                  >
+                    <BiGitMerge className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteClick(cat)}
+                    className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error"
+                    title="Delete"
+                  >
+                    <Icon name="delete" variant="outline" className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))
+            ))}
+
+            {/* Suggestion Section - Others Subcategories */}
+            {otherSubcategories.length > 0 && (
+              <div className="mt-6">
+                <div className="mb-3">
+                  <h3 className="text-base font-semibold">Suggestion</h3>
+                  <p className="text-xs text-text-tertiary">
+                    Below are the custom category names users entered under 'Others.' You can add
+                    them as new categories or merge them into an existing category.
+                  </p>
+                </div>
+
+                <div className="flex flex-col">
+                  {otherSubcategories.map((subcategory, index) => (
+                    <div
+                      key={subcategory.name}
+                      className={`flex items-center justify-between py-2 px-3 ${
+                        index !== otherSubcategories.length - 1
+                          ? 'border-b border-border-secondary'
+                          : ''
+                      } bg-bg-primary`}
+                    >
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <Icon
+                          name="view-grid"
+                          variant="outline"
+                          className="w-4 h-4 text-text-tertiary flex-shrink-0"
+                        />
+                        {editingSuggestion === subcategory.name ? (
+                          <div className="flex items-center gap-2 flex-1">
+                            <input
+                              type="text"
+                              value={editSuggestionValue}
+                              onChange={(e) => setEditSuggestionValue(e.target.value)}
+                              onKeyDown={(e) => e.key === 'Enter' && handleSaveSubcategoryEdit()}
+                              className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none"
+                              autoFocus
+                            />
+                            <button
+                              onClick={handleSaveSubcategoryEdit}
+                              className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer"
+                            >
+                              Save
+                            </button>
+                            <button
+                              onClick={() => setEditingSuggestion(null)}
+                              className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-sm truncate text-text-primary">
+                            Other - {subcategory.name}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        onClick={() => onViewListings(subcategory.name)}
+                        className="px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap"
+                      >
+                        {subcategory.count} {subcategory.count === 1 ? 'Listing' : 'Listings'}
+                      </button>
+
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          onClick={() => handleAddSubcategoryAsOfficial(subcategory.name)}
+                          disabled={loading === subcategory.name}
+                          className="p-1.5 hover:bg-accent/10 rounded cursor-pointer text-text-muted hover:text-accent disabled:opacity-50"
+                          title="Add as Official Category"
+                        >
+                          <HiPlus className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMergeSuggestion(subcategory.name);
+                            setMergeSuggestionInto('');
+                          }}
+                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                          title="Merge into Official"
+                        >
+                          <BiGitMerge className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteSubcategory(subcategory.name)}
+                          disabled={loading === subcategory.name}
+                          className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
+                          title="Delete"
+                        >
+                          <Icon name="delete" variant="outline" className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -385,6 +585,45 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         </div>
       )}
 
+      {/* Merge Subcategory Modal */}
+      {mergeSuggestion && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-sm p-4">
+            <h3 className="text-lg font-semibold mb-4">Merge "{mergeSuggestion}"</h3>
+            <p className="text-sm text-text-secondary mb-4">
+              Select an official category to merge this subcategory into.
+            </p>
+            <select
+              value={mergeSuggestionInto}
+              onChange={(e) => setMergeSuggestionInto(e.target.value)}
+              className="w-full px-3 py-2 border border-border-primary rounded-lg mb-4 bg-bg-primary"
+            >
+              <option value="">Select category...</option>
+              {availableCategories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setMergeSuggestion(null)}
+                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmSubcategoryMerge}
+                disabled={!mergeSuggestionInto}
+                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50"
+              >
+                Merge
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ConfirmDialog
         isOpen={deleteConfirmCategory !== null}
         onClose={() => setDeleteConfirmCategory(null)}
@@ -396,8 +635,8 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
               Are you sure you want to delete <strong>"{deleteConfirmCategory}"</strong>?
             </p>
             <p className="text-text-tertiary text-xs">
-              Products using this category will be moved to "Other" with "{deleteConfirmCategory}"
-              as their custom category.
+              Products using this category will be moved to "Others" with "{deleteConfirmCategory}"
+              as their subcategory.
             </p>
             <div className="bg-warning/10 border border-warning/30 rounded-lg p-3 text-warning text-xs">
               <strong>Tip:</strong> Consider using "Merge Into..." instead to reassign products to

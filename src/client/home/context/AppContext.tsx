@@ -69,7 +69,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
         let postSettings: PostSettingsResponse = {
           postId: initJson.postId,
           subredditName: initJson.subredditName,
-          title: 'prodhunt',
+          title: 'launchhub',
           launchPeriod: 'weekly',
           enabledCategories: null,
           enabledTags: null,
@@ -190,5 +190,5 @@ export const useTags = () => {
 
 export const usePostTitle = () => {
   const { data } = useApp();
-  return data?.postTitle ?? 'prodhunt';
+  return data?.postTitle ?? 'launchhub';
 };

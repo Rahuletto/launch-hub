@@ -6,7 +6,7 @@
     "entrypoints": {
       "default": {
         "inline": true,
-        "entry": "home.html"
+        "entry": "splash.html"
       },
       "home": {
         "entry": "home.html"
@@ -36,7 +36,7 @@
     "items": [
       {
         "label": "Create a new post",
-        "description": "Create a new prodhunt post with custom settings",
+        "description": "Create a new launchhub post with custom settings",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
@@ -45,5 +45,8 @@
   },
   "triggers": {
     "onAppInstall": "/internal/on-app-install"
+  },
+  "marketingAssets": {
+    "icon": "assets/app-icon.png"
   }
 }

@@ -194,7 +194,7 @@ The moderation team on r/${subredditName} has reviewed your product submission a
 
 ${reviewNotes ? `**Requested Changes:**\n${reviewNotes}` : 'Please review your submission and make the necessary updates.'}
 
-You can edit your product by visiting the Prodhunt app on r/${subredditName} and going to your account page.
+You can edit your product by visiting the LaunchHub app on r/${subredditName} and going to your account page.
 
 If you have any questions, please reach out to the moderation team.
 
@@ -212,6 +212,62 @@ If you have any questions, please reach out to the moderation team.
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Send a private message to the product owner
+router.post('/api/mod/products/:id/message', async (req, res): Promise<void> => {
+  const productId = req.params.id;
+  const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
+
+  if (!subredditName || !username) {
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    return;
+  }
+
+  const isMod = await checkIsModerator(subredditName, username);
+  const isAdmin = await isSubredditAdmin(subredditName, username);
+
+  if (!isMod && !isAdmin) {
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    return;
+  }
+
+  try {
+    const { subject, message } = req.body as { subject: string; message: string };
+
+    if (!message) {
+      res.status(400).json({ status: 'error', message: 'Message is required' });
+      return;
+    }
+
+    const product = await getProductById(productId);
+    if (!product) {
+      res.status(404).json({ status: 'error', message: 'Product not found' });
+      return;
+    }
+
+    const productTitle = product.title || 'Your product';
+    const actualSubject = subject || `Message regarding "${productTitle}" on r/${subredditName}`;
+
+    await reddit.sendPrivateMessage({
+      to: product.authorName,
+      subject: actualSubject,
+      text: `Hi u/${product.authorName},
+
+${message}
+
+— The r/${subredditName} Moderation Team`,
+    });
+
+    res.json({ status: 'success', message: 'Message sent successfully' });
+  } catch (error) {
+    console.error('Error sending message:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Failed to send message',
     });
   }
 });

@@ -5,6 +5,8 @@ import { useUser, useCategories } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { CategoryBadge, TagList } from './Badges';
 import { Icon } from './Icons';
+import { FiTriangle } from 'react-icons/fi';
+import { BsFillTriangleFill } from 'react-icons/bs';
 
 type ProductCardProps = {
   product: Product;
@@ -33,14 +35,14 @@ export const ProductCard = ({ product }: ProductCardProps) => {
 
     e.stopPropagation();
     if (!isKnownCategory) {
-      navigate('/browse/category/Others');
+      navigate('/explore?category=Others');
     }
   };
 
   return (
     <div
       onClick={() => openProductModal(product.id)}
-      className="flex flex-row gap-2 sm:gap-4 justify-between group hover:bg-bg-hover rounded-xl p-1.5 sm:p-2 cursor-pointer"
+      className="flex flex-row gap-2 sm:gap-4 justify-between group hover:bg-bg-hover border-b border-border-secondary p-1.5 sm:p-2 cursor-pointer"
     >
       <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
         <img
@@ -70,23 +72,19 @@ export const ProductCard = ({ product }: ProductCardProps) => {
       <button
         onClick={handleUpvoteClick}
         disabled={!user}
-        className={`flex items-center min-w-[48px] sm:min-w-[64px] max-w-[48px] sm:max-w-[64px] rounded-lg p-1.5 sm:p-2 flex-col justify-center gap-1 sm:gap-2 cursor-pointer transition-all duration-150 active:scale-95 ${
+        className={`flex items-center min-w-[48px] max-w-[48px] rounded-lg p-1.5 sm:p-2 flex-col justify-center gap-1 sm:gap-2 cursor-pointer transition-all duration-150 active:scale-95 ${
           isUpvoted
-            ? 'bg-accent text-white hover:bg-accent-hover'
-            : 'hover:bg-accent/10 bg-bg-secondary'
+            ? 'bg-[#ff4500] text-white hover:bg-[#ff4500]/10'
+            : 'hover:bg-[#ff4500]/10 bg-bg-secondary'
         } ${!user ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
         {isUpvoted ? (
-          <Icon name="upvote" variant="fill" className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
+          <BsFillTriangleFill className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
         ) : (
-          <Icon
-            name="upvote"
-            variant="outline"
-            className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-tertiary"
-          />
+          <FiTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-tertiary" />
         )}
         <span
-          className={`text-xs sm:text-sm ${isUpvoted ? 'text-white font-semibold' : 'text-text-tertiary'}`}
+          className={`text-xs sm:text-sm truncate ${isUpvoted ? 'text-white font-semibold' : 'text-text-tertiary'}`}
         >
           {product.upvotes}
         </span>
@@ -118,58 +116,80 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
 
     e.stopPropagation();
     if (!isKnownCategory) {
-      navigate('/browse/category/Others');
+      navigate('/explore?category=Others');
     }
   };
 
   return (
     <div
       onClick={() => openProductModal(product.id)}
-      className="flex flex-col gap-2 sm:gap-3 p-3 sm:p-4 bg-bg-elevated border border-border-secondary rounded-xl hover:border-accent hover:shadow-md cursor-pointer transition-all group"
+      className="flex flex-col gap-2 p-3 sm:p-4 bg-bg-elevated border border-border-secondary rounded-xl hover:border-accent hover:shadow-md cursor-pointer transition-all group"
     >
-      <div className="flex items-start gap-2 sm:gap-3">
+      {/* Top Row: Logo + Title + Upvote */}
+      <div className="flex items-center gap-3">
         <img
           src={product.logo}
           alt={product.title}
-          className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl object-cover bg-bg-tertiary border border-border-secondary flex-shrink-0"
+          className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg object-cover bg-bg-tertiary flex-shrink-0"
         />
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm sm:text-base font-bold truncate group-hover:text-accent transition-colors">
+          <h3 className="text-sm sm:text-base font-bold line-clamp-2 group-hover:text-accent transition-colors leading-tight">
             {product.title}
           </h3>
-          <p className="text-xs text-text-tertiary line-clamp-2 mt-0.5 sm:mt-1">
-            {product.description}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center justify-between mt-auto pt-2 border-t border-border-secondary">
-        <div className="flex flex-wrap gap-1">
-          {product.genre && (
-            <CategoryBadge
-              onClick={!isKnownCategory ? handleCategoryClick : undefined}
-              title={genreTooltip}
-            >
-              {displayGenre}
-            </CategoryBadge>
-          )}
-          <TagList tags={product.tags || []} maxDisplay={2} />
         </div>
         <button
           onClick={handleUpvoteClick}
           disabled={!user}
-          className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg cursor-pointer transition-all duration-150 active:scale-95 ${
+          className={`flex flex-col items-center justify-center min-w-[44px] px-2 py-1.5 rounded-lg border cursor-pointer transition-all duration-150 active:scale-95 flex-shrink-0 ${
             isUpvoted
-              ? 'bg-accent text-white hover:bg-accent-hover'
-              : 'bg-bg-secondary text-text-secondary hover:bg-accent/10'
+              ? 'bg-[#ff4500] border-[#ff4500] text-white'
+              : 'bg-bg-primary border-border-secondary text-text-secondary hover:border-accent'
           } ${!user ? 'opacity-50 cursor-not-allowed' : ''}`}
         >
           {isUpvoted ? (
-            <Icon name="upvote" variant="fill" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <BsFillTriangleFill className="w-3 h-3" />
           ) : (
-            <Icon name="upvote" variant="outline" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <FiTriangle className="w-3 h-3" />
           )}
-          <span className="text-xs sm:text-sm font-medium">{product.upvotes}</span>
+          <span className="text-xs font-medium mt-0.5">{product.upvotes}</span>
         </button>
+      </div>
+
+      {/* Description */}
+      <p className="text-xs text-text-tertiary line-clamp-2">{product.description}</p>
+
+      {/* Tags Row */}
+      <div className="flex items-center gap-1.5 flex-wrap text-xs text-text-tertiary mt-auto">
+        {product.genre && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!isKnownCategory) {
+                handleCategoryClick(e);
+              } else {
+                navigate(`/explore?category=${encodeURIComponent(product.genre!.split(',')[0]!)}`);
+              }
+            }}
+            className="flex items-center gap-1 hover:text-accent transition-colors"
+            title={genreTooltip}
+          >
+            <Icon name="view-grid" variant="outline" className="w-3 h-3" />
+            {displayGenre}
+          </button>
+        )}
+        {product.tags &&
+          product.tags.slice(0, 2).map((tag) => (
+            <button
+              key={tag}
+              onClick={(e) => {
+                e.stopPropagation();
+                navigate(`/explore?tag=${encodeURIComponent(tag)}`);
+              }}
+              className="hover:text-accent transition-colors"
+            >
+              #{tag}
+            </button>
+          ))}
       </div>
     </div>
   );

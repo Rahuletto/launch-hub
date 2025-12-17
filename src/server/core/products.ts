@@ -358,3 +358,28 @@ export const removeUpvoteProduct = async (
 
   return product;
 };
+
+export const getLaunchCountsByDate = async (
+  subredditName: string
+): Promise<Record<string, number>> => {
+  const allProducts = await getProductsBySubreddit(subredditName, true);
+  const counts: Record<string, number> = {};
+
+  for (const product of allProducts) {
+    // Only count scheduled and launched products (not removed, not action_required)
+    if (
+      product.status === 'scheduled' ||
+      product.status === 'launched' ||
+      product.status === 'under_review'
+    ) {
+      if (product.launchDate) {
+        const date = new Date(product.launchDate);
+        // Normalize to YYYY-MM-DD format
+        const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        counts[dateKey] = (counts[dateKey] || 0) + 1;
+      }
+    }
+  }
+
+  return counts;
+};

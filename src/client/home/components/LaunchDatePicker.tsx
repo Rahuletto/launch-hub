@@ -1,5 +1,6 @@
+import { useState, useEffect } from 'react';
 import DatePicker from 'react-datepicker';
-import { startOfWeek, endOfWeek, getWeek, getYear } from 'date-fns';
+import { startOfWeek, endOfWeek, getWeek, getYear, eachDayOfInterval, format } from 'date-fns';
 import 'react-datepicker/dist/react-datepicker.css';
 
 type LaunchDatePickerProps = {
@@ -17,6 +18,23 @@ export const LaunchDatePicker = ({
   minDate,
   label,
 }: LaunchDatePickerProps) => {
+  const [launchCounts, setLaunchCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const fetchCounts = async () => {
+      try {
+        const res = await fetch('/api/launch-counts');
+        if (res.ok) {
+          const counts = await res.json();
+          setLaunchCounts(counts);
+        }
+      } catch (err) {
+        console.error('Failed to fetch launch counts:', err);
+      }
+    };
+    void fetchCounts();
+  }, []);
+
   const handleChange = (date: Date | null) => {
     if (!date) {
       onChange(null);
@@ -49,6 +67,38 @@ export const LaunchDatePicker = ({
     });
   };
 
+  const getCountForDate = (date: Date): number => {
+    if (isWeekly) {
+      const weekStart = startOfWeek(date, { weekStartsOn: 1 });
+      const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
+      const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
+      return days.reduce((sum, d) => {
+        const key = format(d, 'yyyy-MM-dd');
+        return sum + (launchCounts[key] || 0);
+      }, 0);
+    }
+    const key = format(date, 'yyyy-MM-dd');
+    return launchCounts[key] || 0;
+  };
+
+  const selectedCount = value ? getCountForDate(value) : 0;
+
+  const renderDayContents = (day: number, date: Date | undefined) => {
+    if (!date) return <span>{day}</span>;
+    const key = format(date, 'yyyy-MM-dd');
+    const count = launchCounts[key] || 0;
+    return (
+      <div className="relative w-full h-full flex items-center justify-center">
+        <span>{day}</span>
+        {count > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 bg-accent text-white text-[8px] font-bold rounded-full w-3 h-3 flex items-center justify-center">
+            {count}
+          </span>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-2">
       {label && <label className="block text-sm font-semibold">{label}</label>}
@@ -67,6 +117,7 @@ export const LaunchDatePicker = ({
           calendarClassName="launch-datepicker-calendar"
           wrapperClassName="w-full"
           popperClassName="launch-datepicker-popper"
+          renderDayContents={renderDayContents}
         />
       </div>
       {value && (
@@ -74,6 +125,12 @@ export const LaunchDatePicker = ({
           <p className="text-sm text-text-secondary">
             <span className="font-semibold">Scheduled launch:</span> {getDisplayText()}
           </p>
+          {selectedCount > 0 && (
+            <p className="text-xs text-text-tertiary mt-1">
+              {selectedCount} {selectedCount === 1 ? 'product' : 'products'} already scheduled for
+              this {isWeekly ? 'week' : 'day'}
+            </p>
+          )}
         </div>
       )}
 
@@ -118,6 +175,7 @@ export const LaunchDatePicker = ({
           border-radius: 6px !important;
           transition: all 0.15s ease !important;
           font-size: 0.75rem !important;
+          position: relative;
         }
 
         .launch-datepicker-calendar .react-datepicker__day:hover {

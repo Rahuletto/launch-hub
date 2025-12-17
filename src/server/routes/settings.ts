@@ -108,14 +108,19 @@ router.post('/api/admins', async (req, res): Promise<void> => {
 
     const settings = await addSubredditAdmin(subredditName, adminUsername, username);
 
-    // Send a private message to notify the new admin
-    try {
-      await reddit.sendPrivateMessage({
-        to: adminUsername,
-        subject: `You've been added as a Prodhunt admin for r/${subredditName}`,
-        text: `Hi u/${adminUsername},
+    // Send notification to the new admin (Try Modmail first, fallback to PM)
+    console.log(`Attempting to send admin notification to ${adminUsername}`);
 
-You have been granted admin access to Prodhunt on r/${subredditName} by u/${username}.
+    let notificationSent = false;
+
+    // 1. Try Modmail First
+    try {
+      await reddit.modMail.createConversation({
+        to: adminUsername,
+        subject: `You've been added as a LaunchHub admin for r/${subredditName}`,
+        body: `Hi u/${adminUsername},
+
+You have been granted admin access to LaunchHub on r/${subredditName} by u/${username}.
 
 As an admin, you can:
 - Review and approve product submissions
@@ -124,11 +129,42 @@ As an admin, you can:
 
 Visit the subreddit to start managing products!
 
-— The Prodhunt Team`,
+— The LaunchHub Team`,
+        isAuthorHidden: false,
+        subredditName: subredditName,
       });
-    } catch (msgError) {
-      // Log but don't fail the request if messaging fails
-      console.error('Failed to send admin notification message:', msgError);
+      console.log(`Successfully sent admin notification Modmail to ${adminUsername}`);
+      notificationSent = true;
+    } catch (modmailError) {
+      console.error(
+        'Failed to send admin notification via Modmail, attempting PM fallback:',
+        modmailError
+      );
+    }
+
+    // 2. Fallback to Private Message if Modmail failed
+    if (!notificationSent) {
+      try {
+        await reddit.sendPrivateMessage({
+          to: adminUsername,
+          subject: `You've been added as a LaunchHub admin for r/${subredditName}`,
+          text: `Hi u/${adminUsername},
+
+You have been granted admin access to LaunchHub on r/${subredditName} by u/${username}.
+
+As an admin, you can:
+- Review and approve product submissions
+- Manage product listings
+- Access moderation settings
+
+Visit the subreddit to start managing products!
+
+— The LaunchHub Team`,
+        });
+        console.log(`Successfully sent admin notification PM to ${adminUsername}`);
+      } catch (pmError) {
+        console.error('Failed to send admin notification via PM as well:', pmError);
+      }
     }
 
     res.json(settings);

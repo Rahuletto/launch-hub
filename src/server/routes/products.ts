@@ -12,6 +12,7 @@ import {
   deleteProduct,
   rescheduleProduct,
   reportProduct,
+  getLaunchCountsByDate,
 } from '../core/products';
 import { isSubredditAdmin, getSubredditSettings, updateSubredditSettings } from '../core/settings';
 import {
@@ -1022,6 +1023,27 @@ router.get('/api/users/:username/products', async (req, res): Promise<void> => {
     res.json(products);
   } catch (error) {
     console.error('Error fetching user products:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+// Get launch counts per date for the date picker
+router.get('/api/launch-counts', async (_req, res): Promise<void> => {
+  const { subredditName } = context;
+
+  if (!subredditName) {
+    res.status(400).json({ status: 'error', message: 'Subreddit context required' });
+    return;
+  }
+
+  try {
+    const counts = await getLaunchCountsByDate(subredditName);
+    res.json(counts);
+  } catch (error) {
+    console.error('Error fetching launch counts:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',

@@ -47,7 +47,7 @@ export const AdminsTab = ({
           onChange={(e) => setNewUsername(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && onAdd()}
           className="flex-1 px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
-          placeholder="Reddit username..."
+          placeholder="Enter Reddit username (eg: u/username)"
         />
         <button
           onClick={onAdd}
