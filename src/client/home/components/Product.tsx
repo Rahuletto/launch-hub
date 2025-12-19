@@ -44,19 +44,19 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <div
       onClick={() => openProductModal(product.id)}
-      className="flex flex-row gap-2 sm:gap-4 justify-between group hover:bg-bg-hover border-b border-border-secondary p-1.5 sm:p-2 cursor-pointer"
+      className="flex flex-row gap-2 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary p-1.5 sm:p-2 cursor-pointer"
     >
       <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
         <img
           src={product.logo}
           alt={product.title}
-          className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg object-cover bg-bg-tertiary flex-shrink-0"
+          className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg border border-border-hover object-cover bg-bg-tertiary flex-shrink-0"
         />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm sm:text-base font-bold truncate group-hover:text-accent transition-colors">
             {product.title}
           </h3>
-          <p className="text-xs text-text-tertiary line-clamp-1">{product.description}</p>
+          <p className="text-sm text-text-tertiary line-clamp-1">{product.description}</p>
           {/* Tags and Category */}
           <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5">
             {product.genre && (
@@ -71,10 +71,10 @@ export const ProductCard = ({ product }: ProductCardProps) => {
       <button
         onClick={handleUpvoteClick}
         disabled={!user}
-        className={`flex items-center min-w-[48px] max-w-[48px] rounded-lg p-1.5 sm:p-2 flex-col justify-center gap-1 sm:gap-2 cursor-pointer transition-all duration-150 active:scale-95 ${
+        className={`flex items-center min-w-[48px] border max-w-[48px] rounded-lg p-1.5 sm:p-2 flex-col justify-center gap-1 sm:gap-2 cursor-pointer transition-all duration-150 active:scale-95 ${
           isUpvoted
-            ? 'bg-[#ff4500] text-white hover:bg-[#ff4500]/10'
-            : 'hover:bg-[#ff4500]/10 bg-bg-secondary'
+            ? 'bg-accent text-white border-transparent hover:border-accent'
+            : 'border-transparent hover:border-accent bg-bg-secondary'
         } ${!user ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
         {isUpvoted ? (
@@ -141,7 +141,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
           disabled={!user}
           className={`flex flex-col items-center justify-center min-w-[44px] px-2 py-1.5 rounded-lg border cursor-pointer transition-all duration-150 active:scale-95 flex-shrink-0 ${
             isUpvoted
-              ? 'bg-[#ff4500] border-[#ff4500] text-white'
+              ? 'bg-accent border-accent text-white'
               : 'bg-bg-primary border-border-secondary text-text-secondary hover:border-accent'
           } ${!user ? 'opacity-50 cursor-not-allowed' : ''}`}
         >

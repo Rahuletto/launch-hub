@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, ReactNode, useMemo } from 'react';
 
-type ViewMode = 'daily' | 'weekly' | 'monthly' | 'yearly';
+type ViewMode = 'daily' | 'weekly' | 'monthly';
+
 type DisplayMode = 'list' | 'grid';
 
 type DateRange = {
@@ -73,22 +74,6 @@ const getEndOfMonth = (date: Date): Date => {
   return d;
 };
 
-const getStartOfYear = (date: Date): Date => {
-  const d = new Date(date);
-  d.setMonth(0);
-  d.setDate(1);
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-
-const getEndOfYear = (date: Date): Date => {
-  const d = new Date(date);
-  d.setMonth(11);
-  d.setDate(31);
-  d.setHours(23, 59, 59, 999);
-  return d;
-};
-
 type DatePickerProviderProps = {
   children: ReactNode;
   initialViewMode?: ViewMode;
@@ -122,11 +107,6 @@ export const DatePickerProvider = ({
         return {
           start: getStartOfMonth(selectedDate),
           end: getEndOfMonth(selectedDate),
-        };
-      case 'yearly':
-        return {
-          start: getStartOfYear(selectedDate),
-          end: getEndOfYear(selectedDate),
         };
       default:
         return {

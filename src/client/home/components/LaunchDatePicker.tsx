@@ -127,7 +127,7 @@ export const LaunchDatePicker = ({
           </p>
           {selectedCount > 0 && (
             <p className="text-xs text-text-tertiary mt-1">
-              {selectedCount} {selectedCount === 1 ? 'product' : 'products'} already scheduled for
+              {selectedCount} {selectedCount === 1 ? 'launch' : 'launches'} already scheduled for
               this {isWeekly ? 'week' : 'day'}
             </p>
           )}

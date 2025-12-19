@@ -37,8 +37,7 @@ export const TagBadge = ({
       onClick={onClick}
       className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${interactiveStyles} ${className}`}
     >
-      <Icon name="tag" variant="outline" className="w-2 h-2 flex-shrink-0" />
-      <span className="truncate max-w-[120px]">{children}</span>
+      #<span className="truncate max-w-[120px]">{children}</span>
     </span>
   );
 };
@@ -51,8 +50,7 @@ type CategoryBadgeProps = {
 };
 
 export const CategoryBadge = ({ children, onClick, className = '', title }: CategoryBadgeProps) => {
-  const baseStyles =
-    'px-2 py-0.5 text-xs flex items-center justify-center text-text-secondary gap-1';
+  const baseStyles = 'py-0.5 text-xs flex items-center justify-center text-text-secondary gap-1';
   const interactiveStyles = onClick ? 'cursor-pointer hover:text-accent' : '';
 
   return (

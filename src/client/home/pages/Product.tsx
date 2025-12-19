@@ -160,8 +160,8 @@ export const Product = ({ id }: ProductProps) => {
   return (
     <div className="flex flex-col animate-slide-up">
       {/* Main Content - Centered Layout */}
-      <div className="px-4 sm:px-6 pt-8 pb-4">
-        <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-4">
+      <div className="px-4 sm:px-6 py-4">
+        <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-2">
           {/* Logo */}
           <img
             src={product.logo}
@@ -224,7 +224,7 @@ export const Product = ({ id }: ProductProps) => {
               disabled={!user}
               className={`flex items-center gap-2 px-5 py-2 border rounded-lg font-medium text-sm transition-all duration-150 active:scale-95 ${
                 isUpvoted
-                  ? 'bg-[#ff4500] border-[#ff4500] text-white hover:bg-[#ff4500]/90'
+                  ? 'bg-accent border-accent text-white hover:bg-accent/90'
                   : 'border-border-primary hover:bg-bg-hover'
               } ${!user ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
@@ -259,7 +259,7 @@ export const Product = ({ id }: ProductProps) => {
                         prev === 0 ? product.images.length - 1 : prev - 1
                       )
                     }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-bg-elevated/90 hover:bg-bg-elevated rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-bg-elevated/90 hover:bg-bg-elevated rounded-full shadow-lg opacity-100 transition-opacity cursor-pointer"
                     aria-label="Previous"
                   >
                     <FaChevronLeft className="w-4 h-4 text-text-primary" />
@@ -270,7 +270,7 @@ export const Product = ({ id }: ProductProps) => {
                         prev === product.images.length - 1 ? 0 : prev + 1
                       )
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-bg-elevated/90 hover:bg-bg-elevated rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-bg-elevated/90 hover:bg-bg-elevated rounded-full shadow-lg opacity-100 transition-opacity cursor-pointer"
                     aria-label="Next"
                   >
                     <FaChevronRight className="w-4 h-4 text-text-primary" />
@@ -311,7 +311,7 @@ export const Product = ({ id }: ProductProps) => {
       {product.readme && (
         <div className="px-4 sm:px-6 py-4">
           <div className="max-w-2xl mx-auto">
-            <p className="text-text-secondary text-sm sm:text-base whitespace-pre-wrap">
+            <p className="text-text-secondary text-sm whitespace-pre-wrap">
               {product.readme}
             </p>
           </div>

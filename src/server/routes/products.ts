@@ -50,6 +50,7 @@ router.get('/api/post-settings', async (_req, res): Promise<void> => {
       effectiveTags,
       allCategories: subredditSettingsData.categories,
       allTags: subredditSettingsData.tags,
+      postCreatedAt: settings.updatedAt,
     });
   } catch (error) {
     console.error('Error fetching post settings:', error);

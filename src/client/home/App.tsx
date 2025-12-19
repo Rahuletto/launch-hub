@@ -28,7 +28,7 @@ const ModalRenderer = () => {
       <Modal
         isOpen
         onClose={closeModal}
-        title={modalState.editProductId ? 'Edit Product' : 'Submit a Product'}
+        title={modalState.editProductId ? 'Edit Launch' : 'Submit a Launch'}
       >
         <Submit editProductId={modalState.editProductId} onSuccess={closeModal} />
       </Modal>

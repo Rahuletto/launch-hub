@@ -157,7 +157,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           }
         }
       } catch (err) {
-        console.error('Error fetching product:', err);
+        console.error('Error fetching launch:', err);
       }
     };
     void fetchProduct();
@@ -244,7 +244,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) {
-      setError('You must be logged in to submit a product');
+      setError('You must be logged in to submit a launch');
       return;
     }
 
@@ -294,7 +294,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
       if (!response.ok) {
         const err = await response.json();
-        throw new Error(err.message || 'Failed to save product');
+        throw new Error(err.message || 'Failed to save launch');
       }
 
       await refresh();
@@ -375,7 +375,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
             <div>
               <h2 className="text-xl font-bold mb-4">Submission Rules</h2>
               <p className="text-sm text-text-secondary mb-4">
-                Please read and accept the rules before submitting your product.
+                Please read and accept the rules before submitting your launch.
               </p>
             </div>
 
@@ -406,7 +406,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       case 1: // Product Information
         return (
           <div className="flex flex-col gap-4">
-            <h2 className="text-xl font-bold">Product Information</h2>
+            <h2 className="text-xl font-bold">Launch Information</h2>
 
             <div>
               <div className="flex justify-between items-center mb-2">
@@ -430,7 +430,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${
                   formData.title.length > LIMITS.title ? 'border-error' : 'border-border-primary'
                 }`}
-                placeholder="Product name"
+                placeholder="Launch name"
               />
             </div>
 
@@ -458,13 +458,13 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                     ? 'border-error'
                     : 'border-border-primary'
                 }`}
-                placeholder="Brief tagline for your product"
+                placeholder="Brief tagline for your launch"
               />
             </div>
 
             <div>
               <label htmlFor="link" className="block text-sm font-semibold mb-2">
-                Product Link *
+                Launch Link *
               </label>
               <input
                 type="url"
@@ -513,14 +513,14 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${
                   formData.readme.length > LIMITS.readme ? 'border-error' : 'border-border-primary'
                 }`}
-                placeholder="Tell us more about your product..."
+                placeholder="Tell us more about your launch..."
               />
             </div>
 
             <DevvitMultiImagePicker
               value={formData.images}
               onChange={(urls) => setFormData((prev) => ({ ...prev, images: urls }))}
-              label="Product Images"
+              label="Launch Images"
               maxImages={4}
               recommendedSize="1200 x 630px recommended"
             />
@@ -770,8 +770,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   return (
     <div className="flex flex-col items-center min-h-screen px-4 sm:px-6 py-6 sm:py-8">
       <div className="w-full max-w-2xl">
-        <h1 className="text-2xl sm:text-3xl font-bold mb-2">
-          {editProductId ? 'Edit Product' : 'Submit a Product'}
+        <h1 className="text-lg font-bold mb-2">
+          {editProductId ? 'Edit Launch' : 'Submit a Launch'}
         </h1>
 
         {/* Progress indicator */}
@@ -825,7 +825,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 disabled={loading || !canProceed()}
                 className="flex items-center justify-center gap-2 py-2 px-6 bg-text-primary text-text-inverse rounded-lg hover:bg-text-primary/90 cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base order-1 sm:order-3"
               >
-                {loading ? 'Submitting...' : editProductId ? 'Save Changes' : 'Submit Product'}
+                {loading ? 'Submitting...' : editProductId ? 'Save Changes' : 'Submit Launch'}
               </button>
             )}
           </div>

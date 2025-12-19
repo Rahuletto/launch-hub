@@ -32,7 +32,7 @@ export const Header = () => {
       <img src="icon.svg" alt="Logo" className="w-4 text-accent h-4" />
       <div className="flex gap-1 sm:gap-2 items-center justify-center">
         <button
-          className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
+          className={`${route.page === 'explore' && !isSubmitModalOpen ? 'text-text-primary' : 'text-text-secondary'} px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => navigate('/explore')}
         >
           Explore
@@ -41,7 +41,7 @@ export const Header = () => {
           )}
         </button>
         <button
-          className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
+          className={`${route.page === 'home' && !isSubmitModalOpen ? 'text-text-primary' : 'text-text-secondary'} px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => navigate('/')}
         >
           Launch
@@ -51,7 +51,7 @@ export const Header = () => {
         </button>
 
         <button
-          className={`px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
+          className={`${route.page === 'explore' && !isSubmitModalOpen ? 'text-text-primary' : 'text-text-secondary'} px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => openSubmitModal()}
         >
           Submit
@@ -102,12 +102,12 @@ export const Header = () => {
                 className="w-full px-4 py-2 text-left text-sm hover:bg-bg-hover flex items-center gap-2 cursor-pointer"
               >
                 <HiUser className="w-4 h-4 text-text-tertiary" />
-                My Products
+                My Launches
               </button>
 
               <button
                 onClick={() => {
-                  navigateTo('https://forms.gle/W8iAoiPaVthQsfty9');
+                  navigateTo('https://tally.so/r/wMWGG0');
                   setShowMenu(false);
                 }}
                 className="w-full px-4 py-2 text-left text-sm hover:bg-bg-hover flex items-center gap-2 cursor-pointer"

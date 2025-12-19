@@ -12,6 +12,7 @@ type PostSettingsResponse = {
   effectiveTags: string[];
   allCategories: string[];
   allTags: string[];
+  postCreatedAt: string;
 };
 
 type AppData = {
@@ -31,6 +32,7 @@ type AppData = {
   allTags: string[];
   enabledCategories: string[] | null;
   enabledTags: string[] | null;
+  postCreatedAt: string;
 };
 
 type AppContextValue = {
@@ -77,6 +79,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
           effectiveTags: [],
           allCategories: [],
           allTags: [],
+          postCreatedAt: new Date().toISOString(),
         };
 
         if (settingsRes.ok) {
@@ -100,6 +103,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
           allTags: postSettings.allTags,
           enabledCategories: postSettings.enabledCategories,
           enabledTags: postSettings.enabledTags,
+          postCreatedAt: postSettings.postCreatedAt,
         });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
@@ -191,4 +195,9 @@ export const useTags = () => {
 export const usePostTitle = () => {
   const { data } = useApp();
   return data?.postTitle ?? 'launchhub';
+};
+
+export const usePostCreatedAt = () => {
+  const { data } = useApp();
+  return data?.postCreatedAt ?? new Date().toISOString();
 };

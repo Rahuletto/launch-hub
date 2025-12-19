@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { useDatePicker } from '../context/DatePickerContext';
-import { useLaunchPeriod } from '../context/AppContext';
+import { useLaunchPeriod, usePostCreatedAt } from '../context/AppContext';
 
-type ViewMode = 'daily' | 'weekly' | 'monthly' | 'yearly';
+type ViewMode = 'daily' | 'weekly' | 'monthly';
 
 type WeekData = {
   weekNumber: number;
@@ -32,20 +32,6 @@ type MonthData = {
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const FULL_MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 const getWeekNumber = (date: Date): number => {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -72,17 +58,22 @@ const formatDateRange = (start: Date, end: Date): string => {
   return `${startMonth} ${start.getDate()}-${endMonth} ${end.getDate()}`;
 };
 
-const PAST_WEEKS = 6;
-const FUTURE_WEEKS = 2;
+const PAST_WEEKS = 10;
+const FUTURE_WEEKS = 10;
 
-const generateWeeks = (today: Date): WeekData[] => {
+const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
   const weeks: WeekData[] = [];
   const startOfCurrentWeek = getStartOfWeek(today);
+  const startOfPostWeek = getStartOfWeek(postCreatedAt);
+  startOfPostWeek.setHours(0, 0, 0, 0);
 
   for (let i = -PAST_WEEKS; i <= FUTURE_WEEKS; i++) {
     const weekStart = new Date(startOfCurrentWeek);
     weekStart.setDate(weekStart.getDate() + i * 7);
     weekStart.setHours(0, 0, 0, 0);
+
+    // Skip weeks before post creation
+    if (weekStart < startOfPostWeek) continue;
 
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 6);
@@ -105,17 +96,23 @@ const generateWeeks = (today: Date): WeekData[] => {
   return weeks;
 };
 
-const PAST_DAYS = 14;
-const FUTURE_DAYS = 6;
+const PAST_DAYS = 30;
+const FUTURE_DAYS = 10;
 
-const generateDays = (today: Date): DayData[] => {
+const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
   const days: DayData[] = [];
   const todayNormalized = new Date(today);
   todayNormalized.setHours(0, 0, 0, 0);
 
+  const postDateNormalized = new Date(postCreatedAt);
+  postDateNormalized.setHours(0, 0, 0, 0);
+
   for (let i = -PAST_DAYS; i <= FUTURE_DAYS; i++) {
     const date = new Date(todayNormalized);
     date.setDate(date.getDate() + i);
+
+    // Skip days before post creation
+    if (date < postDateNormalized) continue;
 
     const isToday = i === 0;
     const isFuture = i > 0;
@@ -132,17 +129,26 @@ const generateDays = (today: Date): DayData[] => {
   return days;
 };
 
-const PAST_MONTHS = 12;
-const FUTURE_MONTHS = 1;
+const PAST_MONTHS = 18;
+const FUTURE_MONTHS = 6;
 
-const generateMonths = (today: Date): MonthData[] => {
+const generateMonths = (today: Date, postCreatedAt: Date): MonthData[] => {
   const months: MonthData[] = [];
   const currentMonth = today.getMonth();
   const currentYear = today.getFullYear();
 
+  const postDateNormalized = new Date(postCreatedAt);
+  postDateNormalized.setDate(1);
+  postDateNormalized.setHours(0, 0, 0, 0);
+
   for (let i = -PAST_MONTHS; i <= FUTURE_MONTHS; i++) {
     const date = new Date(currentYear, currentMonth + i, 1);
-    const isFuture = i > 0;
+
+    // Skip months before post creation
+    if (date < postDateNormalized) continue;
+
+    const isFuture =
+      date > today && (date.getMonth() !== currentMonth || date.getFullYear() !== currentYear);
     const isCurrentMonth = i === 0;
 
     months.push({
@@ -194,12 +200,22 @@ const formatCountdown = (endDate: Date): string => {
 export const WeekPicker = () => {
   const { viewMode, setViewMode, selectedDate, setSelectedDate } = useDatePicker();
   const launchPeriod = useLaunchPeriod();
+  const postCreatedAt = usePostCreatedAt();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const [weeks] = useState(() => generateWeeks(new Date()));
-  const [days] = useState(() => generateDays(new Date()));
-  const [months] = useState(() => generateMonths(new Date()));
+  const postDate = useMemo(() => new Date(postCreatedAt), [postCreatedAt]);
+
+  const [weeks, setWeeks] = useState(() => generateWeeks(new Date(), postDate));
+  const [days, setDays] = useState(() => generateDays(new Date(), postDate));
+  const [months, setMonths] = useState(() => generateMonths(new Date(), postDate));
   const [countdown, setCountdown] = useState('');
+
+  // Update dates when postCreatedAt changes
+  useEffect(() => {
+    setWeeks(generateWeeks(new Date(), postDate));
+    setDays(generateDays(new Date(), postDate));
+    setMonths(generateMonths(new Date(), postDate));
+  }, [postDate]);
 
   // Calculate voting end based on launchPeriod setting (not viewMode)
   // Voting ends at 12:01 AM PST (8:01 AM UTC) the next day/week
@@ -248,7 +264,7 @@ export const WeekPicker = () => {
     return () => clearInterval(interval);
   }, [updateCountdown]);
 
-  const scroll = (direction: 'left' | 'right') => {
+const scroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
       const scrollAmount = direction === 'left' ? -200 : 200;
       scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
@@ -256,14 +272,24 @@ export const WeekPicker = () => {
   };
 
   useEffect(() => {
-    if (scrollRef.current) {
-      const container = scrollRef.current;
-      const selectedElement = container.querySelector('[data-selected="true"]');
-      if (selectedElement) {
-        selectedElement.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    const scrollToSelected = () => {
+      if (scrollRef.current) {
+        const container = scrollRef.current;
+        const selectedElement = container.querySelector('[data-selected="true"]');
+        if (selectedElement) {
+          selectedElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest',
+            inline: 'center',
+          });
+        }
       }
-    }
-  }, [viewMode]);
+    };
+
+    // Use a small timeout to ensure DOM is ready
+    const timeout = setTimeout(scrollToSelected, 100);
+    return () => clearTimeout(timeout);
+  }, [viewMode, selectedDate, weeks, days, months]);
 
   const handleDayClick = (day: DayData) => {
     if (day.isFuture) return;
@@ -279,6 +305,21 @@ export const WeekPicker = () => {
     if (month.isFuture) return;
     setSelectedDate(month.date);
   };
+
+  const FULL_MONTHS = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
 
   const formatSelectedDate = () => {
     const today = new Date();
@@ -328,16 +369,10 @@ export const WeekPicker = () => {
 
         if (selectedMonth === currentMonth && selectedYear === currentYear) {
           return 'Launching This Month';
-        } else if (
-          (selectedMonth === currentMonth - 1 && selectedYear === currentYear) ||
-          (selectedMonth === 11 && currentMonth === 0 && selectedYear === currentYear - 1)
-        ) {
-          return 'Launched Last Month';
         } else {
           return `Launched in ${FULL_MONTHS[selectedMonth]} ${selectedYear}`;
         }
       }
-
       default:
         return 'Launching';
     }
@@ -362,13 +397,10 @@ export const WeekPicker = () => {
         {/* View Mode Selector */}
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-b-gray-200 px-2">
           <div className="flex items-center justify-start gap-2">
-            <span className="text-lg font-bold text-text-secondary">{formatSelectedDate()}</span>
+            <span className="text-lg font-bold text-text-primary">{formatSelectedDate()}</span>
 
-            <div className="text-xs text-text-primary text-left sm:text-right">
-              Voting{' '}
-              <span className="font-medium text-text-secondary">
-                {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
-              </span>
+            <div className="text-sm text-text-secondary text-left sm:text-right">
+              Voting {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
             </div>
           </div>
           <div className="flex items-center gap-3 w-fit text-xs sm:text-sm overflow-x-auto scrollbar-hide">

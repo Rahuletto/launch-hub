@@ -178,11 +178,11 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
   };
 
   return (
-    <main className="min-h-screen px-4 sm:px-6">
+    <main className="min-h-screen px-3">
       <div className="max-w-5xl mx-auto flex flex-col gap-4 sm:gap-6">
         {/* Header with Tabs */}
-        <header className="flex items-center justify-between border-b pt-3 border-border-secondary">
-          <h1 className="text-xl font-bold">Explore</h1>
+        <header className="flex items-center justify-between border-b pt-1 border-border-secondary">
+          <h1 className="text-lg font-bold">Explore</h1>
           <div className="flex items-center gap-4 text-sm">
             <button
               onClick={() => setActiveTab('categories')}
@@ -251,7 +251,7 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                 {popularCategories.length > 0 && (
                   <section className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-base sm:text-lg font-semibold">Popular Categories</h2>
+                      <h2 className="text-base font-semibold">Popular Categories</h2>
                       <button
                         onClick={() => setActiveTab('categories')}
                         className="text-sm text-text-tertiary hover:text-accent cursor-pointer transition-colors"
@@ -577,7 +577,7 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                 {/* Products */}
                 {filteredProducts.length === 0 ? (
                   <div className="text-center py-8 text-text-tertiary bg-bg-secondary rounded-xl text-sm">
-                    No products found. Try adjusting your search or filters.
+                    No launches found. Try adjusting your search or filters.
                   </div>
                 ) : displayMode === 'grid' ? (
                   <>
