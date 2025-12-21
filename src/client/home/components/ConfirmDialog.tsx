@@ -29,7 +29,7 @@ export const ConfirmDialog = ({
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div
-        className={`bg-bg-elevated rounded-xl shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200 ${
+        className={`bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-200 ${
           variant === 'danger' ? 'border-2 border-error/50' : 'border border-border-secondary'
         }`}
       >

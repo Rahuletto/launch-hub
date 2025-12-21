@@ -547,7 +547,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
 
       {mergeTarget && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-sm p-4">
+          <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md p-4">
             <h3 className="text-lg font-semibold mb-4">Merge "{mergeTarget}"</h3>
             <p className="text-sm text-text-secondary mb-4">
               Select a category to merge "{mergeTarget}" into. All products will be reassigned.
@@ -588,7 +588,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       {/* Merge Subcategory Modal */}
       {mergeSuggestion && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-sm p-4">
+          <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md p-4">
             <h3 className="text-lg font-semibold mb-4">Merge "{mergeSuggestion}"</h3>
             <p className="text-sm text-text-secondary mb-4">
               Select an official category to merge this subcategory into.

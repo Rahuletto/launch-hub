@@ -178,10 +178,10 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
   };
 
   return (
-    <main className="min-h-screen px-3">
+    <main className="min-h-screen">
       <div className="max-w-5xl mx-auto flex flex-col gap-4 sm:gap-6">
         {/* Header with Tabs */}
-        <header className="flex items-center justify-between border-b pt-1 border-border-secondary">
+        <header className="flex items-center justify-between border-b pt-1 border-border-secondary px-3">
           <h1 className="text-lg font-bold">Explore</h1>
           <div className="flex items-center gap-4 text-sm">
             <button
@@ -208,7 +208,7 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
         </header>
 
         {loading ? (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 px-3">
             {/* Skeleton for category cards */}
             <div className="flex flex-col gap-3">
               <div className="animate-pulse h-6 w-40 bg-bg-tertiary rounded" />
@@ -249,7 +249,7 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
               <>
                 {/* Popular Categories - 2x2 Grid Carousel */}
                 {popularCategories.length > 0 && (
-                  <section className="flex flex-col gap-3">
+                  <section className="flex flex-col gap-3 px-3">
                     <div className="flex items-center justify-between">
                       <h2 className="text-base font-semibold">Popular Categories</h2>
                       <button
@@ -298,7 +298,8 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                 )}
 
                 {/* Top Launches */}
-                <section className="flex flex-col gap-3">
+                <div className="border-t border-border-secondary" />
+                <section className="flex flex-col gap-3 px-3">
                   {/* Header Row - Title, Grid/List Toggle, Search */}
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="text-base sm:text-lg font-semibold">Top Launches</h2>
@@ -447,7 +448,7 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
 
             {/* CATEGORIES TAB */}
             {activeTab === 'categories' && (
-              <section className="flex flex-col gap-3">
+              <section className="flex flex-col gap-3 px-3">
                 <div className="flex items-center justify-between">
                   <h2 className="text-base sm:text-lg font-semibold">All Categories</h2>
                   <span className="text-xs text-text-tertiary">
@@ -462,7 +463,7 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
 
             {/* LAUNCHES TAB */}
             {activeTab === 'launches' && (
-              <section className="flex flex-col gap-3">
+              <section className="flex flex-col gap-3 px-3">
                 {/* Header with Grid/List Toggle and Search */}
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-base sm:text-lg font-semibold">

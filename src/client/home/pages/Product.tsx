@@ -97,10 +97,10 @@ export const Product = ({ id }: ProductProps) => {
     return (
       <div className="flex flex-col animate-slide-up">
         {/* Main Content Skeleton */}
-        <div className="px-4 sm:px-6 pt-8 pb-4">
-          <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-4">
+        <div className="px-4 sm:px-6 pt-4 pb-2">
+          <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-2">
             {/* Logo skeleton */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-bg-tertiary animate-pulse" />
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-bg-tertiary animate-pulse" />
 
             {/* Title skeleton */}
             <div className="h-6 w-48 bg-bg-tertiary rounded animate-pulse" />
@@ -127,14 +127,14 @@ export const Product = ({ id }: ProductProps) => {
         </div>
 
         {/* Image carousel skeleton */}
-        <div className="px-4 sm:px-6 py-4">
+        <div className="px-4 sm:px-6 py-2">
           <div className="max-w-4xl mx-auto">
             <div className="w-full aspect-video bg-bg-tertiary rounded-xl animate-pulse" />
           </div>
         </div>
 
         {/* Content skeleton */}
-        <div className="px-4 sm:px-6 py-4">
+        <div className="px-4 sm:px-6 py-2">
           <div className="max-w-2xl mx-auto flex flex-col gap-3">
             <div className="h-4 w-full bg-bg-tertiary rounded animate-pulse" />
             <div className="h-4 w-full bg-bg-tertiary rounded animate-pulse" />
@@ -160,13 +160,13 @@ export const Product = ({ id }: ProductProps) => {
   return (
     <div className="flex flex-col animate-slide-up">
       {/* Main Content - Centered Layout */}
-      <div className="px-4 sm:px-6 py-4">
-        <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-2">
+      <div className="px-4 sm:px-6 py-3">
+        <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-1.5">
           {/* Logo */}
           <img
             src={product.logo}
             alt={product.title}
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shadow-md"
+            className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover shadow-md"
           />
 
           {/* Title */}
@@ -210,7 +210,7 @@ export const Product = ({ id }: ProductProps) => {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3 mt-2">
+          <div className="flex items-center gap-2 mt-1">
             {product.link && (
               <button
                 onClick={() => navigateTo(product.link)}
@@ -241,7 +241,7 @@ export const Product = ({ id }: ProductProps) => {
 
       {/* Image Carousel */}
       {product.images.length > 0 && (
-        <div className="px-4 sm:px-6 py-4">
+        <div className="px-4 sm:px-6 py-2">
           <div className="max-w-4xl mx-auto">
             <div className="relative w-full aspect-video bg-bg-tertiary rounded-xl overflow-hidden group">
               <img
@@ -288,7 +288,7 @@ export const Product = ({ id }: ProductProps) => {
 
             {/* Dots Indicator */}
             {product.images.length > 1 && (
-              <div className="flex justify-center gap-2 mt-3">
+              <div className="flex justify-center gap-1.5 mt-2">
                 {product.images.map((_, index) => (
                   <button
                     key={index}
@@ -309,18 +309,16 @@ export const Product = ({ id }: ProductProps) => {
 
       {/* Readme/Additional Content */}
       {product.readme && (
-        <div className="px-4 sm:px-6 py-4">
+        <div className="px-4 sm:px-6 py-2">
           <div className="max-w-2xl mx-auto">
-            <p className="text-text-secondary text-sm whitespace-pre-wrap">
-              {product.readme}
-            </p>
+            <p className="text-text-secondary text-sm whitespace-pre-wrap">{product.readme}</p>
           </div>
         </div>
       )}
 
       {/* Footer */}
-      <div className="px-4 sm:px-6 pt-4">
-        <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-4 border-t border-border-secondary">
+      <div className="px-4 sm:px-6 pt-2">
+        <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pt-2 border-t border-border-secondary">
           <p className="text-sm text-text-tertiary flex items-center gap-1.5">
             <FiUser className="w-4 h-4" />
             <button

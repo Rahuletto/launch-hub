@@ -8,7 +8,7 @@ export default defineConfig({
   logLevel: 'warn',
   build: {
     outDir: '../../dist/client',
-    emptyOutDir: true,
+    emptyOutDir: false,
     sourcemap: true,
     rollupOptions: {
       input: {

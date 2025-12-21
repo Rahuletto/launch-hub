@@ -14,7 +14,9 @@ export type Route =
   | { page: 'submit'; editProductId?: string }
   | { page: 'account'; username: string }
   | { page: 'mod' }
-  | { page: 'explore'; category?: string; tag?: string };
+  | { page: 'explore'; category?: string; tag?: string }
+  | { page: 'terms' }
+  | { page: 'privacy' };
 
 type HistoryEntry = {
   route: Route;
@@ -54,6 +56,14 @@ const parseHash = (): Route => {
 
   if (hash === '/mod') {
     return { page: 'mod' };
+  }
+
+  if (hash === '/terms') {
+    return { page: 'terms' };
+  }
+
+  if (hash === '/privacy') {
+    return { page: 'privacy' };
   }
 
   const editMatch = hash.match(/^\/submit\/(.+)$/);
@@ -105,6 +115,10 @@ const routeToPath = (route: Route): string => {
       const query = params.toString();
       return query ? `/explore?${query}` : '/explore';
     }
+    case 'terms':
+      return '/terms';
+    case 'privacy':
+      return '/privacy';
     default:
       return '/';
   }

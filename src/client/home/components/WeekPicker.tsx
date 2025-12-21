@@ -264,7 +264,7 @@ export const WeekPicker = () => {
     return () => clearInterval(interval);
   }, [updateCountdown]);
 
-const scroll = (direction: 'left' | 'right') => {
+  const scroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
       const scrollAmount = direction === 'left' ? -200 : 200;
       scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
@@ -392,14 +392,14 @@ const scroll = (direction: 'left' | 'right') => {
   }, [launchPeriod]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 px-2 sm:px-3 pt-3 border-b border-border-secondary">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1 border-b border-border-secondary">
         {/* View Mode Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-b-gray-200 px-2">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 py-0.5 border-b border-b-gray-200 px-3">
           <div className="flex items-center justify-start gap-2">
-            <span className="text-lg font-bold text-text-primary">{formatSelectedDate()}</span>
+            <span className="text-base font-bold text-text-primary">{formatSelectedDate()}</span>
 
-            <div className="text-sm text-text-secondary text-left sm:text-right">
+            <div className="text-xs text-text-secondary text-left sm:text-right">
               Voting {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
             </div>
           </div>
@@ -408,7 +408,7 @@ const scroll = (direction: 'left' | 'right') => {
               <button
                 key={option.value}
                 onClick={() => setViewMode(option.value)}
-                className={`border-b-2 py-1 cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 ${
+                className={`border-b-2 py-0.5 cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 ${
                   viewMode === option.value
                     ? 'border-text-primary text-text-primary font-medium'
                     : 'text-text-secondary border-transparent'

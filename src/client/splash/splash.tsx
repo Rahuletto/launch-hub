@@ -252,7 +252,7 @@ export const Splash = () => {
         className="absolute inset-0 flex flex-col justify-end items-center pointer-events-none"
         style={{
           background:
-            'linear-gradient(to bottom, transparent 0%, transparent 20%, rgba(255,255,255,0.6) 45%, rgba(255,255,255,0.95) 65%, white 100%)',
+            'linear-gradient(to bottom, transparent 0%, transparent 10%, rgba(255,255,255,0.4) 30%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.95) 70%, white 100%)',
         }}
       >
         <div className="flex flex-col items-center gap-4 pb-8 px-6 w-full max-w-md pointer-events-auto">
@@ -272,7 +272,12 @@ export const Splash = () => {
               onClick={handleStartVoting}
               className="flex items-center justify-center gap-2 px-4 py-3.5 bg-accent rounded-full shadow-lg font-semibold text-white cursor-pointer hover:shadow-xl transition-all hover:scale-105 max-w-xs"
             >
-              <Icon name="upvote" variant="fill" className="w-5 h-5 text-white" />
+              <img
+                src="icon.svg"
+                alt=""
+                className="w-5 h-5"
+                style={{ filter: 'brightness(0) invert(1)' }}
+              />
               START VOTING
             </button>
             <button
