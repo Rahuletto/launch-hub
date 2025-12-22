@@ -340,7 +340,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold">Categories</h2>
-        <p className="text-sm text-text-tertiary">Manage categories for product listings.</p>
+        <p className="text-sm text-text-tertiary">Manage categories for launches.</p>
       </div>
 
       <div className="flex gap-2">
@@ -550,7 +550,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
           <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md p-4">
             <h3 className="text-lg font-semibold mb-4">Merge "{mergeTarget}"</h3>
             <p className="text-sm text-text-secondary mb-4">
-              Select a category to merge "{mergeTarget}" into. All products will be reassigned.
+              Select a category to merge "{mergeTarget}" into. All launches will be reassigned.
             </p>
             <select
               value={mergeInto}
@@ -635,11 +635,11 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
               Are you sure you want to delete <strong>"{deleteConfirmCategory}"</strong>?
             </p>
             <p className="text-text-tertiary text-xs">
-              Products using this category will be moved to "Others" with "{deleteConfirmCategory}"
+              Launches using this category will be moved to "Others" with "{deleteConfirmCategory}"
               as their subcategory.
             </p>
             <div className="bg-warning/10 border border-warning/30 rounded-lg p-3 text-warning text-xs">
-              <strong>Tip:</strong> Consider using "Merge Into..." instead to reassign products to
+              <strong>Tip:</strong> Consider using "Merge Into..." instead to reassign launches to
               an existing category.
             </div>
           </div>

@@ -1,6 +1,6 @@
 **Effective Date:** January 1, 2026
 
-This Privacy Policy describes how **Launch-hub-app** ("we," "us," or "the App") handles data. By using the App, you agree to the collection and use of information as described below.
+This Privacy Policy describes how **LaunchHub** ("we," "us," or "the App") handles data. By using the App, you agree to the collection and use of information as described below.
 
 ### 1. Information We Collect
 

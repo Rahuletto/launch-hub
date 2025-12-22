@@ -87,7 +87,7 @@ export const Home = () => {
         <div className="flex gap-2 sm:gap-3 flex-col w-full max-w-4xl">
           {filteredProducts.length === 0 ? (
             <div className="text-center py-6 sm:py-8 text-text-tertiary text-sm sm:text-base flex flex-col gap-2">
-              <p>No products found for this period</p>
+              <p>No launches found for this period</p>
             </div>
           ) : (
             <div className="flex flex-col">

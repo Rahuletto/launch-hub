@@ -10,6 +10,9 @@
       },
       "home": {
         "entry": "home.html"
+      },
+      "explore": {
+        "entry": "explore.html"
       }
     }
   },

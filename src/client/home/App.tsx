@@ -3,7 +3,7 @@ import { Header } from './components/Header';
 import { Modal } from './components/Modal';
 import { AppProvider, useApp, useLaunchPeriod } from './context/AppContext';
 import { DatePickerProvider } from './context/DatePickerContext';
-import { RouterProvider, useRoute } from './context/RouterContext';
+import { RouterProvider, useRoute, Route } from './context/RouterContext';
 import { ProductProvider } from './context/ProductContext';
 import { ModalProvider, useModal } from './context/ModalContext';
 import { Router } from './Router';
@@ -91,11 +91,15 @@ const DatePickerWrapper = ({ children }: { children: ReactNode }) => {
   return <DatePickerProvider initialViewMode={initialViewMode}>{children}</DatePickerProvider>;
 };
 
-export const App = () => {
+type AppProps = {
+  defaultRoute?: Route | undefined;
+};
+
+export const App = ({ defaultRoute }: AppProps) => {
   return (
     <AppProvider>
       <DatePickerWrapper>
-        <RouterProvider>
+        <RouterProvider defaultRoute={defaultRoute}>
           <ProductProvider>
             <ModalProvider>
               <AppContent />

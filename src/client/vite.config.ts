@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         splash: 'splash.html',
         home: 'home.html',
+        explore: 'explore.html',
       },
       output: {
         entryFileNames: '[name].js',

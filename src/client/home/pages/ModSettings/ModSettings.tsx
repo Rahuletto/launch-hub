@@ -83,41 +83,41 @@ export const ModSettings = () => {
   const [messageBody, setMessageBody] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
 
-  // Tab scroll navigation
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const [showLeftArrow, setShowLeftArrow] = useState(false);
-  const [showRightArrow, setShowRightArrow] = useState(false);
+  // Tab overflow menu
+  const [showTabDropdown, setShowTabDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const [visibleTabCount, setVisibleTabCount] = useState(7); // Start with all visible
 
-  const updateArrowVisibility = useCallback(() => {
-    if (tabsRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = tabsRef.current;
-      setShowLeftArrow(scrollLeft > 0);
-      setShowRightArrow(scrollLeft + clientWidth < scrollWidth - 1);
-    }
+  // Calculate how many tabs fit
+  useEffect(() => {
+    const calculateVisibleTabs = () => {
+      if (!tabsContainerRef.current) return;
+      const containerWidth = tabsContainerRef.current.offsetWidth;
+      // Reserve ~60px for the "more" button
+      const moreButtonWidth = 60;
+      const availableWidth = containerWidth - moreButtonWidth;
+      // Estimate ~90px per tab on average
+      const estimatedTabWidth = 90;
+      const maxTabs = Math.max(1, Math.floor(availableWidth / estimatedTabWidth));
+      setVisibleTabCount(maxTabs);
+    };
+
+    calculateVisibleTabs();
+    window.addEventListener('resize', calculateVisibleTabs);
+    return () => window.removeEventListener('resize', calculateVisibleTabs);
   }, []);
 
-  const scrollTabs = (direction: 'left' | 'right') => {
-    if (tabsRef.current) {
-      const scrollAmount = 150;
-      tabsRef.current.scrollBy({
-        left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth',
-      });
-    }
-  };
-
+  // Close dropdown when clicking outside
   useEffect(() => {
-    updateArrowVisibility();
-    const tabsEl = tabsRef.current;
-    if (tabsEl) {
-      tabsEl.addEventListener('scroll', updateArrowVisibility);
-      window.addEventListener('resize', updateArrowVisibility);
-      return () => {
-        tabsEl.removeEventListener('scroll', updateArrowVisibility);
-        window.removeEventListener('resize', updateArrowVisibility);
-      };
-    }
-  }, [updateArrowVisibility]);
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowTabDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const isMod = data?.isMod ?? false;
   const isAdmin = data?.isAdmin ?? false;
@@ -461,7 +461,7 @@ export const ModSettings = () => {
     { id: 'admins', label: 'Admins', modOnly: true },
     { id: 'reviews', label: 'Reviews' },
     { id: 'launch-queue', label: 'Launch Queue' },
-    { id: 'manage-listings', label: 'Manage Listings' },
+    { id: 'manage-listings', label: 'Listings' },
   ];
 
   const sortedReviewProducts = [...reviewProducts].sort((a, b) => {
@@ -549,35 +549,29 @@ export const ModSettings = () => {
   const displayedScheduledCount = queueDisplayCount;
 
   return (
-    <div className="flex flex-col min-h-screen px-6 py-3">
-      <div className="max-w-4xl mx-auto w-full">
-        <h1 className="text-2xl font-bold mb-2">Moderation Settings</h1>
+    <div className="flex flex-col min-h-screen py-3">
+      <div className="max-w-4xl mx-auto w-full px-6">
+        <h1 className="text-lg font-bold mb-2">Moderation Settings</h1>
 
         {error && <div className="mb-4 p-3 bg-error/10 text-error rounded-lg text-sm">{error}</div>}
         {success && (
           <div className="mb-4 p-3 bg-success/10 text-success rounded-lg text-sm">{success}</div>
         )}
+      </div>
 
-        <div className="relative flex items-center border-b border-border-secondary mb-3">
-          {/* Left Arrow */}
-          {showLeftArrow && (
-            <button
-              onClick={() => scrollTabs('left')}
-              className="absolute left-0 z-10 p-1 bg-bg-primary hover:bg-bg-hover rounded-full shadow-md cursor-pointer"
-            >
-              <HiChevronLeft className="w-5 h-5" />
-            </button>
-          )}
-
-          {/* Tabs Container */}
-          <div ref={tabsRef} className="flex items-center overflow-x-auto scrollbar-hide mx-6">
+      {/* Tabs with overflow menu */}
+      <div className="relative border-b border-border-secondary mb-3">
+        <div className="max-w-4xl mx-auto px-6" ref={tabsContainerRef}>
+          <div className="flex items-center gap-4">
+            {/* Visible tabs */}
             {tabs
               .filter((tab) => !tab.modOnly || isMod)
+              .slice(0, visibleTabCount)
               .map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-4 py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-2 ${
+                  className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-2 -mb-px ${
                     activeTab === tab.id
                       ? 'border-text-primary text-text-primary'
                       : 'border-transparent text-text-secondary hover:text-text-primary'
@@ -586,19 +580,57 @@ export const ModSettings = () => {
                   {tab.label}
                 </button>
               ))}
+
+            {/* Overflow menu */}
+            {tabs.filter((tab) => !tab.modOnly || isMod).length > visibleTabCount && (
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  onClick={() => setShowTabDropdown(!showTabDropdown)}
+                  className={`flex items-center gap-1 py-2 text-sm font-medium cursor-pointer transition-colors border-b-2 -mb-px ${
+                    tabs
+                      .filter((tab) => !tab.modOnly || isMod)
+                      .slice(visibleTabCount)
+                      .some((t) => t.id === activeTab)
+                      ? 'border-text-primary text-text-primary'
+                      : 'border-transparent text-text-secondary hover:text-text-primary'
+                  }`}
+                >
+                  More
+                  <HiChevronDown
+                    className={`w-4 h-4 transition-transform ${showTabDropdown ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {showTabDropdown && (
+                  <div className="absolute top-full right-0 mt-1 bg-bg-elevated border border-border-secondary rounded-lg shadow-lg z-50 overflow-hidden min-w-[140px]">
+                    {tabs
+                      .filter((tab) => !tab.modOnly || isMod)
+                      .slice(visibleTabCount)
+                      .map((tab) => (
+                        <button
+                          key={tab.id}
+                          onClick={() => {
+                            setActiveTab(tab.id);
+                            setShowTabDropdown(false);
+                          }}
+                          className={`w-full text-left px-4 py-2.5 text-sm cursor-pointer transition-colors ${
+                            activeTab === tab.id
+                              ? 'bg-accent/10 text-accent font-medium'
+                              : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-
-          {/* Right Arrow */}
-          {showRightArrow && (
-            <button
-              onClick={() => scrollTabs('right')}
-              className="absolute right-0 z-10 p-1 bg-bg-primary hover:bg-bg-hover rounded-full shadow-md cursor-pointer"
-            >
-              <HiChevronRight className="w-5 h-5" />
-            </button>
-          )}
         </div>
+      </div>
 
+      <div className="max-w-4xl mx-auto w-full px-6">
         {activeTab === 'rules' && (
           <RulesTab
             rules={editedRules}
@@ -1039,7 +1071,7 @@ export const ModSettings = () => {
                 <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
               </div>
             ) : scheduledProducts.length === 0 ? (
-              <p className="text-sm text-text-tertiary text-center py-8">No scheduled products</p>
+              <p className="text-sm text-text-tertiary text-center py-8">No scheduled launches</p>
             ) : (
               <div className="flex flex-col gap-4">
                 {Object.entries(groupedScheduledProducts).map(([dateKey, products]) => (
@@ -1259,7 +1291,7 @@ export const ModSettings = () => {
                 <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
               </div>
             ) : launchedProducts.length === 0 ? (
-              <p className="text-sm text-text-tertiary text-center py-8">No products found</p>
+              <p className="text-sm text-text-tertiary text-center py-8">No launches found</p>
             ) : (
               <div className="flex flex-col gap-3">
                 {displayedLaunchedProducts.map((product) => (
@@ -1387,14 +1419,14 @@ export const ModSettings = () => {
         isOpen={deleteConfirmProduct !== null}
         onClose={() => setDeleteConfirmProduct(null)}
         onConfirm={confirmDeleteProduct}
-        title="Delete Product"
+        title="Delete Item"
         message={
           <>
             Are you sure you want to delete <strong>{deleteConfirmProduct?.title}</strong>? This
             action cannot be undone.
           </>
         }
-        confirmText="Delete Product"
+        confirmText="Delete Item"
         variant="danger"
         loading={deleting}
       />

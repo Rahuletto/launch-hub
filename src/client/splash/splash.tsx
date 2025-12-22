@@ -25,7 +25,12 @@ const generatePreviewDays = () => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  for (let i = -7; i <= 7; i++) {
+  // Simulate a post created 10 days ago for preview purposes
+  const simulatedPostDate = new Date(today);
+  simulatedPostDate.setDate(simulatedPostDate.getDate() - 10);
+
+  // Generate 30 past days and 10 future days (matching home WeekPicker)
+  for (let i = -30; i <= 10; i++) {
     const date = new Date(today);
     date.setDate(date.getDate() + i);
     days.push({
@@ -33,7 +38,8 @@ const generatePreviewDays = () => {
       month: MONTHS[date.getMonth()],
       isToday: i === 0,
       isFuture: i > 0,
-      isFirstOfMonth: date.getDate() === 1 || i === -7,
+      isBeforePost: date < simulatedPostDate,
+      isFirstOfMonth: date.getDate() === 1 || i === -30,
     });
   }
   return days;
@@ -99,6 +105,22 @@ const StaticProductCard = ({ product }: { product: ProductData }) => (
 // Static WeekPicker for splash (non-interactive)
 const StaticWeekPicker = () => {
   const days = useMemo(() => generatePreviewDays(), []);
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+
+  // Scroll to center the current date on mount
+  useEffect(() => {
+    if (scrollRef.current) {
+      const container = scrollRef.current;
+      const todayElement = container.querySelector('[data-today="true"]');
+      if (todayElement) {
+        todayElement.scrollIntoView({
+          behavior: 'instant',
+          block: 'nearest',
+          inline: 'center',
+        });
+      }
+    }
+  }, []);
 
   return (
     <div className="flex flex-col gap-1 px-2 sm:px-3 pt-3 border-b border-border-secondary">
@@ -122,33 +144,43 @@ const StaticWeekPicker = () => {
         <div className="p-2 rounded-full flex-shrink-0">
           <FaChevronLeft className="w-3 h-3 text-text-tertiary" />
         </div>
-        <div className="flex gap-2 overflow-x-hidden flex-1">
+        <div
+          ref={scrollRef}
+          className="flex gap-2 overflow-x-auto scrollbar-hide flex-1"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
           <div className="flex items-center gap-1 flex-shrink-0">
-            {days.map((day, index) => (
-              <div key={index} className="flex items-center gap-1">
-                {day.isFirstOfMonth && (
-                  <div className="flex items-center px-2 py-1 text-text-primary font-medium text-sm">
-                    {day.month}
+            {days.map((day, index) => {
+              const isDisabled = day.isFuture || day.isBeforePost;
+              return (
+                <div key={index} className="flex items-center gap-1">
+                  {day.isFirstOfMonth && (
+                    <div
+                      className={`flex items-center px-2 py-1 font-medium text-sm ${day.isBeforePost ? 'text-text-muted' : 'text-text-primary'}`}
+                    >
+                      {day.month}
+                    </div>
+                  )}
+                  <div className="flex flex-col items-center justify-start">
+                    <div
+                      data-today={day.isToday}
+                      className={`flex flex-col items-center justify-center w-6 h-6 rounded-lg ${
+                        isDisabled
+                          ? 'opacity-50 text-text-muted'
+                          : day.isToday
+                            ? 'bg-accent/30 text-accent font-medium'
+                            : 'text-text-primary'
+                      }`}
+                    >
+                      <span className="text-sm font-medium">{day.day}</span>
+                    </div>
+                    <span
+                      className={`w-6 h-0.5 ${day.isToday ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-0.5`}
+                    />
                   </div>
-                )}
-                <div className="flex flex-col items-center justify-start">
-                  <div
-                    className={`flex flex-col items-center justify-center w-6 h-6 rounded-lg ${
-                      day.isFuture
-                        ? 'opacity-60 text-text-muted'
-                        : day.isToday
-                          ? 'bg-accent/30 text-accent font-medium'
-                          : 'text-text-primary'
-                    }`}
-                  >
-                    <span className="text-sm font-medium">{day.day}</span>
-                  </div>
-                  <span
-                    className={`w-6 h-0.5 ${day.isToday ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-0.5`}
-                  />
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
         <div className="p-2 rounded-full flex-shrink-0">
@@ -212,7 +244,7 @@ export const Splash = () => {
   };
 
   const handleExplore = (e: React.MouseEvent) => {
-    void requestExpandedMode(e.nativeEvent, 'home');
+    void requestExpandedMode(e.nativeEvent, 'explore');
   };
 
   return (
@@ -270,15 +302,15 @@ export const Splash = () => {
           <div className="flex flex-col items-center gap-3 w-full">
             <button
               onClick={handleStartVoting}
-              className="flex items-center justify-center gap-2 px-4 py-3.5 bg-accent rounded-full shadow-lg font-semibold text-white cursor-pointer hover:shadow-xl transition-all hover:scale-105 max-w-xs"
+              className="flex items-center justify-center gap-2 pl-1 px-4 bg-accent rounded-full shadow-lg font-semibold text-white cursor-pointer hover:shadow-xl transition-all hover:scale-105 max-w-xs"
             >
               <img
                 src="icon.svg"
                 alt=""
-                className="w-5 h-5"
+                className="w-8 h-8"
                 style={{ filter: 'brightness(0) invert(1)' }}
               />
-              START VOTING
+              <span className="py-2">START VOTING</span>
             </button>
             <button
               onClick={handleExplore}

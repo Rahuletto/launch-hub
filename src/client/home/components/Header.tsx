@@ -51,7 +51,7 @@ export const Header = () => {
         </button>
 
         <button
-          className={`${route.page === 'explore' && !isSubmitModalOpen ? 'text-text-primary' : 'text-text-secondary'} px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
+          className={`${isSubmitModalOpen ? 'text-text-primary' : 'text-text-secondary'} px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
           onClick={() => openSubmitModal()}
         >
           Submit

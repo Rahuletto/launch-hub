@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { HiSortDescending } from 'react-icons/hi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { useProducts } from '../context/ProductContext';
@@ -10,18 +10,20 @@ import { Icon } from '../components/Icons';
 type ExploreTab = 'home' | 'categories' | 'launches';
 
 type ExploreProps = {
-  initialCategory?: string;
-  initialTag?: string;
+  initialCategory?: string | undefined;
+  initialTag?: string | undefined;
+  initialTab?: 'home' | 'categories' | 'launches' | undefined;
 };
 
-export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
+export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProps) => {
   const { products, loading, error } = useProducts();
   const { effective: effectiveCategories } = useCategories();
   const { effective: effectiveTags } = useTags();
 
-  // If we have initial filters, start on launches tab
+  // Determine initial tab: use initialTab if provided, otherwise check for filters
   const hasInitialFilters = !!(initialCategory || initialTag);
-  const [activeTab, setActiveTab] = useState<ExploreTab>(hasInitialFilters ? 'launches' : 'home');
+  const defaultTab = initialTab || (hasInitialFilters ? 'launches' : 'home');
+  const [activeTab, setActiveTab] = useState<ExploreTab>(defaultTab);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>(initialCategory || 'all');
   const [tagFilter, setTagFilter] = useState<string>(initialTag || 'all');
@@ -30,6 +32,7 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
   const [displayCount, setDisplayCount] = useState(10);
 
   const carouselRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
   // Update filters when URL params change
   useEffect(() => {
@@ -128,9 +131,32 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
   const hasMore =
     displayCount < (activeTab === 'home' ? topLaunches.length : filteredProducts.length);
 
-  const handleLoadMore = () => {
+  const handleLoadMore = useCallback(() => {
     setDisplayCount((prev) => prev + 10);
-  };
+  }, []);
+
+  // Infinite scroll with IntersectionObserver
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasMore) {
+          handleLoadMore();
+        }
+      },
+      { threshold: 0.1, rootMargin: '100px' }
+    );
+
+    const currentRef = loadMoreRef.current;
+    if (currentRef) {
+      observer.observe(currentRef);
+    }
+
+    return () => {
+      if (currentRef) {
+        observer.unobserve(currentRef);
+      }
+    };
+  }, [hasMore, handleLoadMore]);
 
   const handleCategoryClick = (categoryName: string) => {
     setCategoryFilter(categoryName);
@@ -407,7 +433,7 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                   {/* Product List */}
                   {displayedProducts.length === 0 ? (
                     <div className="text-center py-8 text-text-tertiary bg-bg-secondary rounded-xl text-sm">
-                      No products found.
+                      No launches found.
                     </div>
                   ) : displayMode === 'grid' ? (
                     <>
@@ -417,12 +443,11 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                         ))}
                       </div>
                       {hasMore && (
-                        <button
-                          onClick={handleLoadMore}
-                          className="mt-4 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
-                        >
-                          Load More ({topLaunches.length - displayCount} remaining)
-                        </button>
+                        <div ref={loadMoreRef} className="flex justify-center py-4">
+                          <div className="animate-pulse text-text-tertiary text-sm">
+                            Loading more...
+                          </div>
+                        </div>
                       )}
                     </>
                   ) : (
@@ -433,12 +458,11 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                         ))}
                       </div>
                       {hasMore && (
-                        <button
-                          onClick={handleLoadMore}
-                          className="mt-4 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
-                        >
-                          Load More ({topLaunches.length - displayCount} remaining)
-                        </button>
+                        <div ref={loadMoreRef} className="flex justify-center py-4">
+                          <div className="animate-pulse text-text-tertiary text-sm">
+                            Loading more...
+                          </div>
+                        </div>
                       )}
                     </>
                   )}
@@ -588,12 +612,11 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                       ))}
                     </div>
                     {hasMore && (
-                      <button
-                        onClick={handleLoadMore}
-                        className="mt-4 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
-                      >
-                        Load More ({filteredProducts.length - displayCount} remaining)
-                      </button>
+                      <div ref={loadMoreRef} className="flex justify-center py-4">
+                        <div className="animate-pulse text-text-tertiary text-sm">
+                          Loading more...
+                        </div>
+                      </div>
                     )}
                   </>
                 ) : (
@@ -604,12 +627,11 @@ export const Explore = ({ initialCategory, initialTag }: ExploreProps) => {
                       ))}
                     </div>
                     {hasMore && (
-                      <button
-                        onClick={handleLoadMore}
-                        className="mt-4 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
-                      >
-                        Load More ({filteredProducts.length - displayCount} remaining)
-                      </button>
+                      <div ref={loadMoreRef} className="flex justify-center py-4">
+                        <div className="animate-pulse text-text-tertiary text-sm">
+                          Loading more...
+                        </div>
+                      </div>
                     )}
                   </>
                 )}

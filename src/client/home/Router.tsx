@@ -21,7 +21,9 @@ export const Router = () => {
     case 'mod':
       return <ModSettings />;
     case 'explore':
-      return <Explore initialCategory={route.category} initialTag={route.tag} />;
+      return (
+        <Explore initialCategory={route.category} initialTag={route.tag} initialTab={route.tab} />
+      );
     case 'terms':
       return <Terms />;
     case 'privacy':

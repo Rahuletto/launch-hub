@@ -734,7 +734,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           <div className="flex flex-col gap-4">
             <h2 className="text-xl font-bold">Schedule Launch</h2>
             <p className="text-sm text-text-secondary">
-              Choose when your product will be visible to the community.
+              Choose when your launch will be visible to the community.
             </p>
 
             <LaunchDatePicker

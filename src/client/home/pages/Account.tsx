@@ -207,7 +207,7 @@ export const Account = ({ username }: AccountProps) => {
         {/* Products list */}
         {products.length === 0 ? (
           <div className="text-center py-10 sm:py-12 text-text-tertiary text-sm sm:text-base">
-            <p>No products found</p>
+            <p>No launches found</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -341,7 +341,7 @@ export const Account = ({ username }: AccountProps) => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md">
             <div className="flex items-center justify-between p-4 border-b border-border-secondary">
-              <h3 className="text-lg font-semibold">Delete Product</h3>
+              <h3 className="text-lg font-semibold">Delete Item</h3>
               <button
                 onClick={() => setShowDeleteModal(false)}
                 className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer"

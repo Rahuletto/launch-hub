@@ -13,6 +13,7 @@ type WeekData = {
   dateRange: string;
   isFuture: boolean;
   isCurrentWeek: boolean;
+  isBeforePost: boolean;
 };
 
 type DayData = {
@@ -21,6 +22,7 @@ type DayData = {
   month: string;
   isToday: boolean;
   isFuture: boolean;
+  isBeforePost: boolean;
 };
 
 type MonthData = {
@@ -29,6 +31,7 @@ type MonthData = {
   year: number;
   isFuture: boolean;
   isCurrentMonth: boolean;
+  isBeforePost: boolean;
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -72,15 +75,13 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
     weekStart.setDate(weekStart.getDate() + i * 7);
     weekStart.setHours(0, 0, 0, 0);
 
-    // Skip weeks before post creation
-    if (weekStart < startOfPostWeek) continue;
-
     const weekEnd = new Date(weekStart);
     weekEnd.setDate(weekEnd.getDate() + 6);
     weekEnd.setHours(23, 59, 59, 999);
 
     const isCurrentWeek = i === 0;
     const isFuture = i > 0;
+    const isBeforePost = weekStart < startOfPostWeek;
 
     weeks.push({
       weekNumber: getWeekNumber(weekStart),
@@ -90,6 +91,7 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
       dateRange: formatDateRange(weekStart, weekEnd),
       isFuture,
       isCurrentWeek,
+      isBeforePost,
     });
   }
 
@@ -111,11 +113,9 @@ const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
     const date = new Date(todayNormalized);
     date.setDate(date.getDate() + i);
 
-    // Skip days before post creation
-    if (date < postDateNormalized) continue;
-
     const isToday = i === 0;
     const isFuture = i > 0;
+    const isBeforePost = date < postDateNormalized;
 
     days.push({
       date,
@@ -123,6 +123,7 @@ const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
       month: MONTHS[date.getMonth()]!,
       isToday,
       isFuture,
+      isBeforePost,
     });
   }
 
@@ -144,12 +145,10 @@ const generateMonths = (today: Date, postCreatedAt: Date): MonthData[] => {
   for (let i = -PAST_MONTHS; i <= FUTURE_MONTHS; i++) {
     const date = new Date(currentYear, currentMonth + i, 1);
 
-    // Skip months before post creation
-    if (date < postDateNormalized) continue;
-
     const isFuture =
       date > today && (date.getMonth() !== currentMonth || date.getFullYear() !== currentYear);
     const isCurrentMonth = i === 0;
+    const isBeforePost = date < postDateNormalized;
 
     months.push({
       date,
@@ -157,6 +156,7 @@ const generateMonths = (today: Date, postCreatedAt: Date): MonthData[] => {
       year: date.getFullYear(),
       isFuture,
       isCurrentMonth,
+      isBeforePost,
     });
   }
 
@@ -292,17 +292,17 @@ export const WeekPicker = () => {
   }, [viewMode, selectedDate, weeks, days, months]);
 
   const handleDayClick = (day: DayData) => {
-    if (day.isFuture) return;
+    if (day.isFuture || day.isBeforePost) return;
     setSelectedDate(day.date);
   };
 
   const handleWeekClick = (week: WeekData) => {
-    if (week.isFuture) return;
+    if (week.isFuture || week.isBeforePost) return;
     setSelectedDate(week.startDate);
   };
 
   const handleMonthClick = (month: MonthData) => {
-    if (month.isFuture) return;
+    if (month.isFuture || month.isBeforePost) return;
     setSelectedDate(month.date);
   };
 
@@ -395,7 +395,7 @@ export const WeekPicker = () => {
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1 border-b border-border-secondary">
         {/* View Mode Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 py-0.5 border-b border-b-gray-200 px-3">
+        <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 py-0.5 border-b border-b-gray-200 px-3">
           <div className="flex items-center justify-start gap-2">
             <span className="text-base font-bold text-text-primary">{formatSelectedDate()}</span>
 
@@ -438,8 +438,9 @@ export const WeekPicker = () => {
             {viewMode === 'daily' && (
               <div className="flex items-center gap-1 flex-shrink-0">
                 {days.map((day, index) => {
-                  const isSelected = isSameDay(day.date, selectedDate) && !day.isFuture;
-                  const isCurrent = day.isToday && !day.isFuture;
+                  const isDisabled = day.isFuture || day.isBeforePost;
+                  const isSelected = isSameDay(day.date, selectedDate) && !isDisabled;
+                  const isCurrent = day.isToday && !isDisabled;
                   const isFirstOfMonth = day.day === 1 || index === 0;
                   return (
                     <div
@@ -447,18 +448,20 @@ export const WeekPicker = () => {
                       className="flex items-center gap-1"
                     >
                       {isFirstOfMonth && (
-                        <div className="sticky left-0 z-10 flex items-center px-2 py-1 text-text-primary font-medium text-sm">
+                        <div
+                          className={`sticky left-0 z-10 flex items-center px-2 py-1 font-medium text-sm ${day.isBeforePost ? 'text-text-muted' : 'text-text-primary'}`}
+                        >
                           {day.month}
                         </div>
                       )}
                       <div className="flex flex-col items-center justify-start">
                         <button
                           data-selected={isSelected}
-                          disabled={day.isFuture}
+                          disabled={isDisabled}
                           onClick={() => handleDayClick(day)}
                           className={`flex flex-col items-center justify-center w-6 h-6 rounded-lg transition-all duration-200 ${
-                            day.isFuture
-                              ? 'opacity-60 cursor-not-allowed text-text-muted'
+                            isDisabled
+                              ? 'opacity-50 cursor-not-allowed text-text-muted'
                               : isCurrent
                                 ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
                                 : 'text-text-primary hover:bg-bg-hover cursor-pointer'
@@ -478,27 +481,28 @@ export const WeekPicker = () => {
 
             {viewMode === 'weekly' &&
               weeks.map((week) => {
-                const isSelected = isSameWeek(week, selectedDate) && !week.isFuture;
-                const isCurrent = week.isCurrentWeek && !week.isFuture;
+                const isDisabled = week.isFuture || week.isBeforePost;
+                const isSelected = isSameWeek(week, selectedDate) && !isDisabled;
+                const isCurrent = week.isCurrentWeek && !isDisabled;
                 return (
                   <div
                     key={week.weekNumber}
-                    className={`flex flex-col items-center justify-start ${week.isFuture ? 'opacity-50' : ''}`}
+                    className={`flex flex-col items-center justify-start ${isDisabled ? 'opacity-50' : ''}`}
                   >
                     <button
                       data-selected={isSelected}
-                      disabled={week.isFuture}
+                      disabled={isDisabled}
                       onClick={() => handleWeekClick(week)}
                       className={`flex flex-col items-center px-2 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
-                        week.isFuture
-                          ? 'bg-transparent cursor-not-allowed'
+                        isDisabled
+                          ? 'bg-transparent cursor-not-allowed text-text-muted'
                           : isCurrent
                             ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
                             : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                       } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
                     >
                       <span
-                        className={`text-sm ${isCurrent ? 'text-accent font-medium' : isSelected ? 'text-text-primary font-bold' : 'text-text-primary'}`}
+                        className={`text-sm ${isDisabled ? 'text-text-muted' : isCurrent ? 'text-accent font-medium' : isSelected ? 'text-text-primary font-bold' : 'text-text-primary'}`}
                       >
                         {week.label}
                       </span>
@@ -512,27 +516,28 @@ export const WeekPicker = () => {
 
             {viewMode === 'monthly' &&
               months.map((month) => {
-                const isSelected = isSameMonth(month.date, selectedDate) && !month.isFuture;
-                const isCurrent = month.isCurrentMonth && !month.isFuture;
+                const isDisabled = month.isFuture || month.isBeforePost;
+                const isSelected = isSameMonth(month.date, selectedDate) && !isDisabled;
+                const isCurrent = month.isCurrentMonth && !isDisabled;
                 return (
                   <div
                     key={`${month.year}-${month.month}`}
-                    className={`flex flex-col items-center justify-start ${month.isFuture ? 'opacity-50' : ''}`}
+                    className={`flex flex-col items-center justify-start ${isDisabled ? 'opacity-50' : ''}`}
                   >
                     <button
                       data-selected={isSelected}
-                      disabled={month.isFuture}
+                      disabled={isDisabled}
                       onClick={() => handleMonthClick(month)}
                       className={`flex flex-col items-center px-2 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
-                        month.isFuture
-                          ? 'cursor-not-allowed'
+                        isDisabled
+                          ? 'cursor-not-allowed text-text-muted'
                           : isCurrent
                             ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
                             : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                       } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
                     >
                       <span
-                        className={`text-sm ${isCurrent ? 'text-accent font-medium' : isSelected ? 'font-bold' : ''}`}
+                        className={`text-sm ${isDisabled ? 'text-text-muted' : isCurrent ? 'text-accent font-medium' : isSelected ? 'font-bold' : ''}`}
                       >
                         {month.month} {month.year}
                       </span>

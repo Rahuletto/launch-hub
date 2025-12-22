@@ -14,7 +14,7 @@ export type Route =
   | { page: 'submit'; editProductId?: string }
   | { page: 'account'; username: string }
   | { page: 'mod' }
-  | { page: 'explore'; category?: string; tag?: string }
+  | { page: 'explore'; category?: string; tag?: string; tab?: 'home' | 'categories' | 'launches' }
   | { page: 'terms' }
   | { page: 'privacy' };
 
@@ -48,8 +48,12 @@ const parseHash = (): Route => {
       const params = new URLSearchParams(hash.slice(queryStart));
       const category = params.get('category');
       const tag = params.get('tag');
+      const tab = params.get('tab');
       if (category) exploreRoute.category = decodeURIComponent(category);
       if (tag) exploreRoute.tag = decodeURIComponent(tag);
+      if (tab === 'home' || tab === 'categories' || tab === 'launches') {
+        exploreRoute.tab = tab;
+      }
     }
     return exploreRoute;
   }
@@ -112,6 +116,7 @@ const routeToPath = (route: Route): string => {
       const params = new URLSearchParams();
       if (route.category) params.set('category', route.category);
       if (route.tag) params.set('tag', route.tag);
+      if (route.tab) params.set('tab', route.tab);
       const query = params.toString();
       return query ? `/explore?${query}` : '/explore';
     }
@@ -126,10 +131,22 @@ const routeToPath = (route: Route): string => {
 
 type RouterProviderProps = {
   children: ReactNode;
+  defaultRoute?: Route | undefined;
 };
 
-export const RouterProvider = ({ children }: RouterProviderProps) => {
-  const [route, setRoute] = useState<Route>(parseHash);
+export const RouterProvider = ({ children, defaultRoute }: RouterProviderProps) => {
+  // Use defaultRoute if hash is empty/root, otherwise parse hash
+  const getInitialRoute = (): Route => {
+    const hash = window.location.hash.slice(1);
+    if ((!hash || hash === '/') && defaultRoute) {
+      // Set the hash to match the default route without triggering navigation
+      window.history.replaceState(null, '', '#' + routeToPath(defaultRoute));
+      return defaultRoute;
+    }
+    return parseHash();
+  };
+
+  const [route, setRoute] = useState<Route>(getInitialRoute);
   const historyStack = useRef<HistoryEntry[]>([]);
   const isNavigatingBack = useRef(false);
   const pendingScrollPosition = useRef<number | null>(null);
