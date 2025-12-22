@@ -1,9 +1,15 @@
 import { ChangeEvent, FormEvent, useState, useEffect, useMemo } from 'react';
 import { useNavigate } from '../context/RouterContext';
-import { useUser, useCategories, useTags, useApp, useLaunchPeriod } from '../context/AppContext';
+import {
+  useUser,
+  useCategories,
+  useTags,
+  useApp,
+  useLaunchPeriod,
+  useRules,
+} from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
 import { useShowToast } from '../utils/toast';
-import { DEFAULT_RULES, SubredditSettings } from '../../../shared/types/api';
 import { HiChevronRight, HiChevronLeft, HiCheck } from 'react-icons/hi';
 import { DevvitImagePicker } from '../components/DevvitImagePicker';
 import { DevvitMultiImagePicker } from '../components/DevvitMultiimagePicker';
@@ -31,7 +37,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [settings, setSettings] = useState<SubredditSettings | null>(null);
+  const rules = useRules();
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [customCategorySuggestions, setCustomCategorySuggestions] = useState<string[]>([]);
   const [customTagSuggestions, setCustomTagSuggestions] = useState<string[]>([]);
@@ -70,21 +76,6 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
     }
     return uiStep;
   };
-
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await fetch('/api/settings');
-        if (res.ok) {
-          const data = await res.json();
-          setSettings(data);
-        }
-      } catch (err) {
-        console.error('Error fetching settings:', err);
-      }
-    };
-    void fetchSettings();
-  }, []);
 
   // Fetch custom categories/tags from existing products as suggestions
   useEffect(() => {
@@ -163,7 +154,6 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
     void fetchProduct();
   }, [editProductId, canManage]);
 
-  const effectiveRules = settings?.rules ?? DEFAULT_RULES;
   const categories =
     effectiveCategories.length > 0
       ? [...effectiveCategories, 'Other']
@@ -382,7 +372,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
             <div className="bg-bg-secondary rounded-lg p-4">
               <h3 className="font-semibold mb-3">Rules</h3>
               <ul className="space-y-2">
-                {effectiveRules.map((rule, index) => (
+                {rules.map((rule, index) => (
                   <li key={index} className="flex items-start gap-2 text-sm text-text-secondary">
                     <span className="text-accent font-medium">{index + 1}.</span>
                     {rule}
@@ -801,7 +791,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           {renderStep()}
 
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-4 pt-4 border-t border-border-secondary">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-1">
             {step > 0 && (
               <button
                 type="button"

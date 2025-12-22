@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useCallback, useState } from 'react';
-import { Icon } from './Icons';
+import { HiXMark } from 'react-icons/hi2';
 
 type ModalProps = {
   isOpen: boolean;
@@ -61,15 +61,15 @@ export const Modal = ({ isOpen, onClose, children, title, showHeader = true }: M
         {/* Close button - always visible at top right */}
         <button
           onClick={handleClose}
-          className="absolute top-0 right-3 z-20 hover:bg-bg-hover rounded-full cursor-pointer transition-colors"
+          className="absolute top-3 right-3 z-20 cursor-pointer transition-colors"
           aria-label="Close"
         >
-          <Icon name="clear" variant="fill" className="w-5 h-5 text-text-tertiary" />
+          <HiXMark className="w-5 h-5 text-text-tertiary" />
         </button>
 
         {/* Optional Header */}
         {showHeader && title && (
-          <div className="sticky top-0 z-10 flex items-center justify-between px-4 bg-bg-primary/95 backdrop-blur-sm border-b border-border-secondary">
+          <div className="sticky top-2 z-10 flex items-center justify-between px-4 bg-bg-primary/95 backdrop-blur-sm border-b border-border-secondary">
             <h2 className="text-lg font-semibold text-text-primary truncate">{title}</h2>
             <div className="w-9" /> {/* Spacer for close button */}
           </div>

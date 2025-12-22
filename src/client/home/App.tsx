@@ -25,11 +25,7 @@ const ModalRenderer = () => {
 
   if (modalState.type === 'submit') {
     return (
-      <Modal
-        isOpen
-        onClose={closeModal}
-        title={modalState.editProductId ? 'Edit Launch' : 'Submit a Launch'}
-      >
+      <Modal isOpen onClose={closeModal} showHeader={false}>
         <Submit editProductId={modalState.editProductId} onSuccess={closeModal} />
       </Modal>
     );

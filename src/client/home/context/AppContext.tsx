@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { InitResponse, LaunchPeriod } from '../../../shared/types/api';
+import {
+  InitResponse,
+  LaunchPeriod,
+  SubredditSettings,
+  DEFAULT_RULES,
+} from '../../../shared/types/api';
 
 type PostSettingsResponse = {
   postId: string;
@@ -33,6 +38,7 @@ type AppData = {
   enabledCategories: string[] | null;
   enabledTags: string[] | null;
   postCreatedAt: string;
+  rules: string[];
 };
 
 type AppContextValue = {
@@ -56,9 +62,10 @@ export const AppProvider = ({ children }: AppProviderProps) => {
   useEffect(() => {
     const fetchInit = async () => {
       try {
-        const [initRes, settingsRes] = await Promise.all([
+        const [initRes, settingsRes, subredditSettingsRes] = await Promise.all([
           fetch('/api/init'),
           fetch('/api/post-settings'),
+          fetch('/api/settings'),
         ]);
 
         if (!initRes.ok) {
@@ -86,6 +93,11 @@ export const AppProvider = ({ children }: AppProviderProps) => {
           postSettings = await settingsRes.json();
         }
 
+        let subredditSettings: SubredditSettings | null = null;
+        if (subredditSettingsRes.ok) {
+          subredditSettings = await subredditSettingsRes.json();
+        }
+
         setData({
           postId: initJson.postId,
           username: initJson.username,
@@ -104,6 +116,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
           enabledCategories: postSettings.enabledCategories,
           enabledTags: postSettings.enabledTags,
           postCreatedAt: postSettings.postCreatedAt,
+          rules: subredditSettings?.rules ?? DEFAULT_RULES,
         });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unknown error');
@@ -200,4 +213,9 @@ export const usePostTitle = () => {
 export const usePostCreatedAt = () => {
   const { data } = useApp();
   return data?.postCreatedAt ?? new Date().toISOString();
+};
+
+export const useRules = () => {
+  const { data } = useApp();
+  return data?.rules ?? DEFAULT_RULES;
 };
