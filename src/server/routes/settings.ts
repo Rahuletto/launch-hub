@@ -118,18 +118,7 @@ router.post('/api/admins', async (req, res): Promise<void> => {
       await reddit.modMail.createConversation({
         to: adminUsername,
         subject: `You've been added as a LaunchHub admin for r/${subredditName}`,
-        body: `Hi u/${adminUsername},
-
-You have been granted admin access to LaunchHub on r/${subredditName} by u/${username}.
-
-As an admin, you can:
-- Review and approve product submissions
-- Manage product listings
-- Access moderation settings
-
-Visit the subreddit to start managing products!
-
-— The LaunchHub Team`,
+        body: `You’ve been added as an administrator of the 'Launchhub' app in r/${subredditName}. Access it here:/r/${subredditName}`,
         isAuthorHidden: false,
         subredditName: subredditName,
       });
@@ -148,18 +137,7 @@ Visit the subreddit to start managing products!
         await reddit.sendPrivateMessage({
           to: adminUsername,
           subject: `You've been added as a LaunchHub admin for r/${subredditName}`,
-          text: `Hi u/${adminUsername},
-
-You have been granted admin access to LaunchHub on r/${subredditName} by u/${username}.
-
-As an admin, you can:
-- Review and approve product submissions
-- Manage product listings
-- Access moderation settings
-
-Visit the subreddit to start managing products!
-
-— The LaunchHub Team`,
+          text: `You’ve been added as an administrator of the 'Launch-hub' app in r/${subredditName}. Access it here:/r/${subredditName}`,
         });
         console.log(`Successfully sent admin notification PM to ${adminUsername}`);
       } catch (pmError) {
