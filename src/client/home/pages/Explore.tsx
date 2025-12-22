@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { HiSortDescending } from 'react-icons/hi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
+import { BsHash } from 'react-icons/bs';
 import { useProducts } from '../context/ProductContext';
 import { useCategories, useTags } from '../context/AppContext';
 import { ProductCard, ProductGridCard } from '../components/Product';
@@ -66,9 +67,9 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     return known;
   }, [effectiveCategories, products]);
 
-  // Popular categories - limit to 4 for carousel
+  // Popular categories - sorted by items count
   const popularCategories = useMemo(() => {
-    return [...categoriesWithProducts].sort((a, b) => b.items.length - a.items.length).slice(0, 4);
+    return [...categoriesWithProducts].sort((a, b) => b.items.length - a.items.length);
   }, [categoriesWithProducts]);
 
   const filteredProducts = useMemo(() => {
@@ -165,13 +166,16 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
   const scrollCarousel = (direction: 'left' | 'right') => {
     if (carouselRef.current) {
-      const scrollAmount = direction === 'left' ? -350 : 350;
+      // Get the first card's width + gap for proper alignment
+      const firstCard = carouselRef.current.querySelector('[data-category-card]') as HTMLElement;
+      const cardWidth = firstCard ? firstCard.offsetWidth + 12 : 350; // 12 = gap-3
+      const scrollAmount = direction === 'left' ? -cardWidth * 2 : cardWidth * 2;
       carouselRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
     }
   };
 
   const renderCategoryCard = (entry: { name: string; items: typeof products }) => {
-    const visible = entry.items.slice(0, 5);
+    const visible = entry.items.slice(0, 6);
     const remaining = entry.items.length - visible.length;
 
     return (
@@ -205,14 +209,14 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
   return (
     <main className="min-h-screen">
-      <div className="max-w-5xl mx-auto flex flex-col gap-4 sm:gap-6">
+      <div className="max-w-5xl mx-auto flex flex-col gap-2 sm:gap-3">
         {/* Header with Tabs */}
         <header className="flex items-center justify-between border-b pt-1 border-border-secondary px-3">
           <h1 className="text-lg font-bold">Explore</h1>
           <div className="flex items-center gap-4 text-sm">
             <button
               onClick={() => setActiveTab('categories')}
-              className={`py-1 cursor-pointer border-b-2 transition-all duration-200 ${
+              className={`py-1 cursor-pointer border-b-[3px] transition-all duration-200 ${
                 activeTab === 'categories'
                   ? 'text-text-primary font-medium border-text-primary'
                   : 'text-text-tertiary border-transparent hover:text-text-secondary'
@@ -222,7 +226,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
             </button>
             <button
               onClick={() => setActiveTab('launches')}
-              className={`py-1 cursor-pointer transition-all border-b-2 duration-200 ${
+              className={`py-1 cursor-pointer transition-all border-b-[3px] duration-200 ${
                 activeTab === 'launches'
                   ? 'text-text-primary font-medium border-text-primary'
                   : 'text-text-tertiary border-transparent hover:text-text-secondary'
@@ -275,9 +279,9 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
               <>
                 {/* Popular Categories - 2x2 Grid Carousel */}
                 {popularCategories.length > 0 && (
-                  <section className="flex flex-col gap-3 px-3">
+                  <section className="flex flex-col gap-2 px-3">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-base font-semibold">Popular Categories</h2>
+                      <h2 className="text-base font-medium">Popular Categories</h2>
                       <button
                         onClick={() => setActiveTab('categories')}
                         className="text-sm text-text-tertiary hover:text-accent cursor-pointer transition-colors"
@@ -299,12 +303,16 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       {/* 2x2 Grid Carousel */}
                       <div
                         ref={carouselRef}
-                        className="overflow-x-auto scrollbar-hide scroll-smooth mx-6"
+                        className="overflow-x-auto scrollbar-hide scroll-smooth mx-1"
                         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                       >
-                        <div className="grid grid-rows-2 grid-flow-col gap-3 w-max">
+                        <div className="grid grid-rows-2 grid-flow-col gap-3 w-max snap-x snap-mandatory">
                           {popularCategories.map((cat) => (
-                            <div key={cat.name} className="w-[280px] sm:w-[300px]">
+                            <div
+                              key={cat.name}
+                              data-category-card
+                              className="w-[47vw] min-w-[260px] max-w-[400px] snap-start"
+                            >
                               {renderCategoryCard(cat)}
                             </div>
                           ))}
@@ -325,10 +333,10 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
                 {/* Top Launches */}
                 <div className="border-t border-border-secondary" />
-                <section className="flex flex-col gap-3 px-3">
+                <section className="flex flex-col gap-2 px-3">
                   {/* Header Row - Title, Grid/List Toggle, Search */}
                   <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-base sm:text-lg font-semibold">Top Launches</h2>
+                    <h2 className="text-base sm:text-lg font-medium">Top Launches</h2>
                     <div className="flex items-center gap-2">
                       {/* Grid/List Toggle - Hidden on mobile */}
                       <div className="hidden sm:flex items-center gap-2">
@@ -399,7 +407,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                     {/* Tag Filter */}
                     {effectiveTags.length > 0 && (
                       <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
-                        <Icon name="tag" variant="outline" className="w-4 h-4 text-text-tertiary" />
+                        <BsHash className="w-4 h-4 text-text-tertiary" />
                         <select
                           value={tagFilter}
                           onChange={(e) => setTagFilter(e.target.value)}
@@ -437,7 +445,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                     </div>
                   ) : displayMode === 'grid' ? (
                     <>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
                         {displayedProducts.map((product) => (
                           <ProductGridCard key={product.id} product={product} />
                         ))}
@@ -472,15 +480,52 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
             {/* CATEGORIES TAB */}
             {activeTab === 'categories' && (
-              <section className="flex flex-col gap-3 px-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base sm:text-lg font-semibold">All Categories</h2>
+              <section className="flex flex-col gap-2">
+                <div className="flex items-center justify-between px-3">
+                  <h2 className="text-base sm:text-lg font-medium">All Categories</h2>
                   <span className="text-xs text-text-tertiary">
                     {categoriesWithProducts.length} categories
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {categoriesWithProducts.map((entry) => renderCategoryCard(entry))}
+                <div className="relative">
+                  {/* Left Arrow */}
+                  <button
+                    onClick={() => {
+                      const el = document.getElementById('categories-scroll');
+                      if (el) el.scrollBy({ left: -350, behavior: 'smooth' });
+                    }}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
+                    aria-label="Scroll left"
+                  >
+                    <FaChevronLeft className="w-3 h-3 text-text-primary" />
+                  </button>
+
+                  {/* Scrollable Categories */}
+                  <div
+                    id="categories-scroll"
+                    className="overflow-x-auto scrollbar-hide scroll-smooth px-8"
+                    style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                  >
+                    <div className="flex gap-3 w-max">
+                      {categoriesWithProducts.map((entry) => (
+                        <div key={entry.name} className="w-[280px] sm:w-[300px] flex-shrink-0">
+                          {renderCategoryCard(entry)}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Right Arrow */}
+                  <button
+                    onClick={() => {
+                      const el = document.getElementById('categories-scroll');
+                      if (el) el.scrollBy({ left: 350, behavior: 'smooth' });
+                    }}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
+                    aria-label="Scroll right"
+                  >
+                    <FaChevronRight className="w-3 h-3 text-text-primary" />
+                  </button>
                 </div>
               </section>
             )}
@@ -490,7 +535,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
               <section className="flex flex-col gap-3 px-3">
                 {/* Header with Grid/List Toggle and Search */}
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-base sm:text-lg font-semibold">
+                  <h2 className="text-base sm:text-lg font-medium">
                     {categoryFilter !== 'all' ? `Launches / ${categoryFilter}` : 'All Launches'}
                   </h2>
                   <div className="flex items-center gap-2">
@@ -563,7 +608,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   {/* Tag Filter */}
                   {effectiveTags.length > 0 && (
                     <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
-                      <Icon name="tag" variant="outline" className="w-4 h-4 text-text-tertiary" />
+                      <BsHash className="w-4 h-4 text-text-tertiary" />
                       <select
                         value={tagFilter}
                         onChange={(e) => setTagFilter(e.target.value)}

@@ -37,7 +37,7 @@ export const Header = () => {
         >
           Explore
           {route.page === 'explore' && !isSubmitModalOpen && (
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
+            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
           )}
         </button>
         <button
@@ -46,7 +46,7 @@ export const Header = () => {
         >
           Launch
           {route.page === 'home' && !isSubmitModalOpen && (
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
+            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
           )}
         </button>
 
@@ -56,7 +56,7 @@ export const Header = () => {
         >
           Submit
           {isSubmitModalOpen && (
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
+            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
           )}
         </button>
       </div>

@@ -59,7 +59,7 @@ export const CategoryBadge = ({ children, onClick, className = '', title }: Cate
       className={`${baseStyles} ${interactiveStyles} ${className}`}
       title={title}
     >
-      <Icon name="view-grid" variant="outline" className="w-2 h-2" />
+      <Icon name="view-grid" variant="outline" className="w-3 h-3" />
       <span className="truncate max-w-[120px]">{children}</span>
     </span>
   );

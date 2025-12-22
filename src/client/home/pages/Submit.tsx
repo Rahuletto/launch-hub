@@ -201,8 +201,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
   const handleOtherTagsChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    const officialTagCount = formData.tags.length;
-    const maxOtherTags = 5 - officialTagCount;
+    // Limit Other Tags to 3 (separate from official tag limit)
+    const maxOtherTags = 3;
 
     // Split by comma and process
     const parts = value.split(',');
@@ -371,10 +371,10 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
     switch (logicalStep) {
       case 0: // Rules step (only for non-mod users)
         return (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
             <div>
-              <h2 className="text-xl font-bold mb-4">Submission Rules</h2>
-              <p className="text-sm text-text-secondary mb-4">
+              <h2 className="text-lg font-bold mb-2">Submission Rules</h2>
+              <p className="text-sm text-text-secondary">
                 Please read and accept the rules before submitting your launch.
               </p>
             </div>
@@ -405,8 +405,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
       case 1: // Product Information
         return (
-          <div className="flex flex-col gap-4">
-            <h2 className="text-xl font-bold">Launch Information</h2>
+          <div className="flex flex-col gap-3">
+            <h2 className="text-lg font-bold">Launch Information</h2>
 
             <div>
               <div className="flex justify-between items-center mb-2">
@@ -529,8 +529,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
       case 2: // Category & Tags
         return (
-          <div className="flex flex-col gap-4">
-            <h2 className="text-xl font-bold">Category & Tags</h2>
+          <div className="flex flex-col gap-3">
+            <h2 className="text-lg font-bold">Category & Tags</h2>
 
             <div>
               <label htmlFor="genre" className="block text-sm font-semibold mb-2">
@@ -565,6 +565,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                   name="otherGenre"
                   value={formData.otherGenre}
                   onChange={handleChange}
+                  maxLength={25}
                   className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
                   placeholder="Enter category"
                   autoComplete="off"
@@ -638,7 +639,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                       type="button"
                       onClick={() => handleTagToggle(tag)}
                       disabled={isDisabled}
-                      className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
+                      className={`px-2.5 py-1 rounded-full text-xs transition-colors ${
                         isSelected
                           ? 'bg-accent text-white cursor-pointer'
                           : isDisabled
@@ -655,9 +656,14 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
             </div>
 
             <div>
-              <label htmlFor="otherTags" className="block text-sm font-semibold mb-2">
-                Other Tags (comma-separated, max 25 chars each)
-              </label>
+              <div className="flex items-center justify-between mb-2">
+                <label htmlFor="otherTags" className="text-sm font-semibold">
+                  Other Tags
+                </label>
+                <span className="text-xs text-text-tertiary">
+                  {formData.otherTags.split(',').filter((t) => t.trim()).length}/3 tags
+                </span>
+              </div>
               <input
                 type="text"
                 id="otherTags"
@@ -731,8 +737,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       case 3: // Schedule Launch
         if (!includeScheduleStep) return null;
         return (
-          <div className="flex flex-col gap-4">
-            <h2 className="text-xl font-bold">Schedule Launch</h2>
+          <div className="flex flex-col gap-3">
+            <h2 className="text-lg font-bold">Schedule Launch</h2>
             <p className="text-sm text-text-secondary">
               Choose when your launch will be visible to the community.
             </p>

@@ -13,6 +13,7 @@ import {
   HiSortDescending,
 } from 'react-icons/hi';
 import { FiExternalLink, FiCalendar } from 'react-icons/fi';
+import { BsHash } from 'react-icons/bs';
 import { Icon } from '../../components/Icons';
 import { CategoriesTab } from './CategoriesTab';
 import { TagsTab } from './TagsTab';
@@ -61,8 +62,6 @@ export const ModSettings = () => {
   const [listingTagFilter, setListingTagFilter] = useState<string>('all');
   const [listingSort, setListingSort] = useState<'newest' | 'upvotes'>('newest');
   const [queueSort, setQueueSort] = useState<'recently_added' | 'launch_date'>('launch_date');
-  const [reportsCollapsed, setReportsCollapsed] = useState<Record<string, boolean>>({});
-  const [requestsCollapsed, setRequestsCollapsed] = useState<Record<string, boolean>>({});
 
   const [showRequestChangesModal, setShowRequestChangesModal] = useState(false);
   const [selectedProductForChanges, setSelectedProductForChanges] = useState<ProductData | null>(
@@ -71,7 +70,6 @@ export const ModSettings = () => {
   const [changeRequestNotes, setChangeRequestNotes] = useState('');
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductData | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [queueDisplayCount, setQueueDisplayCount] = useState(10);
   const [listingDisplayCount, setListingDisplayCount] = useState(10);
 
   // Message owner modal state
@@ -417,20 +415,6 @@ export const ModSettings = () => {
     setChangeRequestNotes('');
   };
 
-  const toggleReportsCollapsed = (productId: string) => {
-    setReportsCollapsed((prev) => {
-      const current = prev[productId] ?? true;
-      return { ...prev, [productId]: !current };
-    });
-  };
-
-  const toggleRequestsCollapsed = (productId: string) => {
-    setRequestsCollapsed((prev) => {
-      const current = prev[productId] ?? true;
-      return { ...prev, [productId]: !current };
-    });
-  };
-
   if (loading) {
     return (
       <div className="flex flex-col justify-center items-center min-h-screen gap-4">
@@ -544,10 +528,6 @@ export const ModSettings = () => {
   const displayedLaunchedProducts = launchedProducts.slice(0, listingDisplayCount);
   const hasMoreListings = listingDisplayCount < launchedProducts.length;
 
-  // Flatten scheduled products for pagination
-  const allScheduledProductsFlat = Object.values(groupedScheduledProducts).flat();
-  const displayedScheduledCount = queueDisplayCount;
-
   return (
     <div className="flex flex-col min-h-screen py-3">
       <div className="max-w-4xl mx-auto w-full px-6">
@@ -571,7 +551,7 @@ export const ModSettings = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-2 -mb-px ${
+                  className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-[3px] -mb-px ${
                     activeTab === tab.id
                       ? 'border-text-primary text-text-primary'
                       : 'border-transparent text-text-secondary hover:text-text-primary'
@@ -586,7 +566,7 @@ export const ModSettings = () => {
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setShowTabDropdown(!showTabDropdown)}
-                  className={`flex items-center gap-1 py-2 text-sm font-medium cursor-pointer transition-colors border-b-2 -mb-px ${
+                  className={`flex items-center gap-1 py-2 text-sm font-medium cursor-pointer transition-colors border-b-[3px] -mb-px ${
                     tabs
                       .filter((tab) => !tab.modOnly || isMod)
                       .slice(visibleTabCount)
@@ -1265,11 +1245,7 @@ export const ModSettings = () => {
                     </option>
                   ))}
                 </select>
-                <Icon
-                  name="tag"
-                  variant="outline"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none"
-                />
+                <BsHash className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
                 <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
               </div>
               <div className="relative flex-1">

@@ -61,7 +61,6 @@ const formatDateRange = (start: Date, end: Date): string => {
   return `${startMonth} ${start.getDate()}-${endMonth} ${end.getDate()}`;
 };
 
-const PAST_WEEKS = 10;
 const FUTURE_WEEKS = 10;
 
 const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
@@ -70,7 +69,12 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
   const startOfPostWeek = getStartOfWeek(postCreatedAt);
   startOfPostWeek.setHours(0, 0, 0, 0);
 
-  for (let i = -PAST_WEEKS; i <= FUTURE_WEEKS; i++) {
+  // Determine how many weeks to show before today, starting from post creation week
+  const msInWeek = 7 * 24 * 60 * 60 * 1000;
+  const weeksSincePost = Math.ceil((today.getTime() - startOfPostWeek.getTime()) / msInWeek);
+  const pastWeeksToShow = Math.max(weeksSincePost, 4); // Show at least 4 weeks or since post
+
+  for (let i = -pastWeeksToShow; i <= FUTURE_WEEKS; i++) {
     const weekStart = new Date(startOfCurrentWeek);
     weekStart.setDate(weekStart.getDate() + i * 7);
     weekStart.setHours(0, 0, 0, 0);
@@ -98,7 +102,6 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
   return weeks;
 };
 
-const PAST_DAYS = 30;
 const FUTURE_DAYS = 10;
 
 const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
@@ -109,7 +112,14 @@ const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
   const postDateNormalized = new Date(postCreatedAt);
   postDateNormalized.setHours(0, 0, 0, 0);
 
-  for (let i = -PAST_DAYS; i <= FUTURE_DAYS; i++) {
+  // Calculate days since post creation to determine start
+  const msInDay = 24 * 60 * 60 * 1000;
+  const daysSincePost = Math.ceil(
+    (todayNormalized.getTime() - postDateNormalized.getTime()) / msInDay
+  );
+  const pastDaysToShow = Math.max(daysSincePost, 30); // Show at least 30 days or since post
+
+  for (let i = -pastDaysToShow; i <= FUTURE_DAYS; i++) {
     const date = new Date(todayNormalized);
     date.setDate(date.getDate() + i);
 
@@ -408,7 +418,7 @@ export const WeekPicker = () => {
               <button
                 key={option.value}
                 onClick={() => setViewMode(option.value)}
-                className={`border-b-2 py-0.5 cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 ${
+                className={`border-b-[3px] py-0.5 cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 ${
                   viewMode === option.value
                     ? 'border-text-primary text-text-primary font-medium'
                     : 'text-text-secondary border-transparent'
@@ -432,7 +442,7 @@ export const WeekPicker = () => {
 
           <div
             ref={scrollRef}
-            className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth flex-1"
+            className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth flex-1 snap-x snap-mandatory"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
             {viewMode === 'daily' && (
@@ -449,12 +459,12 @@ export const WeekPicker = () => {
                     >
                       {isFirstOfMonth && (
                         <div
-                          className={`sticky left-0 z-10 flex items-center px-2 py-1 font-medium text-sm ${day.isBeforePost ? 'text-text-muted' : 'text-text-primary'}`}
+                          className={`sticky left-0 z-10 flex items-center pl-1 pr-3 py-1 font-bold text-sm ${day.isBeforePost ? 'text-text-muted' : 'text-text-primary'}`}
                         >
                           {day.month}
                         </div>
                       )}
-                      <div className="flex flex-col items-center justify-start">
+                      <div className="flex flex-col items-center justify-start snap-center">
                         <button
                           data-selected={isSelected}
                           disabled={isDisabled}
@@ -464,13 +474,15 @@ export const WeekPicker = () => {
                               ? 'opacity-50 cursor-not-allowed text-text-muted'
                               : isCurrent
                                 ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                                : 'text-text-primary hover:bg-bg-hover cursor-pointer'
+                                : day.date < new Date(new Date().setHours(0, 0, 0, 0))
+                                  ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
+                                  : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                           } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
                         >
                           <span className="text-sm font-medium">{day.day}</span>
                         </button>
                         <span
-                          className={`w-6 h-0.5 ${isSelected ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-0.5`}
+                          className={`w-6 h-[3px] ${isSelected ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-0.5`}
                         />
                       </div>
                     </div>
@@ -487,7 +499,7 @@ export const WeekPicker = () => {
                 return (
                   <div
                     key={week.weekNumber}
-                    className={`flex flex-col items-center justify-start ${isDisabled ? 'opacity-50' : ''}`}
+                    className={`flex flex-col items-center justify-start snap-center ${isDisabled ? 'opacity-50' : ''}`}
                   >
                     <button
                       data-selected={isSelected}
@@ -498,7 +510,9 @@ export const WeekPicker = () => {
                           ? 'bg-transparent cursor-not-allowed text-text-muted'
                           : isCurrent
                             ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                            : 'text-text-primary hover:bg-bg-hover cursor-pointer'
+                            : week.endDate < new Date()
+                              ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
+                              : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                       } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
                     >
                       <span
@@ -508,7 +522,7 @@ export const WeekPicker = () => {
                       </span>
                     </button>
                     {isSelected && (
-                      <span className="w-12 h-0.5 bg-text-primary rounded-full mt-0.5" />
+                      <span className="w-12 h-[3px] bg-text-primary rounded-full mt-0.5" />
                     )}
                   </div>
                 );
@@ -522,7 +536,7 @@ export const WeekPicker = () => {
                 return (
                   <div
                     key={`${month.year}-${month.month}`}
-                    className={`flex flex-col items-center justify-start ${isDisabled ? 'opacity-50' : ''}`}
+                    className={`flex flex-col items-center justify-start snap-center ${isDisabled ? 'opacity-50' : ''}`}
                   >
                     <button
                       data-selected={isSelected}
@@ -533,7 +547,10 @@ export const WeekPicker = () => {
                           ? 'cursor-not-allowed text-text-muted'
                           : isCurrent
                             ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                            : 'text-text-primary hover:bg-bg-hover cursor-pointer'
+                            : month.date <
+                                new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+                              ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
+                              : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                       } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
                     >
                       <span
@@ -543,7 +560,7 @@ export const WeekPicker = () => {
                       </span>
                     </button>
                     {isSelected && (
-                      <span className="w-12 h-0.5 bg-text-primary rounded-full mt-0.5" />
+                      <span className="w-12 h-[3px] bg-text-primary rounded-full mt-0.5" />
                     )}
                   </div>
                 );

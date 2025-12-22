@@ -58,7 +58,7 @@ export const LaunchDatePicker = ({
           selected={value}
           onChange={handleChange}
           showWeekPicker={isWeekly}
-          showWeekNumbers={isWeekly}
+          showWeekNumbers={false}
           calendarStartDay={1}
           minDate={minDate}
           dateFormat={isWeekly ? "'Week' w, yyyy" : 'MMMM d, yyyy'}
@@ -67,6 +67,8 @@ export const LaunchDatePicker = ({
           calendarClassName="launch-datepicker-calendar"
           wrapperClassName="w-full"
           popperClassName="launch-datepicker-popper"
+          withPortal
+          portalId="datepicker-portal"
         />
       </div>
       {value && (

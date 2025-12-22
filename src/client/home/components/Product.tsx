@@ -53,10 +53,10 @@ export const ProductCard = ({ product }: ProductCardProps) => {
           className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg border border-border-hover object-cover bg-bg-tertiary flex-shrink-0"
         />
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm sm:text-base font-bold truncate group-hover:text-accent transition-colors">
+          <h3 className="text-base font-bold truncate group-hover:text-accent transition-colors">
             {product.title}
           </h3>
-          <p className="text-sm text-text-tertiary line-clamp-1">{product.description}</p>
+          <p className="text-sm text-text-tertiary line-clamp-1 truncate">{product.description}</p>
           {/* Tags and Category */}
           <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5">
             {product.genre && (
@@ -132,7 +132,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
           className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg object-cover bg-bg-tertiary flex-shrink-0"
         />
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm sm:text-base font-bold line-clamp-2 group-hover:text-accent transition-colors leading-tight">
+          <h3 className="text-base font-bold line-clamp-1 group-hover:text-accent transition-colors leading-tight truncate">
             {product.title}
           </h3>
         </div>
@@ -155,7 +155,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
       </div>
 
       {/* Description */}
-      <p className="text-xs text-text-tertiary line-clamp-2">{product.description}</p>
+      <p className="text-sm text-text-tertiary line-clamp-2 truncate">{product.description}</p>
 
       {/* Tags Row */}
       <div className="flex items-center gap-1.5 flex-wrap text-xs text-text-tertiary mt-auto">

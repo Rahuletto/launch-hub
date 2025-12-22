@@ -233,7 +233,9 @@ export const Product = ({ id }: ProductProps) => {
               ) : (
                 <FiTriangle className="w-3.5 h-3.5" />
               )}
-              {isUpvoted ? 'Upvoted' : 'Upvote'} | {product.upvotes}
+              {isUpvoted ? 'Upvoted' : 'Upvote'}
+              <span className={`w-px h-4 ${isUpvoted ? 'bg-white/30' : 'bg-border-primary'}`} />
+              {product.upvotes}
             </button>
           </div>
         </div>

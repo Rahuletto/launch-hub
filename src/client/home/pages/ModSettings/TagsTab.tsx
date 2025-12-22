@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { HiPlus } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
+import { BsHash } from 'react-icons/bs';
 import { useApp, useTags, useSubreddit } from '../../context/AppContext';
 import { useShowToast } from '../../utils/toast';
 import { ProductData } from '../../../../shared/types/api';
@@ -385,11 +386,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                 }`}
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <Icon
-                    name="tag"
-                    variant="outline"
-                    className="w-4 h-4 text-text-tertiary flex-shrink-0"
-                  />
+                  <BsHash className="w-4 h-4 text-text-tertiary flex-shrink-0" />
                   {editingTag === tag ? (
                     <div className="flex items-center gap-2 flex-1">
                       <input
@@ -471,11 +468,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                       } bg-bg-primary`}
                     >
                       <div className="flex items-center gap-2 flex-1 min-w-0">
-                        <Icon
-                          name="tag"
-                          variant="outline"
-                          className="w-4 h-4 text-text-tertiary flex-shrink-0"
-                        />
+                        <BsHash className="w-4 h-4 text-text-tertiary flex-shrink-0" />
                         {editingSuggestion === subtag.name ? (
                           <div className="flex items-center gap-2 flex-1">
                             <input
