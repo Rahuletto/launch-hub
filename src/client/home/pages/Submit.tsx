@@ -176,22 +176,14 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       if (isSelected) {
         return { ...prev, tags: prev.tags.filter((t) => t !== tag) };
       }
-      // Count total tags (selected + custom other tags)
-      const otherTagsCount = prev.otherTags
-        .split(',')
-        .map((t) => t.trim())
-        .filter((t) => t.length > 0).length;
-      const totalTags = prev.tags.length + otherTagsCount;
-      if (totalTags >= 5) {
-        return prev; // Don't add if already at limit
-      }
+      // No limit on official tags
       return { ...prev, tags: [...prev.tags, tag] };
     });
   };
 
   const handleOtherTagsChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    // Limit Other Tags to 3 (separate from official tag limit)
+    // Limit Other Tags to 3
     const maxOtherTags = 3;
 
     // Split by comma and process
@@ -217,16 +209,14 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
     setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
   };
 
-  const getTotalTagCount = () => {
-    const officialCount = formData.tags.length;
-    const otherCount = formData.otherTags
+  const getCustomTagCount = () => {
+    return formData.otherTags
       .split(',')
       .map((t) => t.trim())
       .filter((t) => t.length > 0).length;
-    return officialCount + otherCount;
   };
 
-  const isTagLimitReached = getTotalTagCount() >= 5;
+  const isCustomTagLimitReached = getCustomTagCount() >= 3;
 
   const launchPeriod = useLaunchPeriod();
   const isWeeklyMode = launchPeriod === 'weekly';
@@ -609,32 +599,19 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
             )}
 
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-semibold">Tags</label>
-                <span
-                  className={`text-xs ${
-                    getTotalTagCount() >= 5 ? 'text-warning' : 'text-text-tertiary'
-                  }`}
-                >
-                  {getTotalTagCount()}/5 tags
-                </span>
-              </div>
+              <label className="block text-sm font-semibold mb-2">Tags</label>
               <div className="flex flex-wrap gap-2">
                 {availableTags.map((tag) => {
                   const isSelected = formData.tags.includes(tag);
-                  const isDisabled = !isSelected && isTagLimitReached;
                   return (
                     <button
                       key={tag}
                       type="button"
                       onClick={() => handleTagToggle(tag)}
-                      disabled={isDisabled}
                       className={`px-2.5 py-1 rounded-full text-xs transition-colors ${
                         isSelected
                           ? 'bg-accent text-white cursor-pointer'
-                          : isDisabled
-                            ? 'bg-bg-tertiary text-text-muted cursor-not-allowed opacity-50'
-                            : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover cursor-pointer'
+                          : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover cursor-pointer'
                       }`}
                     >
                       {isSelected && <HiCheck className="inline w-4 h-4 mr-1" />}
@@ -650,8 +627,12 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 <label htmlFor="otherTags" className="text-sm font-semibold">
                   Other Tags
                 </label>
-                <span className="text-xs text-text-tertiary">
-                  {formData.otherTags.split(',').filter((t) => t.trim()).length}/3 tags
+                <span
+                  className={`text-xs ${
+                    getCustomTagCount() >= 3 ? 'text-warning' : 'text-text-tertiary'
+                  }`}
+                >
+                  {getCustomTagCount()}/3 custom tags
                 </span>
               </div>
               <input
@@ -660,13 +641,15 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 name="otherTags"
                 value={formData.otherTags}
                 onChange={handleOtherTagsChange}
-                disabled={isTagLimitReached && formData.otherTags.trim() === ''}
+                disabled={isCustomTagLimitReached && formData.otherTags.trim() === ''}
                 className={`w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary ${
-                  isTagLimitReached && formData.otherTags.trim() === ''
+                  isCustomTagLimitReached && formData.otherTags.trim() === ''
                     ? 'opacity-50 cursor-not-allowed'
                     : ''
                 }`}
-                placeholder={isTagLimitReached ? 'Tag limit reached' : 'AI, Automation, No-code'}
+                placeholder={
+                  isCustomTagLimitReached ? 'Custom tag limit reached' : 'AI, Automation, No-code'
+                }
               />
               {customTagSuggestions.length > 0 && (
                 <div className="mt-2">
@@ -676,9 +659,9 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                       <button
                         key={tag}
                         type="button"
-                        disabled={isTagLimitReached}
+                        disabled={isCustomTagLimitReached}
                         onClick={() => {
-                          if (!isTagLimitReached) {
+                          if (!isCustomTagLimitReached) {
                             setFormData((prev) => ({
                               ...prev,
                               otherTags: prev.otherTags
@@ -688,7 +671,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                           }
                         }}
                         className={`px-2 py-0.5 text-xs rounded-full transition-colors ${
-                          isTagLimitReached
+                          isCustomTagLimitReached
                             ? 'bg-bg-tertiary text-text-muted cursor-not-allowed opacity-50'
                             : 'bg-bg-tertiary text-text-secondary hover:bg-accent/10 hover:text-accent cursor-pointer'
                         }`}
