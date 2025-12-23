@@ -3,17 +3,11 @@ import { useNavigate } from '../../context/RouterContext';
 import { navigateTo } from '@devvit/web/client';
 import { useOpenProductModal, useOpenSubmitModal } from '../../context/ModalContext';
 import { useShowToast } from '../../utils/toast';
-import { useApp, useLaunchPeriod } from '../../context/AppContext';
+import { useApp } from '../../context/AppContext';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../../shared/types/api';
-import {
-  HiRefresh,
-  HiChevronDown,
-  HiChevronLeft,
-  HiChevronRight,
-  HiUser,
-  HiSortDescending,
-} from 'react-icons/hi';
+import { HiRefresh, HiChevronDown, HiUser, HiSortDescending } from 'react-icons/hi';
 import { FiExternalLink, FiCalendar } from 'react-icons/fi';
+import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { BsHash } from 'react-icons/bs';
 import { Icon } from '../../components/Icons';
 import { CategoriesTab } from './CategoriesTab';
@@ -21,7 +15,7 @@ import { TagsTab } from './TagsTab';
 import { RulesTab } from './RulesTab';
 import { AdminsTab } from './AdminsTab';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { IoMailOutline } from 'react-icons/io5';
+import { IoMailOutline, IoClose } from 'react-icons/io5';
 
 type TabType =
   | 'rules'
@@ -38,7 +32,7 @@ export const ModSettings = () => {
   const openSubmitModal = useOpenSubmitModal();
   const showToast = useShowToast();
   const { data } = useApp();
-  const launchPeriod = useLaunchPeriod();
+
   const [settings, setSettings] = useState<SubredditSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -63,6 +57,7 @@ export const ModSettings = () => {
   const [listingTagFilter, setListingTagFilter] = useState<string>('all');
   const [listingSort, setListingSort] = useState<'newest' | 'upvotes'>('newest');
   const [queueSort, setQueueSort] = useState<'recently_added' | 'launch_date'>('launch_date');
+  const [queueFilter, setQueueFilter] = useState('');
 
   const [showRequestChangesModal, setShowRequestChangesModal] = useState(false);
   const [selectedProductForChanges, setSelectedProductForChanges] = useState<ProductData | null>(
@@ -82,41 +77,46 @@ export const ModSettings = () => {
   const [messageBody, setMessageBody] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
 
-  // Tab overflow menu
-  const [showTabDropdown, setShowTabDropdown] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  // Tab container ref for navigation
   const tabsContainerRef = useRef<HTMLDivElement>(null);
-  const [visibleTabCount, setVisibleTabCount] = useState(7); // Start with all visible
 
-  // Calculate how many tabs fit
-  useEffect(() => {
-    const calculateVisibleTabs = () => {
-      if (!tabsContainerRef.current) return;
-      const containerWidth = tabsContainerRef.current.offsetWidth;
-      // Reserve ~60px for the "more" button
-      const moreButtonWidth = 60;
-      const availableWidth = containerWidth - moreButtonWidth;
-      // Estimate ~90px per tab on average
-      const estimatedTabWidth = 90;
-      const maxTabs = Math.max(1, Math.floor(availableWidth / estimatedTabWidth));
-      setVisibleTabCount(maxTabs);
-    };
+  // Refs for infinite scroll
+  const listingsLoadMoreRef = useRef<HTMLDivElement>(null);
 
-    calculateVisibleTabs();
-    window.addEventListener('resize', calculateVisibleTabs);
-    return () => window.removeEventListener('resize', calculateVisibleTabs);
+  // Infinite scroll handler
+  const handleLoadMoreListings = useCallback(() => {
+    setListingDisplayCount((prev) => prev + 10);
   }, []);
 
-  // Close dropdown when clicking outside
+  // Infinite scroll for manage-listings
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setShowTabDropdown(false);
+    if (activeTab !== 'manage-listings') return;
+
+    // Count launched products (same filter used in launchedProducts)
+    const launchedCount = allProducts.filter((p) => p.status === 'launched').length;
+    const hasMoreListings = listingDisplayCount < launchedCount;
+    if (!hasMoreListings) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          handleLoadMoreListings();
+        }
+      },
+      { threshold: 0.1, rootMargin: '100px' }
+    );
+
+    const currentRef = listingsLoadMoreRef.current;
+    if (currentRef) {
+      observer.observe(currentRef);
+    }
+
+    return () => {
+      if (currentRef) {
+        observer.unobserve(currentRef);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [activeTab, allProducts, listingDisplayCount, handleLoadMoreListings]);
 
   const isMod = data?.isMod ?? false;
   const isAdmin = data?.isAdmin ?? false;
@@ -360,12 +360,6 @@ export const ModSettings = () => {
     }
   };
 
-  const openRequestChangesModal = (product: ProductData, prefillNote?: string) => {
-    setSelectedProductForChanges(product);
-    setChangeRequestNotes(prefillNote || '');
-    setShowRequestChangesModal(true);
-  };
-
   const openMessageModal = (product: ProductData) => {
     setSelectedProductForMessage(product);
     setMessageSubject(`Message regarding "${product.title}"`);
@@ -463,6 +457,7 @@ export const ModSettings = () => {
 
   const scheduledProducts = allProducts
     .filter((p) => p.status === 'scheduled')
+    .filter((p) => p.title.toLowerCase().includes(queueFilter.toLowerCase()))
     .sort((a, b) => {
       if (queueSort === 'recently_added') {
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -471,41 +466,6 @@ export const ModSettings = () => {
     });
 
   // Helper function to get week number
-  const getWeekNumber = (date: Date): number => {
-    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-    const dayNum = d.getUTCDay() || 7;
-    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-    return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  };
-
-  // Group scheduled products by day or week
-  const groupedScheduledProducts = scheduledProducts.reduce(
-    (groups, product) => {
-      const date = new Date(product.launchDate);
-      let key: string;
-
-      if (launchPeriod === 'weekly') {
-        const weekNum = getWeekNumber(date);
-        const year = date.getFullYear();
-        key = `Week ${weekNum}, ${year}`;
-      } else {
-        key = date.toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        });
-      }
-
-      if (!groups[key]) {
-        groups[key] = [];
-      }
-      groups[key]!.push(product);
-      return groups;
-    },
-    {} as Record<string, ProductData[]>
-  );
 
   // Only show launched products - scheduled products are in Launch Queue tab
   const launchedProducts = allProducts
@@ -530,7 +490,7 @@ export const ModSettings = () => {
   const hasMoreListings = listingDisplayCount < launchedProducts.length;
 
   return (
-    <div className="flex flex-col min-h-screen py-3">
+    <div className="flex flex-col min-h-screen py-3 overflow-x-hidden">
       <div className="max-w-4xl mx-auto w-full px-6">
         <h1 className="text-lg font-bold mb-2">Moderation Settings</h1>
 
@@ -540,73 +500,60 @@ export const ModSettings = () => {
         )}
       </div>
 
-      {/* Tabs with overflow menu */}
+      {/* Tabs with arrow navigation */}
       <div className="relative border-b border-border-secondary mb-3">
-        <div className="max-w-4xl mx-auto px-6" ref={tabsContainerRef}>
-          <div className="flex items-center gap-4">
-            {/* Visible tabs */}
-            {tabs
-              .filter((tab) => !tab.modOnly || isMod)
-              .slice(0, visibleTabCount)
-              .map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-[3px] -mb-px ${
-                    activeTab === tab.id
-                      ? 'border-text-primary text-text-primary'
-                      : 'border-transparent text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+        <div className="max-w-4xl mx-auto px-6">
+          <div className="flex items-center gap-2">
+            {/* Left Arrow - Mobile Only */}
+            <button
+              onClick={() => {
+                const container = tabsContainerRef.current;
+                if (container) {
+                  container.scrollBy({ left: -100, behavior: 'smooth' });
+                }
+              }}
+              className="sm:hidden p-1.5 rounded-full transition-colors flex-shrink-0 hover:bg-bg-hover cursor-pointer text-text-primary"
+            >
+              <FaChevronLeft className="w-3 h-3 text-text-primary/20" />
+            </button>
 
-            {/* Overflow menu */}
-            {tabs.filter((tab) => !tab.modOnly || isMod).length > visibleTabCount && (
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  onClick={() => setShowTabDropdown(!showTabDropdown)}
-                  className={`flex items-center gap-1 py-2 text-sm font-medium cursor-pointer transition-colors border-b-[3px] -mb-px ${
-                    tabs
-                      .filter((tab) => !tab.modOnly || isMod)
-                      .slice(visibleTabCount)
-                      .some((t) => t.id === activeTab)
-                      ? 'border-text-primary text-text-primary'
-                      : 'border-transparent text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  More
-                  <HiChevronDown
-                    className={`w-4 h-4 transition-transform ${showTabDropdown ? 'rotate-180' : ''}`}
-                  />
-                </button>
-
-                {showTabDropdown && (
-                  <div className="absolute top-full right-0 mt-1 bg-bg-elevated border border-border-secondary rounded-lg shadow-lg z-50 overflow-hidden min-w-[140px]">
-                    {tabs
-                      .filter((tab) => !tab.modOnly || isMod)
-                      .slice(visibleTabCount)
-                      .map((tab) => (
-                        <button
-                          key={tab.id}
-                          onClick={() => {
-                            setActiveTab(tab.id);
-                            setShowTabDropdown(false);
-                          }}
-                          className={`w-full text-left px-4 py-2.5 text-sm cursor-pointer transition-colors ${
-                            activeTab === tab.id
-                              ? 'bg-accent/10 text-accent font-medium'
-                              : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                  </div>
-                )}
+            {/* Scrollable tabs */}
+            <div
+              ref={tabsContainerRef}
+              className="flex-1 overflow-x-auto scrollbar-hide"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            >
+              <div className="flex items-center gap-4">
+                {tabs
+                  .filter((tab) => !tab.modOnly || isMod)
+                  .map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-[3px] -mb-px ${
+                        activeTab === tab.id
+                          ? 'border-text-primary text-text-primary'
+                          : 'border-transparent text-text-secondary hover:text-text-primary'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
               </div>
-            )}
+            </div>
+
+            {/* Right Arrow - Mobile Only */}
+            <button
+              onClick={() => {
+                const container = tabsContainerRef.current;
+                if (container) {
+                  container.scrollBy({ left: 100, behavior: 'smooth' });
+                }
+              }}
+              className="sm:hidden p-1.5 rounded-full transition-colors flex-shrink-0 hover:bg-bg-hover cursor-pointer text-text-primary"
+            >
+              <FaChevronRight className="w-3 h-3 text-text-primary/20" />
+            </button>
           </div>
         </div>
       </div>
@@ -715,15 +662,16 @@ export const ModSettings = () => {
                                   {product.title}
                                 </button>
                                 {product.link && (
-                                  <a
-                                    href={product.link}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="text-text-tertiary hover:text-accent"
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void navigateTo(product.link!);
+                                    }}
+                                    className="text-text-tertiary hover:text-accent cursor-pointer"
+                                    title="Visit Launch"
                                   >
                                     <FiExternalLink className="w-4 h-4" />
-                                  </a>
+                                  </button>
                                 )}
                               </div>
                               <p className="text-sm text-text-secondary truncate">
@@ -893,7 +841,7 @@ export const ModSettings = () => {
                   }}
                   className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer"
                 >
-                  <Icon name="clear" variant="fill" className="w-5 h-5" />
+                  <IoClose className="w-6 h-6 text-text-primary" />
                 </button>
               </div>
 
@@ -950,7 +898,7 @@ export const ModSettings = () => {
                   }}
                   className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer"
                 >
-                  <Icon name="clear" variant="fill" className="w-5 h-5" />
+                  <IoClose className="w-6 h-6 text-text-primary" />
                 </button>
               </div>
 
@@ -1026,6 +974,8 @@ export const ModSettings = () => {
                   <input
                     type="text"
                     placeholder="Search"
+                    value={queueFilter}
+                    onChange={(e) => setQueueFilter(e.target.value)}
                     className="w-full sm:w-32 pl-9 pr-3 py-1.5 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary text-sm"
                   />
                 </div>
@@ -1054,135 +1004,107 @@ export const ModSettings = () => {
             ) : scheduledProducts.length === 0 ? (
               <p className="text-sm text-text-tertiary text-center py-8">No scheduled launches</p>
             ) : (
-              <div className="flex flex-col gap-4">
-                {Object.entries(groupedScheduledProducts).map(([dateKey, products]) => (
-                  <div key={dateKey} className="flex flex-col gap-3">
-                    {/* Date/Week Header */}
-                    <div className="flex items-center gap-3">
-                      <h3 className="font-medium text-text-primary whitespace-nowrap">{dateKey}</h3>
-                      <div className="flex-1 h-px bg-border-secondary" />
-                      <span className="text-sm text-accent font-medium whitespace-nowrap">
-                        {products.length} {products.length === 1 ? 'launch' : 'launches'}
-                      </span>
-                    </div>
-                    {/* Products */}
-                    <div className="flex flex-col gap-3">
-                      {products.map((product) => (
-                        <div
-                          key={product.id}
-                          className="border border-border-secondary rounded-xl p-3"
-                        >
-                          <div className="flex flex-col">
-                            {/* Top Section */}
-                            <div className="flex items-start gap-4">
-                              <img
-                                src={product.logo}
-                                alt={product.title}
-                                className="w-20 h-20 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary"
-                              />
-                              <div className="flex-1 min-w-0">
-                                {/* Title & Actions Row */}
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <button
-                                      onClick={() => openProductModal(product.id)}
-                                      className="font-bold text-base text-text-primary hover:text-accent cursor-pointer truncate leading-tight"
-                                    >
-                                      {product.title}
-                                    </button>
-                                    {product.link && (
-                                      <a
-                                        href={product.link}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="text-text-tertiary hover:text-accent flex-shrink-0"
-                                      >
-                                        <FiExternalLink className="w-4 h-4" />
-                                      </a>
-                                    )}
-                                  </div>
-
-                                  {/* Actions Top Right */}
-                                  <div className="flex items-center gap-1 flex-shrink-0 -mr-1 -mt-1">
-                                    <button
-                                      onClick={() => openMessageModal(product)}
-                                      className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-tertiary hover:text-accent transition-colors"
-                                      title="Message owner"
-                                    >
-                                      <IoMailOutline className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                      onClick={() => openSubmitModal(product.id)}
-                                      className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-tertiary hover:text-accent transition-colors"
-                                      title="Edit"
-                                    >
-                                      <Icon name="edit" variant="outline" className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                      onClick={() => handleDeleteProduct(product)}
-                                      className="p-1.5 hover:bg-error/10 rounded-lg cursor-pointer text-text-tertiary hover:text-error transition-colors"
-                                      title="Delete"
-                                    >
-                                      <Icon name="delete" variant="outline" className="w-4 h-4" />
-                                    </button>
-                                  </div>
-                                </div>
-
-                                <p className="text-sm text-text-secondary truncate mt-0.5">
-                                  {product.description}
-                                </p>
-
-                                {/* Category + Tags */}
-                                <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                                  {product.genre && (
-                                    <span className="flex items-center gap-1 text-xs text-text-tertiary">
-                                      <Icon
-                                        name="view-grid"
-                                        variant="outline"
-                                        className="w-3 h-3 flex-shrink-0"
-                                      />
-                                      <span className="truncate max-w-[120px]">
-                                        {product.genre}
-                                      </span>
-                                    </span>
-                                  )}
-                                  {product.tags?.slice(0, 3).map((tag) => (
-                                    <span key={tag} className="text-xs text-text-tertiary">
-                                      #{tag}
-                                    </span>
-                                  ))}
-                                </div>
-                              </div>
+              <div className="flex flex-col gap-3">
+                {scheduledProducts.map((product) => (
+                  <div key={product.id} className="border border-border-secondary rounded-xl p-3">
+                    <div className="flex flex-col">
+                      {/* Top Section */}
+                      <div className="flex items-start gap-4">
+                        <img
+                          src={product.logo}
+                          alt={product.title}
+                          className="w-18 h-18 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary"
+                        />
+                        <div className="flex-1 min-w-0">
+                          {/* Title & Actions Row */}
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <button
+                                onClick={() => openProductModal(product.id)}
+                                className="font-bold text-base text-text-primary hover:text-accent cursor-pointer truncate leading-tight"
+                              >
+                                {product.title}
+                              </button>
+                              {product.link && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void navigateTo(product.link!);
+                                  }}
+                                  className="text-text-tertiary hover:text-accent flex-shrink-0 cursor-pointer"
+                                  title="Visit Launch"
+                                >
+                                  <FiExternalLink className="w-4 h-4" />
+                                </button>
+                              )}
                             </div>
 
-                            {/* Stats Row */}
-                            <div className="flex items-center justify-between mt-3 text-xs text-text-tertiary">
-                              <div className="flex items-center gap-4">
-                                <span className="flex items-center gap-1.5">
-                                  <FiCalendar className="w-4 h-4" />
-                                  <span>
-                                    {new Date(product.launchDate).toLocaleDateString('en-US', {
-                                      month: 'long',
-                                      day: 'numeric',
-                                      year: 'numeric',
-                                    })}
-                                  </span>
-                                </span>
-                                <button
-                                  onClick={() =>
-                                    navigateTo(`https://reddit.com/u/${product.authorName}`)
-                                  }
-                                  className="flex items-center gap-1.5 hover:text-accent hover:underline cursor-pointer"
-                                >
-                                  <HiUser className="w-4 h-4" />
-                                  <span>u/{product.authorName}</span>
-                                </button>
-                              </div>
+                            {/* Actions */}
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <button
+                                onClick={() => openSubmitModal(product.id)}
+                                className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-tertiary transition-colors"
+                                title="Edit"
+                              >
+                                <Icon name="edit" variant="outline" className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteProduct(product)}
+                                className="p-1.5 hover:bg-error/10 rounded-lg cursor-pointer text-text-tertiary hover:text-error transition-colors"
+                                title="Delete"
+                              >
+                                <Icon name="delete" variant="outline" className="w-4 h-4" />
+                              </button>
                             </div>
                           </div>
+
+                          <p className="text-sm text-text-secondary truncate mt-0.5">
+                            {product.description}
+                          </p>
+
+                          {/* Category + Tags */}
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                            {product.genre && (
+                              <span className="flex items-center gap-1 text-xs text-text-tertiary">
+                                <Icon
+                                  name="view-grid"
+                                  variant="outline"
+                                  className="w-3 h-3 flex-shrink-0"
+                                />
+                                <span className="truncate max-w-[120px]">{product.genre}</span>
+                              </span>
+                            )}
+                            {product.tags?.slice(0, 3).map((tag) => (
+                              <span key={tag} className="text-xs text-text-tertiary">
+                                #{tag}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      ))}
+                      </div>
+
+                      {/* Stats Row */}
+                      <div className="flex items-center justify-between mt-3 text-xs text-text-tertiary">
+                        <div className="flex items-center gap-4">
+                          <span className="flex items-center gap-1.5">
+                            <FiCalendar className="w-4 h-4" />
+                            <span>
+                              {new Date(product.launchDate).toLocaleDateString('en-US', {
+                                month: 'long',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })}
+                            </span>
+                          </span>
+                          <button
+                            onClick={() => navigateTo(`https://reddit.com/u/${product.authorName}`)}
+                            className="flex items-center gap-1.5 hover:text-accent hover:underline cursor-pointer"
+                          >
+                            <HiUser className="w-4 h-4" />
+                            <span>u/{product.authorName}</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -1289,7 +1211,7 @@ export const ModSettings = () => {
                         <img
                           src={product.logo}
                           alt={product.title}
-                          className="w-20 h-20 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary"
+                          className="w-18 h-18 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary"
                         />
                         <div className="flex-1 min-w-0">
                           {/* Title & Actions Row */}
@@ -1302,15 +1224,16 @@ export const ModSettings = () => {
                                 {product.title}
                               </button>
                               {product.link && (
-                                <a
-                                  href={product.link}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="text-text-tertiary hover:text-accent flex-shrink-0"
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void navigateTo(product.link!);
+                                  }}
+                                  className="text-text-tertiary hover:text-accent flex-shrink-0 cursor-pointer"
+                                  title="Visit Launch"
                                 >
                                   <FiExternalLink className="w-4 h-4" />
-                                </a>
+                                </button>
                               )}
                             </div>
 
@@ -1402,12 +1325,9 @@ export const ModSettings = () => {
                   </div>
                 ))}
                 {hasMoreListings && (
-                  <button
-                    onClick={() => setListingDisplayCount((prev) => prev + 10)}
-                    className="mt-2 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
-                  >
-                    Load More ({launchedProducts.length - listingDisplayCount} remaining)
-                  </button>
+                  <div ref={listingsLoadMoreRef} className="flex justify-center py-4">
+                    <div className="animate-pulse text-text-tertiary text-sm">Loading more...</div>
+                  </div>
                 )}
               </div>
             )}

@@ -3,7 +3,7 @@ import { navigateTo } from '@devvit/web/client';
 import { useUser, useApp } from '../context/AppContext';
 import { useNavigate, useRoute } from '../context/RouterContext';
 import { useModal } from '../context/ModalContext';
-import { HiCog, HiUser, HiChat, HiDocumentText, HiShieldCheck, HiMenu } from 'react-icons/hi';
+import { HiCog, HiUser, HiChat, HiMenu } from 'react-icons/hi';
 
 export const Header = () => {
   const navigate = useNavigate();
@@ -28,8 +28,16 @@ export const Header = () => {
   }, []);
 
   return (
-    <header className="px-2 sm:px-4 py-0.5 sticky top-0 z-50 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
-      <img src="icon.svg" alt="Logo" className="w-6 h-6 text-accent" />
+    <header className="px-3 py-0.5 sticky top-0 z-50 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 76 76"
+        fill="currentColor"
+        className="w-6 h-6 text-accent flex-shrink-0"
+      >
+        <path d="M38 76C59 76 76 59 76 38C76 17 59 0 38 0C17 0 0 17 0 38C0 59 17 76 38 76ZM17.5 40.5L36.398 15.801C37.1988 14.801 38.7964 14.801 39.5972 15.801L58.4952 40.5C58.9952 41.1016 58.9952 41.8984 58.6944 42.6016C58.3936 43.3008 57.6944 43.7032 56.8936 43.7032H46.8936L46.8975 59.0002C46.8975 60.1018 45.9991 61.0002 44.8975 61.0002H31.1005C29.9989 61.0002 29.1005 60.1018 29.1005 59.0002V43.6992H19.1005C18.2997 43.6992 17.6005 43.3008 17.2997 42.5976C16.9989 41.8984 16.9989 41.1015 17.4989 40.4999L17.5 40.5Z" />
+      </svg>
       <div className="flex gap-1 sm:gap-2 items-center justify-center">
         <button
           className={`${route.page === 'explore' && !isSubmitModalOpen ? 'text-text-primary' : 'text-text-secondary'} px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg hover:bg-bg-hover cursor-pointer transition-all duration-300 bg-transparent relative`}
@@ -133,9 +141,9 @@ export const Header = () => {
                     navigate('/terms');
                     setShowMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-left text-xs flex items-center underline gap-2 cursor-pointer"
+                  className="w-full px-3 py-1 text-left text-xs flex items-center underline gap-2 cursor-pointer"
                 >
-                  Terms
+                  Terms of Use
                 </button>
 
                 <button
@@ -143,7 +151,7 @@ export const Header = () => {
                     navigate('/privacy');
                     setShowMenu(false);
                   }}
-                  className="w-full px-4 py-2 text-left text-xs flex items-center gap-2 underline cursor-pointer"
+                  className="w-[70%] px-3 py-1 text-left text-xs flex items-center gap-2 underline cursor-pointer"
                 >
                   Privacy
                 </button>

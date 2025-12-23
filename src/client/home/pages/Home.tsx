@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { WeekPicker } from '../components/WeekPicker';
 import { ProductCard } from '../components/Product';
 import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
@@ -52,15 +52,40 @@ export const Home = () => {
   const displayedProducts = filteredProducts.slice(0, displayCount);
   const hasMore = displayCount < filteredProducts.length;
 
-  const handleLoadMore = () => {
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  const handleLoadMore = useCallback(() => {
     setDisplayCount((prev) => prev + ITEMS_PER_PAGE);
-  };
+  }, []);
+
+  // Infinite scroll with IntersectionObserver
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasMore) {
+          handleLoadMore();
+        }
+      },
+      { threshold: 0.1, rootMargin: '100px' }
+    );
+
+    const currentRef = loadMoreRef.current;
+    if (currentRef) {
+      observer.observe(currentRef);
+    }
+
+    return () => {
+      if (currentRef) {
+        observer.unobserve(currentRef);
+      }
+    };
+  }, [hasMore, handleLoadMore]);
 
   if (loading) {
     return (
       <main className="min-h-screen max-w-5xl mx-auto">
         <WeekPicker />
-        <div className="flex relative flex-col justify-center items-center px-4">
+        <div className="flex relative flex-col justify-center items-center px-3">
           <div className="flex gap-2 sm:gap-3 flex-col w-full max-w-4xl">
             <ProductCardSkeletonList count={6} />
           </div>
@@ -73,7 +98,7 @@ export const Home = () => {
     return (
       <main className="min-h-screen">
         <WeekPicker />
-        <div className="flex items-center justify-center py-8">
+        <div className="flex items-center justify-center py-8 px-3">
           <p className="text-accent">{error}</p>
         </div>
       </main>
@@ -83,7 +108,7 @@ export const Home = () => {
   return (
     <main className="min-h-screen max-w-5xl mx-auto">
       <WeekPicker />
-      <div className="flex relative flex-col justify-center items-center px-4">
+      <div className="flex relative flex-col justify-center items-center">
         <div className="flex gap-2 sm:gap-3 flex-col w-full max-w-4xl">
           {filteredProducts.length === 0 ? (
             <div className="text-center py-6 sm:py-8 text-text-tertiary text-sm sm:text-base flex flex-col gap-2">
@@ -95,12 +120,9 @@ export const Home = () => {
                 <ProductCard key={product.id} product={product} />
               ))}
               {hasMore && (
-                <button
-                  onClick={handleLoadMore}
-                  className="mt-4 px-6 py-3 bg-bg-tertiary hover:bg-bg-hover text-text-primary font-medium rounded-lg cursor-pointer transition-colors mx-auto"
-                >
-                  Load More ({filteredProducts.length - displayCount} remaining)
-                </button>
+                <div ref={loadMoreRef} className="flex justify-center py-4">
+                  <div className="animate-pulse text-text-tertiary text-sm">Loading more...</div>
+                </div>
               )}
             </div>
           )}

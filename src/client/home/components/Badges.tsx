@@ -5,7 +5,7 @@ type TagBadgeProps = {
   children: ReactNode;
   variant?: 'default' | 'selected' | 'muted';
   size?: 'sm' | 'md';
-  onClick?: (() => void) | undefined;
+  onClick?: ((e: MouseEvent) => void) | undefined;
   className?: string;
 };
 
@@ -16,8 +16,7 @@ export const TagBadge = ({
   onClick,
   className = '',
 }: TagBadgeProps) => {
-  const baseStyles =
-    'font-medium transition-all flex items-center justify-center gap-1 text-text-secondary';
+  const baseStyles = 'transition-all flex items-center justify-center gap-1 text-text-muted';
 
   const sizeStyles = {
     sm: 'px-2 py-0.5 text-xs',
@@ -25,7 +24,7 @@ export const TagBadge = ({
   };
 
   const variantStyles = {
-    default: 'text-text-primary',
+    default: 'text-text-muted',
     selected: 'text-white',
     muted: 'text-text-tertiary',
   };
@@ -34,7 +33,12 @@ export const TagBadge = ({
 
   return (
     <span
-      onClick={onClick}
+      onClick={(e) => {
+        if (onClick) {
+          e.stopPropagation();
+          onClick(e);
+        }
+      }}
       className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${interactiveStyles} ${className}`}
     >
       #<span className="truncate max-w-[120px]">{children}</span>
@@ -82,8 +86,10 @@ export const TagList = ({
 }: TagListProps) => {
   if (!tags || tags.length === 0) return null;
 
-  const displayedTags = tags.slice(0, maxDisplay);
-  const remainingCount = tags.length - maxDisplay;
+  // Deduplicate tags to ensure accurate counts
+  const uniqueTags = Array.from(new Set(tags));
+  const displayedTags = uniqueTags.slice(0, maxDisplay);
+  const remainingCount = uniqueTags.length - maxDisplay;
 
   return (
     <div className="flex flex-wrap items-center gap-1">
@@ -92,7 +98,7 @@ export const TagList = ({
           key={tag}
           variant={variant}
           size={size}
-          onClick={onTagClick ? () => onTagClick(tag) : undefined}
+          onClick={onTagClick ? (_e) => onTagClick(tag) : undefined}
         >
           {tag}
         </TagBadge>

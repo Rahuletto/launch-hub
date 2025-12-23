@@ -1,5 +1,6 @@
 // import { useGoBack } from '../context/RouterContext';
 // import { HiArrowLeft } from 'react-icons/hi';
+import { navigateTo } from '@devvit/web/client';
 
 export const Privacy = () => {
   // const { goBack, canGoBack } = useGoBack();
@@ -91,14 +92,12 @@ export const Privacy = () => {
             <strong>Reddit Platform:</strong> Since the App runs on Reddit's Devvit platform,
             Reddit, Inc. has access to the data processed by the App as part of their
             infrastructure. Please refer to{' '}
-            <a
-              href="https://www.reddit.com/policies/privacy-policy"
-              className="text-accent hover:underline"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              onClick={() => navigateTo('https://www.reddit.com/policies/privacy-policy')}
+              className="text-accent hover:underline cursor-pointer"
             >
               Reddit's Privacy Policy
-            </a>
+            </button>
             .
           </li>
         </ul>

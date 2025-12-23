@@ -1,13 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useProduct, useProducts } from '../context/ProductContext';
-import { useUser, useTags, useCategories } from '../context/AppContext';
+import { useUser, useCategories } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { Product as ProductClass } from '../../../shared/types/Product';
 import { ProductData, REPORT_REASONS, ReportReason } from '../../../shared/types/api';
 import { navigateTo } from '@devvit/web/client';
-import { FiArrowUpRight, FiTriangle, FiUser } from 'react-icons/fi';
+import { FiArrowUpRight, FiTriangle } from 'react-icons/fi';
+import { HiUser } from 'react-icons/hi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { BsFillTriangleFill } from 'react-icons/bs';
+import { IoClose } from 'react-icons/io5';
 import { Icon } from '../components/Icons';
 
 type ProductProps = {
@@ -19,7 +21,6 @@ export const Product = ({ id }: ProductProps) => {
   const { updateProduct } = useProducts();
   const user = useUser();
   const navigate = useNavigate();
-  const { effective: effectiveTags } = useTags();
   const { effective: effectiveCategories } = useCategories();
   const [product, setProduct] = useState<ProductClass | null>(productFromContext);
   const [loading, setLoading] = useState(!productFromContext);
@@ -33,6 +34,15 @@ export const Product = ({ id }: ProductProps) => {
 
   const isUpvoted = user && product ? product.hasUpvoted(user.userId) : false;
 
+  // Combined update handler that updates both context and local state
+  const handleProductUpdate = useCallback(
+    (updatedProduct: ProductClass) => {
+      updateProduct(updatedProduct);
+      setProduct(updatedProduct);
+    },
+    [updateProduct]
+  );
+
   useEffect(() => {
     if (!productFromContext && !product) {
       const fetchProduct = async () => {
@@ -40,7 +50,7 @@ export const Product = ({ id }: ProductProps) => {
           const res = await fetch(`/api/products/${id}`);
           if (res.ok) {
             const data: ProductData = await res.json();
-            const productInstance = new ProductClass(data, updateProduct);
+            const productInstance = new ProductClass(data, handleProductUpdate);
             setProduct(productInstance);
           }
         } catch (error) {
@@ -50,11 +60,13 @@ export const Product = ({ id }: ProductProps) => {
         }
       };
       void fetchProduct();
-    } else if (productFromContext) {
-      setProduct(productFromContext);
+    } else if (productFromContext && !product) {
+      // Create a new instance with combined update handler
+      const productInstance = new ProductClass(productFromContext.toJSON(), handleProductUpdate);
+      setProduct(productInstance);
       setLoading(false);
     }
-  }, [id, productFromContext, product, updateProduct]);
+  }, [id, productFromContext, product, handleProductUpdate]);
 
   const handleUpvote = () => {
     if (!user || !product) return;
@@ -95,7 +107,7 @@ export const Product = ({ id }: ProductProps) => {
 
   if (loading || !product) {
     return (
-      <div className="flex flex-col animate-slide-up">
+      <div className="flex flex-col animate-slide-up min-h-screen">
         {/* Main Content Skeleton */}
         <div className="px-4 sm:px-6 pt-4 pb-2">
           <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-2">
@@ -151,14 +163,11 @@ export const Product = ({ id }: ProductProps) => {
       ? product.genre.split(',')[0]!
       : 'Others';
 
-  const displayTags = product.tags.filter(
-    (tag) =>
-      effectiveTags.length === 0 ||
-      effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase())
-  );
+  // Show all tags - both known and "other" tags
+  const displayTags = product.tags;
 
   return (
-    <div className="flex flex-col animate-slide-up">
+    <div className="flex flex-col animate-slide-up min-h-screen">
       {/* Main Content - Centered Layout */}
       <div className="px-4 sm:px-6 py-3">
         <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-1.5">
@@ -166,7 +175,7 @@ export const Product = ({ id }: ProductProps) => {
           <img
             src={product.logo}
             alt={product.title}
-            className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover shadow-md"
+            className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-border-secondary"
           />
 
           {/* Title */}
@@ -322,7 +331,7 @@ export const Product = ({ id }: ProductProps) => {
       <div className="px-4 sm:px-6 pt-2">
         <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pt-2 border-t border-border-secondary">
           <p className="text-sm text-text-tertiary flex items-center gap-1.5">
-            <FiUser className="w-4 h-4" />
+            <HiUser className="w-4 h-4" />
             <button
               onClick={() => navigate(`/account/${product.authorName}`)}
               className="font-semibold text-accent hover:underline cursor-pointer"
@@ -344,7 +353,7 @@ export const Product = ({ id }: ProductProps) => {
       {showReportModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md">
-            <div className="flex items-center justify-between p-4 border-b border-border-secondary">
+            <div className="flex items-center justify-between p-3 border-b border-border-secondary">
               <h3 className="text-lg font-semibold">Report Product</h3>
               <button
                 onClick={() => {
@@ -355,11 +364,11 @@ export const Product = ({ id }: ProductProps) => {
                 }}
                 className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer"
               >
-                <Icon name="clear" variant="fill" className="w-5 h-5" />
+                <IoClose className="w-6 h-6 text-text-primary" />
               </button>
             </div>
 
-            <div className="p-4 flex flex-col gap-4">
+            <div className="p-3 flex flex-col gap-4">
               {reportSuccess ? (
                 <div className="text-center py-8">
                   <div className="w-12 h-12 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-3">

@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useCallback, useState } from 'react';
-import { HiXMark } from 'react-icons/hi2';
+import { IoClose } from 'react-icons/io5';
 
 type ModalProps = {
   isOpen: boolean;
@@ -64,7 +64,7 @@ export const Modal = ({ isOpen, onClose, children, title, showHeader = true }: M
           className="absolute top-3 right-3 z-20 cursor-pointer transition-colors"
           aria-label="Close"
         >
-          <HiXMark className="w-5 h-5 text-text-tertiary" />
+          <IoClose className="w-6 h-6 text-text-primary" />
         </button>
 
         {/* Optional Header */}
@@ -76,7 +76,7 @@ export const Modal = ({ isOpen, onClose, children, title, showHeader = true }: M
         )}
 
         {/* Content */}
-        <div className="pb-8">{children}</div>
+        <div className="">{children}</div>
       </div>
     </div>
   );

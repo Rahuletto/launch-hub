@@ -7,6 +7,7 @@ import { FiExternalLink, FiCalendar } from 'react-icons/fi';
 import { HiUser } from 'react-icons/hi';
 import { navigateTo } from '@devvit/web/client';
 import { Icon } from '../components/Icons';
+import { IoClose } from 'react-icons/io5';
 import { LaunchDatePicker } from '../components/LaunchDatePicker';
 
 type AccountProps = {
@@ -219,7 +220,7 @@ export const Account = ({ username }: AccountProps) => {
                     <img
                       src={product.logo}
                       alt={product.title}
-                      className="w-20 h-20 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary"
+                      className="w-18 h-18 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary"
                     />
 
                     <div className="flex-1 min-w-0">
@@ -233,15 +234,16 @@ export const Account = ({ username }: AccountProps) => {
                             {product.title}
                           </button>
                           {product.link && (
-                            <a
-                              href={product.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="text-text-tertiary hover:text-accent flex-shrink-0"
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void navigateTo(product.link!);
+                              }}
+                              className="text-text-tertiary hover:text-accent flex-shrink-0 cursor-pointer"
+                              title="Visit Launch"
                             >
                               <FiExternalLink className="w-4 h-4" />
-                            </a>
+                            </button>
                           )}
                         </div>
 
@@ -359,7 +361,7 @@ export const Account = ({ username }: AccountProps) => {
                 onClick={() => setShowDeleteModal(false)}
                 className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer"
               >
-                <Icon name="clear" variant="fill" className="w-5 h-5" />
+                <IoClose className="w-6 h-6 text-text-primary" />
               </button>
             </div>
 
@@ -404,7 +406,7 @@ export const Account = ({ username }: AccountProps) => {
                 }}
                 className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer"
               >
-                <Icon name="clear" variant="fill" className="w-5 h-5" />
+                <IoClose className="w-6 h-6 text-text-primary" />
               </button>
             </div>
 

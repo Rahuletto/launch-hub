@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { Icon } from '../home/components/Icons';
 import { FaChevronLeft, FaChevronRight, FaChevronRight as FaArrowRight } from 'react-icons/fa6';
 import { FiTriangle } from 'react-icons/fi';
+import { HiMenu } from 'react-icons/hi';
 
 type ProductData = {
   id: string;
@@ -47,15 +48,23 @@ const generatePreviewDays = () => {
 
 // Static Header for splash (non-interactive)
 const StaticHeader = () => (
-  <header className="px-2 sm:px-4 py-0.5 sticky top-0 z-40 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
-    <img src="icon.svg" alt="Logo" className="w-4 text-accent h-4" />
+  <header className="px-3 py-0.5 sticky top-0 z-40 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 76 76"
+      fill="currentColor"
+      className="w-6 h-6 text-accent flex-shrink-0"
+    >
+      <path d="M38 76C59 76 76 59 76 38C76 17 59 0 38 0C17 0 0 17 0 38C0 59 17 76 38 76ZM17.5 40.5L36.398 15.801C37.1988 14.801 38.7964 14.801 39.5972 15.801L58.4952 40.5C58.9952 41.1016 58.9952 41.8984 58.6944 42.6016C58.3936 43.3008 57.6944 43.7032 56.8936 43.7032H46.8936L46.8975 59.0002C46.8975 60.1018 45.9991 61.0002 44.8975 61.0002H31.1005C29.9989 61.0002 29.1005 60.1018 29.1005 59.0002V43.6992H19.1005C18.2997 43.6992 17.6005 43.3008 17.2997 42.5976C16.9989 41.8984 16.9989 41.1015 17.4989 40.4999L17.5 40.5Z" />
+    </svg>
     <div className="flex gap-1 sm:gap-2 items-center justify-center">
       <span className="px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg text-text-secondary">
         Explore
       </span>
       <span className="px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg relative">
         Launch
-        <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-0.5 bg-black rounded-full" />
+        <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
       </span>
 
       <span className="px-2 sm:px-3 py-1 text-sm font-semibold rounded-lg text-text-secondary">
@@ -63,46 +72,70 @@ const StaticHeader = () => (
       </span>
     </div>
     <div className="flex items-center gap-1 sm:gap-2">
-      <div className="rounded-full bg-bg-secondary border border-border-secondary w-6 h-6" />
+      <HiMenu className="w-5 h-5 text-text-primary" />
     </div>
   </header>
 );
 
 // Static ProductCard for splash (non-interactive, minimal)
+// Must match ProductCard in home/components/Product.tsx exactly
 const StaticProductCard = ({ product }: { product: ProductData }) => (
-  <div className="flex flex-row gap-2 sm:gap-4 justify-between border-b border-border-secondary p-1.5 sm:p-2">
-    <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+  <div className="flex flex-row gap-2 sm:gap-4 justify-between border-b border-border-secondary px-3 p-2">
+    <div className="flex items-start sm:items-center gap-2 sm:gap-4 flex-1 min-w-0">
       <img
         src={product.logo}
         alt={product.title}
-        className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg object-cover bg-bg-tertiary flex-shrink-0"
+        className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
       />
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm sm:text-base font-bold truncate">{product.title}</h3>
-        <p className="text-xs text-text-tertiary line-clamp-1">{product.description}</p>
-        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5">
+        <h3 className="text-base font-bold truncate text-text-primary">{product.title}</h3>
+        <p className="text-sm text-text-tertiary line-clamp-1 truncate">{product.description}</p>
+        {/* Tags and Category - single line with overflow hidden */}
+        <div className="flex items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5 overflow-hidden">
           {product.genre && (
-            <span className="text-[10px] px-1.5 py-0.5 bg-bg-tertiary text-text-secondary rounded-full flex items-center gap-0.5">
-              <Icon name="view-grid" variant="outline" className="w-2.5 h-2.5" />
-              {product.genre}
+            <span className="py-0.5 text-xs flex items-center justify-center text-text-secondary gap-1 flex-shrink-0">
+              <Icon name="view-grid" variant="outline" className="w-3 h-3" />
+              <span className="truncate max-w-[80px]">{product.genre}</span>
             </span>
           )}
+          {/* Show 1 tag on mobile */}
           {product.tags?.slice(0, 1).map((tag) => (
-            <span key={tag} className="text-[10px] text-text-tertiary">
+            <span
+              key={tag}
+              className="text-xs text-text-primary truncate max-w-[60px] flex-shrink-0"
+            >
               #{tag}
             </span>
           ))}
+          {/* Second tag only on desktop */}
+          {product.tags && product.tags.length > 1 && (
+            <span className="hidden sm:block text-xs text-text-primary truncate max-w-[60px] flex-shrink-0">
+              #{product.tags[1]}
+            </span>
+          )}
+          {/* +X count for remaining tags */}
+          {product.tags && product.tags.length > 2 && (
+            <span className="hidden sm:block text-xs text-text-tertiary flex-shrink-0">
+              +{product.tags.length - 2}
+            </span>
+          )}
+          {product.tags && product.tags.length > 1 && (
+            <span className="sm:hidden text-xs text-text-tertiary flex-shrink-0">
+              +{product.tags.length - 1}
+            </span>
+          )}
         </div>
       </div>
     </div>
-    <div className="flex items-center min-w-[48px] max-w-[48px] rounded-lg p-1.5 sm:p-2 flex-col justify-center gap-1 sm:gap-2 bg-bg-secondary">
+    <div className="flex items-center min-w-[48px] border max-w-[48px] rounded-lg p-1.5 sm:p-2 flex-col justify-center gap-1 sm:gap-2 border-transparent bg-bg-secondary">
       <FiTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-text-tertiary" />
-      <span className="text-xs sm:text-sm text-text-tertiary">{product.upvotes}</span>
+      <span className="text-xs sm:text-sm truncate text-text-tertiary">{product.upvotes}</span>
     </div>
   </div>
 );
 
 // Static WeekPicker for splash (non-interactive)
+// Must match WeekPicker in home/components/WeekPicker.tsx exactly
 const StaticWeekPicker = () => {
   const days = useMemo(() => generatePreviewDays(), []);
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -123,68 +156,99 @@ const StaticWeekPicker = () => {
   }, []);
 
   return (
-    <div className="flex flex-col gap-1 px-2 sm:px-3 pt-3 border-b border-border-secondary">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-b-gray-200 px-2">
-        <div className="flex items-center justify-start gap-2">
-          <span className="text-lg font-bold text-text-secondary">Launching Today</span>
-          <div className="text-xs text-text-primary text-left sm:text-right">
-            Voting <span className="font-medium text-text-secondary">ends in 5h 34m</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1 border-b border-border-secondary">
+        {/* View Mode Selector */}
+        <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 border-b border-border-secondary px-3">
+          <div className="flex items-center justify-start gap-2">
+            <span className="text-base font-bold text-text-primary">Launching Today</span>
+            <div className="text-xs text-text-secondary text-left sm:text-right">
+              Voting ends in 5h 34m
+            </div>
+          </div>
+          <div className="flex items-center gap-3 w-fit text-xs sm:text-sm">
+            <span className="py-1 text-text-primary font-medium whitespace-nowrap flex-shrink-0 relative">
+              Daily
+              <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-10 h-[3px] bg-text-primary rounded-full" />
+            </span>
+            <span className="py-1 text-text-secondary whitespace-nowrap flex-shrink-0">Weekly</span>
+            <span className="py-1 text-text-secondary whitespace-nowrap flex-shrink-0">
+              Monthly
+            </span>
           </div>
         </div>
-        <div className="flex items-center gap-3 w-fit text-xs sm:text-sm">
-          <span className="border-b-2 border-text-primary text-text-primary font-medium py-1">
-            Daily
-          </span>
-          <span className="text-text-secondary py-1">Weekly</span>
-          <span className="text-text-secondary py-1">Monthly</span>
-        </div>
-      </div>
 
-      <div className="flex items-center gap-2">
-        <div className="p-2 rounded-full flex-shrink-0">
-          <FaChevronLeft className="w-3 h-3 text-text-tertiary" />
-        </div>
-        <div
-          ref={scrollRef}
-          className="flex gap-2 overflow-x-auto scrollbar-hide flex-1"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          <div className="flex items-center gap-1 flex-shrink-0">
-            {days.map((day, index) => {
-              const isDisabled = day.isFuture || day.isBeforePost;
+        {/* Date Picker */}
+        <div className="flex items-center gap-2">
+          <div className="p-2 rounded-full flex-shrink-0">
+            <FaChevronLeft className="w-3 h-3 text-text-primary/20" />
+          </div>
+          <div
+            ref={scrollRef}
+            className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth flex-1 snap-x snap-mandatory"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {(() => {
+              // Group days by month for proper sticky behavior
+              const monthGroups: { month: string; days: typeof days; isBeforePost: boolean }[] = [];
+              let currentMonth: string | undefined = '';
+              days.forEach((day) => {
+                const monthName = day.month ?? '';
+                if (monthName !== currentMonth) {
+                  currentMonth = monthName;
+                  monthGroups.push({ month: monthName, days: [], isBeforePost: day.isBeforePost });
+                }
+                monthGroups[monthGroups.length - 1]!.days.push(day);
+              });
+
               return (
-                <div key={index} className="flex items-center gap-1">
-                  {day.isFirstOfMonth && (
-                    <div
-                      className={`flex items-center px-2 py-1 font-medium text-sm ${day.isBeforePost ? 'text-text-muted' : 'text-text-primary'}`}
-                    >
-                      {day.month}
+                <div className="flex items-center flex-shrink-0">
+                  {monthGroups.map((group) => (
+                    <div key={group.month} className="flex items-center">
+                      {/* Sticky month label */}
+                      <div
+                        className={`sticky left-0 z-10 bg-bg-primary flex items-center pl-1 pr-2 py-1 font-bold text-sm ${group.isBeforePost ? 'text-text-muted' : 'text-text-primary'}`}
+                      >
+                        {group.month}
+                      </div>
+                      {/* Days in this month */}
+                      <div className="flex items-center gap-1">
+                        {group.days.map((day, index) => {
+                          const isDisabled = day.isFuture || day.isBeforePost;
+                          const isCurrent = day.isToday && !isDisabled;
+                          return (
+                            <div
+                              key={`${day.month}-${day.day}-${index}`}
+                              className="flex flex-col items-center justify-start snap-center"
+                            >
+                              <div
+                                data-today={day.isToday}
+                                className={`flex flex-col items-center justify-center w-6 h-6 rounded-lg ${
+                                  isDisabled
+                                    ? 'opacity-50 text-text-muted'
+                                    : isCurrent
+                                      ? 'bg-accent/30 text-accent font-medium'
+                                      : 'text-text-tertiary opacity-70'
+                                }`}
+                              >
+                                <span className="text-sm font-medium">{day.day}</span>
+                              </div>
+                              <span
+                                className={`w-6 h-[3px] ${day.isToday ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-1`}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  )}
-                  <div className="flex flex-col items-center justify-start">
-                    <div
-                      data-today={day.isToday}
-                      className={`flex flex-col items-center justify-center w-6 h-6 rounded-lg ${
-                        isDisabled
-                          ? 'opacity-50 text-text-muted'
-                          : day.isToday
-                            ? 'bg-accent/30 text-accent font-medium'
-                            : 'text-text-primary'
-                      }`}
-                    >
-                      <span className="text-sm font-medium">{day.day}</span>
-                    </div>
-                    <span
-                      className={`w-6 h-0.5 ${day.isToday ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-0.5`}
-                    />
-                  </div>
+                  ))}
                 </div>
               );
-            })}
+            })()}
           </div>
-        </div>
-        <div className="p-2 rounded-full flex-shrink-0">
-          <FaChevronRight className="w-3 h-3 text-text-tertiary" />
+          <div className="p-2 rounded-full flex-shrink-0">
+            <FaChevronRight className="w-3 h-3 text-text-primary/20" />
+          </div>
         </div>
       </div>
     </div>
@@ -198,9 +262,10 @@ const ProductCardSkeleton = () => (
       <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg bg-bg-tertiary animate-pulse flex-shrink-0" />
       <div className="min-w-0 flex-1 flex flex-col gap-1.5">
         <div className="h-4 sm:h-5 w-3/4 bg-bg-tertiary rounded animate-pulse" />
-        <div className="h-3 w-full bg-bg-tertiary rounded animate-pulse" />
+        <div className="h-3.5 w-full bg-bg-tertiary rounded animate-pulse" />
         <div className="flex items-center gap-1 sm:gap-1.5 mt-0.5">
           <div className="h-4 w-16 bg-bg-tertiary rounded-full animate-pulse" />
+          <div className="h-4 w-12 bg-bg-tertiary rounded-full animate-pulse" />
         </div>
       </div>
     </div>
@@ -240,10 +305,12 @@ export const Splash = () => {
   }, []);
 
   const handleStartVoting = (e: React.MouseEvent) => {
+    e.stopPropagation();
     void requestExpandedMode(e.nativeEvent, 'home');
   };
 
   const handleExplore = (e: React.MouseEvent) => {
+    e.stopPropagation();
     void requestExpandedMode(e.nativeEvent, 'explore');
   };
 
@@ -258,7 +325,7 @@ export const Splash = () => {
         <StaticWeekPicker />
 
         {/* Product Cards Preview */}
-        <div className="flex relative flex-col justify-center items-center px-4 pt-2">
+        <div className="flex relative flex-col justify-center items-center px-3">
           <div className="flex gap-2 sm:gap-3 flex-col w-full max-w-4xl">
             {loading ? (
               <>
@@ -273,7 +340,11 @@ export const Splash = () => {
                 <ProductCardSkeleton />
               </>
             ) : (
-              products.map((product) => <StaticProductCard key={product.id} product={product} />)
+              <div className="flex flex-col">
+                {products.map((product) => (
+                  <StaticProductCard key={product.id} product={product} />
+                ))}
+              </div>
             )}
           </div>
         </div>
@@ -281,7 +352,8 @@ export const Splash = () => {
 
       {/* Overlay with gradient and CTA */}
       <div
-        className="absolute inset-0 flex flex-col justify-end items-center pointer-events-none"
+        onClick={handleStartVoting}
+        className="absolute inset-0 flex flex-col justify-end items-center pointer-events-auto cursor-pointer"
         style={{
           background:
             'linear-gradient(to bottom, transparent 0%, transparent 10%, rgba(255,255,255,0.4) 30%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.95) 70%, white 100%)',

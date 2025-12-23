@@ -67,6 +67,19 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     return known;
   }, [effectiveCategories, products]);
 
+  // Collect all unique "other" tags (tags not in effectiveTags)
+  const otherTags = useMemo(() => {
+    const allTags = new Set<string>();
+    products.forEach((p) => {
+      p.tags.forEach((tag) => {
+        if (!effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase())) {
+          allTags.add(tag);
+        }
+      });
+    });
+    return Array.from(allTags).sort((a, b) => a.localeCompare(b));
+  }, [products, effectiveTags]);
+
   // Popular categories - sorted by items count
   const popularCategories = useMemo(() => {
     return [...categoriesWithProducts].sort((a, b) => b.items.length - a.items.length);
@@ -115,10 +128,41 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     return list;
   }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories]);
 
-  // Top launches - sorted by upvotes
+  // Top launches - sorted by upvotes, but with filters applied
   const topLaunches = useMemo(() => {
-    return [...products].sort((a, b) => b.upvotes - a.upvotes);
-  }, [products]);
+    let list = products;
+
+    // Apply category filter
+    if (categoryFilter !== 'all') {
+      if (categoryFilter === 'Others') {
+        list = list.filter(
+          (p) =>
+            p.genre && !effectiveCategories.some((c) => c.toLowerCase() === p.genre?.toLowerCase())
+        );
+      } else {
+        list = list.filter((p) => p.genre?.toLowerCase() === categoryFilter.toLowerCase());
+      }
+    }
+
+    // Apply tag filter
+    if (tagFilter !== 'all') {
+      list = list.filter((p) => p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase()));
+    }
+
+    // Apply search
+    const term = search.trim().toLowerCase();
+    if (term) {
+      list = list.filter((p) => {
+        const inTitle = p.title.toLowerCase().includes(term);
+        const inDesc = p.description.toLowerCase().includes(term);
+        const inTags = p.tags.some((t) => t.toLowerCase().includes(term));
+        const inCategory = p.genre?.toLowerCase().includes(term);
+        return inTitle || inDesc || inTags || inCategory;
+      });
+    }
+
+    return [...list].sort((a, b) => b.upvotes - a.upvotes);
+  }, [products, categoryFilter, tagFilter, search, effectiveCategories]);
 
   // Reset display count when filters change
   useEffect(() => {
@@ -212,27 +256,33 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       <div className="max-w-5xl mx-auto flex flex-col gap-2 sm:gap-3">
         {/* Header with Tabs */}
         <header className="flex items-center justify-between border-b pt-1 border-border-secondary px-3">
-          <h1 className="text-lg font-bold">Explore</h1>
+          <h1 className="text-base font-bold">Explore</h1>
           <div className="flex items-center gap-4 text-sm">
             <button
               onClick={() => setActiveTab('categories')}
-              className={`py-1 cursor-pointer border-b-[3px] transition-all duration-200 ${
+              className={`py-1 cursor-pointer transition-all duration-200 relative ${
                 activeTab === 'categories'
-                  ? 'text-text-primary font-medium border-text-primary'
-                  : 'text-text-tertiary border-transparent hover:text-text-secondary'
+                  ? 'text-text-primary font-medium'
+                  : 'text-text-tertiary hover:text-text-secondary'
               }`}
             >
               Categories
+              {activeTab === 'categories' && (
+                <div className="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-10 h-[3px] bg-text-primary rounded-full" />
+              )}
             </button>
             <button
               onClick={() => setActiveTab('launches')}
-              className={`py-1 cursor-pointer transition-all border-b-[3px] duration-200 ${
+              className={`py-1 cursor-pointer transition-all duration-200 relative ${
                 activeTab === 'launches'
-                  ? 'text-text-primary font-medium border-text-primary'
-                  : 'text-text-tertiary border-transparent hover:text-text-secondary'
+                  ? 'text-text-primary font-medium'
+                  : 'text-text-tertiary hover:text-text-secondary'
               }`}
             >
               Launches
+              {activeTab === 'launches' && (
+                <div className="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-10 h-[3px] bg-text-primary rounded-full" />
+              )}
             </button>
           </div>
         </header>
@@ -297,7 +347,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
                         aria-label="Scroll left"
                       >
-                        <FaChevronLeft className="w-3 h-3 text-text-primary" />
+                        <FaChevronLeft className="w-3 h-3 text-text-primary/20" />
                       </button>
 
                       {/* 2x2 Grid Carousel */}
@@ -325,7 +375,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
                         aria-label="Scroll right"
                       >
-                        <FaChevronRight className="w-3 h-3 text-text-primary" />
+                        <FaChevronRight className="w-3 h-3 text-text-primary/20" />
                       </button>
                     </div>
                   </section>
@@ -405,7 +455,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                     </div>
 
                     {/* Tag Filter */}
-                    {effectiveTags.length > 0 && (
+                    {(effectiveTags.length > 0 || otherTags.length > 0) && (
                       <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
                         <BsHash className="w-4 h-4 text-text-tertiary" />
                         <select
@@ -415,6 +465,14 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         >
                           <option value="all">All Tags</option>
                           {effectiveTags.map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                          {otherTags.length > 0 && effectiveTags.length > 0 && (
+                            <option disabled>──────────</option>
+                          )}
+                          {otherTags.map((name) => (
                             <option key={name} value={name}>
                               {name}
                             </option>
@@ -480,52 +538,16 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
             {/* CATEGORIES TAB */}
             {activeTab === 'categories' && (
-              <section className="flex flex-col gap-2">
-                <div className="flex items-center justify-between px-3">
+              <section className="flex flex-col gap-3 px-3">
+                <div className="flex items-center justify-between">
                   <h2 className="text-base sm:text-lg font-medium">All Categories</h2>
                   <span className="text-xs text-text-tertiary">
                     {categoriesWithProducts.length} categories
                   </span>
                 </div>
-                <div className="relative">
-                  {/* Left Arrow */}
-                  <button
-                    onClick={() => {
-                      const el = document.getElementById('categories-scroll');
-                      if (el) el.scrollBy({ left: -350, behavior: 'smooth' });
-                    }}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
-                    aria-label="Scroll left"
-                  >
-                    <FaChevronLeft className="w-3 h-3 text-text-primary" />
-                  </button>
 
-                  {/* Scrollable Categories */}
-                  <div
-                    id="categories-scroll"
-                    className="overflow-x-auto scrollbar-hide scroll-smooth px-8"
-                    style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-                  >
-                    <div className="flex gap-3 w-max">
-                      {categoriesWithProducts.map((entry) => (
-                        <div key={entry.name} className="w-[280px] sm:w-[300px] flex-shrink-0">
-                          {renderCategoryCard(entry)}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Right Arrow */}
-                  <button
-                    onClick={() => {
-                      const el = document.getElementById('categories-scroll');
-                      if (el) el.scrollBy({ left: 350, behavior: 'smooth' });
-                    }}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
-                    aria-label="Scroll right"
-                  >
-                    <FaChevronRight className="w-3 h-3 text-text-primary" />
-                  </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {categoriesWithProducts.map((entry) => renderCategoryCard(entry))}
                 </div>
               </section>
             )}
@@ -606,7 +628,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   </div>
 
                   {/* Tag Filter */}
-                  {effectiveTags.length > 0 && (
+                  {(effectiveTags.length > 0 || otherTags.length > 0) && (
                     <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
                       <BsHash className="w-4 h-4 text-text-tertiary" />
                       <select
@@ -616,6 +638,14 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       >
                         <option value="all">All Tags</option>
                         {effectiveTags.map((name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                        {otherTags.length > 0 && effectiveTags.length > 0 && (
+                          <option disabled>──────────</option>
+                        )}
+                        {otherTags.map((name) => (
                           <option key={name} value={name}>
                             {name}
                           </option>

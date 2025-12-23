@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Icon } from './Icons';
+import { IoClose } from 'react-icons/io5';
 
 type ConfirmDialogProps = {
   isOpen: boolean;
@@ -45,7 +45,7 @@ export const ConfirmDialog = ({
               className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer transition-colors flex-shrink-0 disabled:opacity-50"
               aria-label="Close"
             >
-              <Icon name="clear" variant="fill" className="w-5 h-5 text-text-tertiary" />
+              <IoClose className="w-6 h-6 text-text-primary" />
             </button>
           </div>
         </div>

@@ -3,7 +3,7 @@ import { useOpenProductModal } from '../context/ModalContext';
 import { Product } from '../../../shared/types/Product';
 import { useUser, useCategories } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
-import { CategoryBadge, TagList } from './Badges';
+import { CategoryBadge } from './Badges';
 import { Icon } from './Icons';
 import { FiTriangle } from 'react-icons/fi';
 import { BsFillTriangleFill } from 'react-icons/bs';
@@ -44,27 +44,62 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <div
       onClick={() => openProductModal(product.id)}
-      className="flex flex-row gap-2 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary p-1.5 sm:p-2 cursor-pointer"
+      className="flex flex-row gap-2 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary px-3 p-2 cursor-pointer"
     >
-      <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
+      <div className="flex items-start sm:items-center gap-2 sm:gap-4 flex-1 min-w-0">
         <img
           src={product.logo}
           alt={product.title}
-          className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg border border-border-hover object-cover bg-bg-tertiary flex-shrink-0"
+          className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
         />
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-bold truncate group-hover:text-accent transition-colors">
             {product.title}
           </h3>
           <p className="text-sm text-text-tertiary line-clamp-1 truncate">{product.description}</p>
-          {/* Tags and Category */}
-          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5">
+          {/* Tags and Category - single line with overflow hidden */}
+          <div className="flex items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5 overflow-hidden">
             {product.genre && (
               <CategoryBadge onClick={handleCategoryClick} title={genreTooltip}>
                 {displayGenre}
               </CategoryBadge>
             )}
-            <TagList tags={product.tags || []} maxDisplay={2} />
+            {/* Show 1 tag on mobile, 2 on desktop */}
+            {product.tags?.slice(0, 1).map((tag) => (
+              <button
+                key={tag}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/explore?tag=${encodeURIComponent(tag)}`);
+                }}
+                className="text-xs text-text-muted hover:text-accent transition-colors truncate max-w-[80px] flex-shrink-0"
+              >
+                #{tag}
+              </button>
+            ))}
+            {/* Second tag only on desktop */}
+            {product.tags && product.tags.length > 1 && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/explore?tag=${encodeURIComponent(product.tags[1]!)}`);
+                }}
+                className="hidden sm:block text-xs text-text-primary hover:text-accent transition-colors truncate max-w-[80px] flex-shrink-0"
+              >
+                #{product.tags[1]}
+              </button>
+            )}
+            {/* +X count for remaining tags */}
+            {product.tags && product.tags.length > 2 && (
+              <span className="hidden sm:block text-xs text-text-tertiary flex-shrink-0">
+                +{product.tags.length - 2}
+              </span>
+            )}
+            {product.tags && product.tags.length > 1 && (
+              <span className="sm:hidden text-xs text-text-tertiary flex-shrink-0">
+                +{product.tags.length - 1}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -129,7 +164,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
         <img
           src={product.logo}
           alt={product.title}
-          className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg object-cover bg-bg-tertiary flex-shrink-0"
+          className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
         />
         <div className="flex-1 min-w-0">
           <h3 className="text-base font-bold line-clamp-1 group-hover:text-accent transition-colors leading-tight truncate">
