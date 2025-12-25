@@ -4,10 +4,9 @@ import { navigateTo } from '@devvit/web/client';
 import { useOpenProductModal, useOpenSubmitModal } from '../../context/ModalContext';
 import { useShowToast } from '../../utils/toast';
 import { useApp, useLaunchPeriod } from '../../context/AppContext';
-import { formatLaunchDate } from '../../utils/formatLaunchDate';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../../shared/types/api';
-import { HiRefresh, HiChevronDown, HiUser, HiSortDescending } from 'react-icons/hi';
-import { FiExternalLink, FiCalendar } from 'react-icons/fi';
+import { HiRefresh, HiChevronDown, HiSortDescending } from 'react-icons/hi';
+import { FiCalendar } from 'react-icons/fi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import { BsHash } from 'react-icons/bs';
 import { Icon } from '../../components/Icons';
@@ -17,6 +16,7 @@ import { RulesTab } from './RulesTab';
 import { AdminsTab } from './AdminsTab';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { IoMailOutline, IoClose } from 'react-icons/io5';
+import { ModProductCard, ActionButton, ReportsBadge } from '../../components/ModProductCard';
 
 type TabType =
   | 'rules'
@@ -493,7 +493,7 @@ export const ModSettings = () => {
 
   return (
     <div className="flex flex-col min-h-screen py-3 overflow-x-hidden">
-      <div className="max-w-4xl mx-auto w-full px-6">
+      <div className="max-w-4xl mx-auto w-full px-3 sm:px-6">
         <h1 className="text-lg font-bold mb-2">Moderation Settings</h1>
 
         {error && <div className="mb-4 p-3 bg-error/10 text-error rounded-lg text-sm">{error}</div>}
@@ -504,7 +504,7 @@ export const ModSettings = () => {
 
       {/* Tabs with arrow navigation */}
       <div className="relative border-b border-border-secondary mb-3">
-        <div className="max-w-4xl mx-auto px-6">
+        <div className="max-w-4xl mx-auto px-3 sm:px-6">
           <div className="flex items-center gap-2">
             {/* Left Arrow - Mobile Only */}
             <button
@@ -514,7 +514,7 @@ export const ModSettings = () => {
                   container.scrollBy({ left: -100, behavior: 'smooth' });
                 }
               }}
-              className="sm:hidden p-1.5 rounded-full transition-colors flex-shrink-0 hover:bg-bg-hover cursor-pointer text-text-primary"
+              className="sm:hidden rounded-full transition-colors flex-shrink-0 hover:bg-bg-hover cursor-pointer text-text-primary"
             >
               <FaChevronLeft className="w-3 h-3 text-text-primary/20" />
             </button>
@@ -552,7 +552,7 @@ export const ModSettings = () => {
                   container.scrollBy({ left: 100, behavior: 'smooth' });
                 }
               }}
-              className="sm:hidden p-1.5 rounded-full transition-colors flex-shrink-0 hover:bg-bg-hover cursor-pointer text-text-primary"
+              className="sm:hidden rounded-full transition-colors flex-shrink-0 hover:bg-bg-hover cursor-pointer text-text-primary"
             >
               <FaChevronRight className="w-3 h-3 text-text-primary/20" />
             </button>
@@ -560,7 +560,7 @@ export const ModSettings = () => {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto w-full px-6">
+      <div className="max-w-4xl mx-auto w-full px-3 sm:px-6">
         {activeTab === 'rules' && (
           <RulesTab
             rules={editedRules}
@@ -636,7 +636,7 @@ export const ModSettings = () => {
             ) : sortedReviewProducts.filter((p) => (p.reports?.length ?? 0) > 0).length === 0 ? (
               <p className="text-sm text-text-tertiary text-center py-8">No reported items</p>
             ) : (
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-4">
                 {sortedReviewProducts
                   .filter((product) => (product.reports?.length ?? 0) > 0)
                   .map((product) => {
@@ -647,72 +647,24 @@ export const ModSettings = () => {
                         key={product.id}
                         className="border border-border-secondary rounded-xl overflow-hidden"
                       >
-                        {/* Product Header */}
-                        <div className="p-4 bg-bg-primary">
-                          <div className="flex items-start gap-3">
-                            <img
-                              src={product.logo}
-                              alt={product.title}
-                              className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={() => openProductModal(product.id)}
-                                  className="font-semibold hover:text-accent text-left cursor-pointer"
-                                >
-                                  {product.title}
-                                </button>
-                                {product.link && (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      void navigateTo(product.link!);
-                                    }}
-                                    className="text-text-tertiary hover:text-accent cursor-pointer"
-                                    title="Visit Launch"
-                                  >
-                                    <FiExternalLink className="w-4 h-4" />
-                                  </button>
-                                )}
-                              </div>
-                              <p className="text-sm text-text-secondary truncate">
-                                {product.description}
-                              </p>
-                              <div className="flex flex-wrap items-center gap-2 mt-2">
-                                {product.genre && (
-                                  <span className="flex items-center gap-1 text-xs text-text-tertiary">
-                                    <Icon
-                                      name="view-grid"
-                                      variant="outline"
-                                      className="w-3 h-3 flex-shrink-0"
-                                    />
-                                    <span className="truncate max-w-[120px]">{product.genre}</span>
-                                  </span>
-                                )}
-                                {product.tags?.slice(0, 2).map((tag) => (
-                                  <span key={tag} className="text-xs text-text-tertiary">
-                                    #{tag}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1 flex-shrink-0">
-                              <button
+                        <ModProductCard
+                          product={product}
+                          noBorder
+                          actions={
+                            <>
+                              <ActionButton
                                 onClick={() => openMessageModal(product)}
-                                className="p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
                                 title="Message owner"
-                              >
-                                <IoMailOutline className="w-5 h-5" />
-                              </button>
-                              <button
+                                icon={<IoMailOutline className="w-3.5 h-3.5" />}
+                              />
+                              <ActionButton
                                 onClick={() => openSubmitModal(product.id)}
-                                className="p-2 hover:bg-bg-hover rounded-lg cursor-pointer text-text-muted hover:text-accent"
                                 title="Edit"
-                              >
-                                <Icon name="edit" variant="outline" className="w-5 h-5" />
-                              </button>
-                              <button
+                                icon={
+                                  <Icon name="edit" variant="outline" className="w-3.5 h-3.5" />
+                                }
+                              />
+                              <ActionButton
                                 onClick={() =>
                                   handleUpdateProductStatus(
                                     product.id,
@@ -720,83 +672,34 @@ export const ModSettings = () => {
                                     'Removed by moderator'
                                   )
                                 }
-                                className="p-2 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
                                 title="Remove Item"
-                              >
-                                <Icon name="delete" variant="outline" className="w-5 h-5" />
-                              </button>
-                            </div>
-                          </div>
-                          {/* Stats Row */}
-                          <div className="flex items-center gap-4 mt-3 text-xs text-text-tertiary">
-                            <span className="flex items-center gap-1">
-                              <Icon name="upvote" variant="outline" className="w-3.5 h-3.5" />
-                              {product.upvotes}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <FiCalendar className="w-3.5 h-3.5" />
-                              {formatLaunchDate(product.launchDate, launchPeriod)}
-                            </span>
-                            <button
-                              onClick={() => navigate(`/account/${product.authorName}`)}
-                              className="flex items-center gap-1 hover:text-accent hover:underline cursor-pointer"
-                            >
-                              <HiUser className="w-3.5 h-3.5" />
-                              u/{product.authorName}
-                            </button>
-                            <span className="flex items-center gap-1 text-error bg-error/10 px-2 py-0.5 rounded">
-                              <Icon name="report" variant="outline" className="w-3.5 h-3.5" />
-                              {reportsList.length} {reportsList.length === 1 ? 'Report' : 'Reports'}
-                            </span>
-                          </div>
-                        </div>
+                                icon={
+                                  <Icon name="delete" variant="outline" className="w-3.5 h-3.5" />
+                                }
+                                variant="danger"
+                              />
+                            </>
+                          }
+                          bottomRightContent={<ReportsBadge count={reportsList.length} />}
+                        />
 
-                        {/* Reports List - Always Expanded */}
-                        <div className="border-t border-border-secondary">
+                        {/* Reports List */}
+                        <div className="border-t border-border-secondary bg-bg-primary">
                           {reportsList.map((report, index) => (
                             <div
                               key={report.id}
-                              className={`p-4 ${index !== reportsList.length - 1 ? 'border-b border-border-secondary' : ''}`}
+                              className={`p-3 ${index !== reportsList.length - 1 ? 'border-b border-border-secondary' : ''}`}
                             >
-                              {/* Report Header */}
-                              <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                                <span className="flex items-center gap-2 text-sm font-medium text-error">
-                                  <Icon name="report" variant="fill" className="w-4 h-4" />
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="flex items-center gap-1.5 text-sm font-medium text-error">
+                                  <Icon name="report" variant="fill" className="w-3.5 h-3.5" />
                                   {report.reason}
                                 </span>
-                                <div className="flex items-center gap-3 text-sm">
-                                  <button
-                                    onClick={() => openMessageModal(product)}
-                                    className="flex items-center gap-1 text-text-secondary hover:text-accent hover:underline cursor-pointer"
-                                  >
-                                    <IoMailOutline className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    onClick={() =>
-                                      handleUpdateProductStatus(
-                                        product.id,
-                                        'removed',
-                                        `Removed due to: ${report.reason}`
-                                      )
-                                    }
-                                    className="flex items-center gap-1 text-text-secondary hover:text-error hover:underline cursor-pointer"
-                                  >
-                                    <Icon name="delete" variant="outline" className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteReport(product.id, report.id)}
-                                    className="flex items-center gap-1 text-text-secondary hover:text-accent hover:underline cursor-pointer"
-                                  >
-                                    <Icon name="clear" variant="fill" className="w-4 h-4" />
-                                  </button>
-                                </div>
                               </div>
-                              {/* Report Notes */}
                               {report.notes && (
-                                <p className="text-sm text-text-secondary mb-2">{report.notes}</p>
+                                <p className="text-sm text-text-secondary mb-1.5">{report.notes}</p>
                               )}
-                              {/* Reporter Info */}
-                              <p className="text-xs text-text-muted">
+                              <p className="text-xs text-text-muted mb-2">
                                 Reported by{' '}
                                 <button
                                   onClick={() => navigate(`/account/${report.reporterName}`)}
@@ -814,6 +717,34 @@ export const ModSettings = () => {
                                   return 'Just now';
                                 })()}
                               </p>
+
+                              {/* Action Buttons - Text */}
+                              <div className="flex items-center gap-3 text-xs">
+                                <button
+                                  onClick={() => openMessageModal(product)}
+                                  className="text-text-tertiary hover:text-accent cursor-pointer"
+                                >
+                                  Message Owner
+                                </button>
+                                <button
+                                  onClick={() =>
+                                    handleUpdateProductStatus(
+                                      product.id,
+                                      'removed',
+                                      `Removed due to: ${report.reason}`
+                                    )
+                                  }
+                                  className="text-error hover:text-error/80 cursor-pointer"
+                                >
+                                  Remove Item
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteReport(product.id, report.id)}
+                                  className="text-text-tertiary hover:text-accent cursor-pointer"
+                                >
+                                  Ignore 
+                                </button>
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -871,7 +802,7 @@ export const ModSettings = () => {
                   <button
                     onClick={handleSubmitChangeRequest}
                     disabled={!changeRequestNotes.trim()}
-                    className="flex-1 px-4 py-2 bg-accent text-white rounded-full hover:bg-accent-hover cursor-pointer font-medium disabled:opacity-50"
+                    className="flex-1 px-4 py-2 bg-accent text-white rounded-lg hover:bg-accent-hover cursor-pointer font-medium disabled:opacity-50"
                   >
                     Request Changes
                   </button>
@@ -947,7 +878,7 @@ export const ModSettings = () => {
                   <button
                     onClick={handleSendMessage}
                     disabled={!messageBody.trim() || sendingMessage}
-                    className="flex-1 px-4 py-2 bg-accent text-white rounded-full hover:bg-accent-hover cursor-pointer font-medium disabled:opacity-50"
+                    className="flex-1 px-4 py-2 bg-accent text-white rounded-lg hover:bg-accent-hover cursor-pointer font-medium disabled:opacity-50"
                   >
                     {sendingMessage ? 'Sending...' : 'Send Message'}
                   </button>
@@ -1009,101 +940,40 @@ export const ModSettings = () => {
             ) : (
               <div className="flex flex-col gap-3">
                 {scheduledProducts.map((product) => (
-                  <div key={product.id} className="border border-border-secondary rounded-xl p-3">
-                    <div className="flex flex-col">
-                      {/* Top Section */}
-                      <div className="flex items-start gap-4">
-                        <img
-                          src={product.logo}
-                          alt={product.title}
-                          className="w-18 h-18 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary"
+                  <ModProductCard
+                    key={product.id}
+                    product={product}
+                    actions={
+                      <>
+                        <ActionButton
+                          onClick={() => openMessageModal(product)}
+                          title="Message owner"
+                          icon={<IoMailOutline className="w-3.5 h-3.5" />}
                         />
-                        <div className="flex-1 min-w-0">
-                          {/* Title & Actions Row */}
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <button
-                                onClick={() => openProductModal(product.id)}
-                                className="font-bold text-base text-text-primary hover:text-accent cursor-pointer truncate leading-tight"
-                              >
-                                {product.title}
-                              </button>
-                              {product.link && (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    void navigateTo(product.link!);
-                                  }}
-                                  className="text-text-tertiary hover:text-accent flex-shrink-0 cursor-pointer"
-                                  title="Visit Launch"
-                                >
-                                  <FiExternalLink className="w-4 h-4" />
-                                </button>
-                              )}
-                            </div>
-
-                            {/* Actions */}
-                            <div className="flex items-center gap-1 flex-shrink-0">
-                              <button
-                                onClick={() => openSubmitModal(product.id)}
-                                className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-tertiary transition-colors"
-                                title="Edit"
-                              >
-                                <Icon name="edit" variant="outline" className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteProduct(product)}
-                                className="p-1.5 hover:bg-error/10 rounded-lg cursor-pointer text-text-tertiary hover:text-error transition-colors"
-                                title="Delete"
-                              >
-                                <Icon name="delete" variant="outline" className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <p className="text-sm text-text-secondary truncate mt-0.5">
-                            {product.description}
-                          </p>
-
-                          {/* Category + Tags */}
-                          <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                            {product.genre && (
-                              <span className="flex items-center gap-1 text-xs text-text-tertiary">
-                                <Icon
-                                  name="view-grid"
-                                  variant="outline"
-                                  className="w-3 h-3 flex-shrink-0"
-                                />
-                                <span className="truncate max-w-[120px]">{product.genre}</span>
-                              </span>
-                            )}
-                            {product.tags?.slice(0, 3).map((tag) => (
-                              <span key={tag} className="text-xs text-text-tertiary">
-                                #{tag}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Stats Row */}
-                      <div className="flex items-center justify-between mt-3 text-xs text-text-tertiary">
-                        <div className="flex items-center gap-4">
-                          <span className="flex items-center gap-1.5">
-                            <FiCalendar className="w-4 h-4" />
-                            <span>{formatLaunchDate(product.launchDate, launchPeriod)}</span>
-                          </span>
-                          <button
-                            onClick={() => navigateTo(`https://reddit.com/u/${product.authorName}`)}
-                            className="flex items-center gap-1.5 hover:text-accent hover:underline cursor-pointer"
-                          >
-                            <HiUser className="w-4 h-4" />
-                            <span>u/{product.authorName}</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                        <ActionButton
+                          onClick={() => openSubmitModal(product.id)}
+                          title="Edit"
+                          icon={<Icon name="edit" variant="outline" className="w-3.5 h-3.5" />}
+                        />
+                        <ActionButton
+                          onClick={() => openSubmitModal(product.id)}
+                          title="Reschedule"
+                          icon={<FiCalendar className="w-3.5 h-3.5" />}
+                        />
+                        <ActionButton
+                          onClick={() => handleDeleteProduct(product)}
+                          title="Delete"
+                          icon={<Icon name="delete" variant="outline" className="w-3.5 h-3.5" />}
+                          variant="danger"
+                        />
+                      </>
+                    }
+                    bottomRightContent={
+                      <span className="inline-block px-2.5 py-0.5 bg-orange-100 text-orange-600 text-xs font-medium rounded-full">
+                        Scheduled
+                      </span>
+                    }
+                  />
                 ))}
               </div>
             )}
@@ -1201,119 +1071,30 @@ export const ModSettings = () => {
             ) : (
               <div className="flex flex-col gap-3">
                 {displayedLaunchedProducts.map((product) => (
-                  <div key={product.id} className="border border-border-secondary rounded-xl p-3">
-                    <div className="flex flex-col">
-                      {/* Top Section */}
-                      <div className="flex items-start gap-4">
-                        <img
-                          src={product.logo}
-                          alt={product.title}
-                          className="w-18 h-18 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary"
+                  <ModProductCard
+                    key={product.id}
+                    product={product}
+                    actions={
+                      <>
+                        <ActionButton
+                          onClick={() => openMessageModal(product)}
+                          title="Message owner"
+                          icon={<IoMailOutline className="w-3.5 h-3.5" />}
                         />
-                        <div className="flex-1 min-w-0">
-                          {/* Title & Actions Row */}
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <button
-                                onClick={() => openProductModal(product.id)}
-                                className="font-bold text-base text-text-primary hover:text-accent cursor-pointer truncate leading-tight"
-                              >
-                                {product.title}
-                              </button>
-                              {product.link && (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    void navigateTo(product.link!);
-                                  }}
-                                  className="text-text-tertiary hover:text-accent flex-shrink-0 cursor-pointer"
-                                  title="Visit Launch"
-                                >
-                                  <FiExternalLink className="w-4 h-4" />
-                                </button>
-                              )}
-                            </div>
-
-                            {/* Actions Top Right */}
-                            <div className="flex items-center gap-1 flex-shrink-0 -mr-1 -mt-1">
-                              <button
-                                onClick={() => openMessageModal(product)}
-                                className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-tertiary hover:text-accent transition-colors"
-                                title="Message owner"
-                              >
-                                <IoMailOutline className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => openSubmitModal(product.id)}
-                                className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer text-text-tertiary hover:text-accent transition-colors"
-                                title="Edit"
-                              >
-                                <Icon name="edit" variant="outline" className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteProduct(product)}
-                                className="p-1.5 hover:bg-error/10 rounded-lg cursor-pointer text-text-tertiary hover:text-error transition-colors"
-                                title="Delete"
-                              >
-                                <Icon name="delete" variant="outline" className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <p className="text-sm text-text-secondary truncate mt-0.5">
-                            {product.description}
-                          </p>
-
-                          {/* Category + Tags */}
-                          <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                            {product.genre && (
-                              <span className="flex items-center gap-1 text-xs text-text-tertiary">
-                                <Icon
-                                  name="view-grid"
-                                  variant="outline"
-                                  className="w-3 h-3 flex-shrink-0"
-                                />
-                                <span className="truncate max-w-[120px]">{product.genre}</span>
-                              </span>
-                            )}
-                            {product.tags?.slice(0, 3).map((tag) => (
-                              <span key={tag} className="text-xs text-text-tertiary">
-                                #{tag}
-                              </span>
-                            ))}
-                            {(product.tags?.length ?? 0) > 3 && (
-                              <span className="text-xs text-text-muted">
-                                +{(product.tags?.length ?? 0) - 3}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Stats Row */}
-                      <div className="flex items-center justify-between mt-3 text-xs text-text-tertiary">
-                        <div className="flex items-center gap-4">
-                          <span className="flex items-center gap-1.5 hover:text-accent transition-colors cursor-default">
-                            <Icon name="upvote" variant="outline" className="w-4 h-4" />
-                            <span className="font-medium text-text-primary text-sm">
-                              {product.upvotes}
-                            </span>
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <FiCalendar className="w-4 h-4" />
-                            <span>{formatLaunchDate(product.launchDate, launchPeriod)}</span>
-                          </span>
-                          <button
-                            onClick={() => navigateTo(`https://reddit.com/u/${product.authorName}`)}
-                            className="flex items-center gap-1.5 hover:text-accent hover:underline cursor-pointer"
-                          >
-                            <HiUser className="w-4 h-4" />
-                            <span>u/{product.authorName}</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                        <ActionButton
+                          onClick={() => openSubmitModal(product.id)}
+                          title="Edit"
+                          icon={<Icon name="edit" variant="outline" className="w-3.5 h-3.5" />}
+                        />
+                        <ActionButton
+                          onClick={() => handleDeleteProduct(product)}
+                          title="Delete"
+                          icon={<Icon name="delete" variant="outline" className="w-3.5 h-3.5" />}
+                          variant="danger"
+                        />
+                      </>
+                    }
+                  />
                 ))}
                 {hasMoreListings && (
                   <div ref={listingsLoadMoreRef} className="flex justify-center py-4">

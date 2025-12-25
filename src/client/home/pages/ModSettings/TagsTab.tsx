@@ -40,10 +40,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
         const res = await fetch('/api/mod/products');
         if (res.ok) {
           const data = await res.json();
-          const relevantProducts = data.filter(
-            (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
-          );
-          setProducts(relevantProducts);
+          setProducts(data);
         }
       } catch (err) {
         console.error('Failed to fetch products for tag counts:', err);
@@ -243,12 +240,14 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       return;
     }
 
-    setLoading(editingSuggestion);
     try {
-      const productsToUpdate = products.filter((p) => p.tags?.includes(editingSuggestion));
+      const lowerSuggestion = editingSuggestion.toLowerCase();
+      const productsToUpdate = products.filter((p) =>
+        p.tags?.some((t) => t.toLowerCase() === lowerSuggestion)
+      );
       for (const product of productsToUpdate) {
         const updatedTags = (product.tags || []).map((t) =>
-          t === editingSuggestion ? editSuggestionValue.trim() : t
+          t.toLowerCase() === lowerSuggestion ? editSuggestionValue.trim() : t
         );
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
@@ -260,10 +259,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       const res = await fetch('/api/mod/products');
       if (res.ok) {
         const data = await res.json();
-        const relevantProducts = data.filter(
-          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
-        );
-        setProducts(relevantProducts);
+        setProducts(data);
       }
 
       showToast('Subtag Renamed', 'success');
@@ -311,13 +307,18 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const handleConfirmSubtagMerge = async () => {
     if (!mergeSuggestion || !mergeSuggestionInto) return;
 
-    setLoading(mergeSuggestion);
     try {
-      const productsToUpdate = products.filter((p) => p.tags?.includes(mergeSuggestion));
+      const lowerSuggestion = mergeSuggestion.toLowerCase();
+      const productsToUpdate = products.filter((p) =>
+        p.tags?.some((t) => t.toLowerCase() === lowerSuggestion)
+      );
       for (const product of productsToUpdate) {
+        const lowerTarget = mergeSuggestionInto.toLowerCase();
         const updatedTags = (product.tags || [])
-          .filter((t) => t !== mergeSuggestion)
-          .concat(product.tags?.includes(mergeSuggestionInto) ? [] : [mergeSuggestionInto]);
+          .filter((t) => t.toLowerCase() !== lowerSuggestion)
+          .concat(
+            product.tags?.some((t) => t.toLowerCase() === lowerTarget) ? [] : [mergeSuggestionInto]
+          );
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -328,10 +329,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       const res = await fetch('/api/mod/products');
       if (res.ok) {
         const data = await res.json();
-        const relevantProducts = data.filter(
-          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
-        );
-        setProducts(relevantProducts);
+        setProducts(data);
       }
 
       showToast('Subtag Merged', 'success');

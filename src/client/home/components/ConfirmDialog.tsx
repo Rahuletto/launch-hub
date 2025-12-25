@@ -53,14 +53,14 @@ export const ConfirmDialog = ({
           <button
             onClick={onClose}
             disabled={loading}
-            className="flex-1 px-4 py-2 border border-border-primary text-text-secondary font-medium rounded-full cursor-pointer hover:bg-bg-hover transition-colors disabled:opacity-50"
+            className="flex-1 px-4 py-2 border border-border-primary text-text-secondary font-medium rounded-lg cursor-pointer hover:bg-bg-hover transition-colors disabled:opacity-50"
           >
             {cancelText}
           </button>
           <button
             onClick={onConfirm}
             disabled={loading}
-            className={`flex-1 px-4 py-2 font-medium rounded-full cursor-pointer transition-colors disabled:opacity-50 ${
+            className={`flex-1 px-4 py-2 font-medium rounded-lg cursor-pointer transition-colors disabled:opacity-50 ${
               variant === 'danger'
                 ? 'bg-error text-white hover:bg-error/90'
                 : 'bg-warning text-black hover:bg-warning/90'

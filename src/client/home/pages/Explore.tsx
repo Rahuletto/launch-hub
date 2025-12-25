@@ -128,7 +128,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     return list;
   }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories]);
 
-  // Top launches - sorted by upvotes, but with filters applied
+  // Top launches - with filters and sort applied
   const topLaunches = useMemo(() => {
     let list = products;
 
@@ -161,8 +161,17 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       });
     }
 
-    return [...list].sort((a, b) => b.upvotes - a.upvotes);
-  }, [products, categoryFilter, tagFilter, search, effectiveCategories]);
+    // Apply sort
+    if (sort === 'upvotes') {
+      return [...list].sort((a, b) => b.upvotes - a.upvotes);
+    } else if (sort === 'az') {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    } else {
+      return [...list].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    }
+  }, [products, categoryFilter, tagFilter, search, effectiveCategories, sort]);
 
   // Reset display count when filters change
   useEffect(() => {
@@ -229,7 +238,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
         className="text-left w-full p-3 border border-border-secondary rounded-xl hover:border-accent hover:shadow-sm cursor-pointer transition-colors bg-bg-elevated"
       >
         <div className="flex items-center gap-2 mb-2 w-full">
-          <h3 className="font-semibold">{entry.name}</h3>
+          <h3 className="font-semibold text-sm">{entry.name}</h3>
           <span className="text-xs text-text-tertiary">({entry.items.length})</span>
         </div>
         <div className="flex items-center">
@@ -256,7 +265,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       <div className="max-w-5xl mx-auto flex flex-col gap-2 sm:gap-3">
         {/* Header with Tabs */}
         <header className="flex items-center justify-between border-b pt-1 border-border-secondary px-5 max-sm:px-3">
-          <h1 className="text-base font-bold">Explore</h1>
+          <h1 className="text-base font-bold text-text-primary">Explore</h1>
           <div className="flex items-center gap-4 text-sm">
             <button
               onClick={() => setActiveTab('categories')}
@@ -347,7 +356,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
                         aria-label="Scroll left"
                       >
-                        <FaChevronLeft className="w-3 h-3 text-text-primary/20" />
+                        <FaChevronLeft className="w-3 h-3 text-text-primary/60" />
                       </button>
 
                       {/* 2x2 Grid Carousel */}
@@ -375,7 +384,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
                         aria-label="Scroll right"
                       >
-                        <FaChevronRight className="w-3 h-3 text-text-primary/20" />
+                        <FaChevronRight className="w-3 h-3 text-text-primary/60" />
                       </button>
                     </div>
                   </section>
@@ -492,7 +501,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                           onChange={(e) => setSort(e.target.value as typeof sort)}
                           className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                         >
-                          <option value="upvotes">Recent</option>
+                          <option value="upvotes">Upvotes</option>
                           <option value="newest">Newest</option>
                           <option value="az">A–Z</option>
                         </select>

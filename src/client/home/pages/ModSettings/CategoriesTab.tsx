@@ -39,10 +39,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         const res = await fetch('/api/mod/products');
         if (res.ok) {
           const data = await res.json();
-          const relevantProducts = data.filter(
-            (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
-          );
-          setProducts(relevantProducts);
+          setProducts(data);
         }
       } catch (err) {
         console.error('Failed to fetch products for category counts:', err);
@@ -242,9 +239,9 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       return;
     }
 
-    setLoading(editingSuggestion);
     try {
-      const productsToUpdate = products.filter((p) => p.genre === editingSuggestion);
+      const lowerSuggestion = editingSuggestion.toLowerCase();
+      const productsToUpdate = products.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
       for (const product of productsToUpdate) {
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
@@ -256,10 +253,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       const res = await fetch('/api/mod/products');
       if (res.ok) {
         const data = await res.json();
-        const relevantProducts = data.filter(
-          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
-        );
-        setProducts(relevantProducts);
+        setProducts(data);
       }
 
       showToast('Subcategory Renamed', 'success');
@@ -306,9 +300,9 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const handleConfirmSubcategoryMerge = async () => {
     if (!mergeSuggestion || !mergeSuggestionInto) return;
 
-    setLoading(mergeSuggestion);
     try {
-      const productsToUpdate = products.filter((p) => p.genre === mergeSuggestion);
+      const lowerSuggestion = mergeSuggestion.toLowerCase();
+      const productsToUpdate = products.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
       for (const product of productsToUpdate) {
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
@@ -320,10 +314,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       const res = await fetch('/api/mod/products');
       if (res.ok) {
         const data = await res.json();
-        const relevantProducts = data.filter(
-          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
-        );
-        setProducts(relevantProducts);
+        setProducts(data);
       }
 
       showToast('Subcategory Merged', 'success');

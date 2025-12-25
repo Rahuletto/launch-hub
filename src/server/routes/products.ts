@@ -329,13 +329,14 @@ router.post('/api/settings/rename-category', async (req, res): Promise<void> => 
     }
 
     const settings = await getSubredditSettings(subredditName);
+    const sourceExists = settings.categories.some((c) => c.toLowerCase() === oldName.toLowerCase());
 
-    if (!settings.categories.includes(oldName)) {
+    if (!sourceExists) {
       res.status(404).json({ status: 'error', message: 'Category not found' });
       return;
     }
 
-    if (settings.categories.includes(newName)) {
+    if (settings.categories.some((c) => c.toLowerCase() === newName.toLowerCase())) {
       res
         .status(400)
         .json({ status: 'error', message: 'A category with that name already exists' });
@@ -347,9 +348,9 @@ router.post('/api/settings/rename-category', async (req, res): Promise<void> => 
     await updateSubredditSettings(subredditName, { categories: updatedCategories });
 
     // Update all products with this category
-    const products = await getProductsBySubreddit(subredditName);
+    const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
-      if (product.genre === oldName) {
+      if (product.genre?.toLowerCase() === oldName.toLowerCase()) {
         await updateProduct(product.id, { genre: newName });
       }
     }
@@ -391,8 +392,11 @@ router.post('/api/settings/delete-category', async (req, res): Promise<void> => 
     }
 
     const settings = await getSubredditSettings(subredditName);
+    const sourceExists = settings.categories.some(
+      (c) => c.toLowerCase() === category.toLowerCase()
+    );
 
-    if (!settings.categories.includes(category)) {
+    if (!sourceExists) {
       res.status(404).json({ status: 'error', message: 'Category not found' });
       return;
     }
@@ -403,9 +407,9 @@ router.post('/api/settings/delete-category', async (req, res): Promise<void> => 
 
     // Reassign products if specified
     if (reassignTo) {
-      const products = await getProductsBySubreddit(subredditName);
+      const products = await getProductsBySubreddit(subredditName, true);
       for (const product of products) {
-        if (product.genre === category) {
+        if (product.genre?.toLowerCase() === category.toLowerCase()) {
           await updateProduct(product.id, { genre: reassignTo });
         }
       }
@@ -448,13 +452,15 @@ router.post('/api/settings/merge-category', async (req, res): Promise<void> => {
     }
 
     const settings = await getSubredditSettings(subredditName);
+    const sourceExists = settings.categories.some((c) => c.toLowerCase() === source.toLowerCase());
+    const targetExists = settings.categories.some((c) => c.toLowerCase() === target.toLowerCase());
 
-    if (!settings.categories.includes(source)) {
+    if (!sourceExists) {
       res.status(404).json({ status: 'error', message: 'Source category not found' });
       return;
     }
 
-    if (!settings.categories.includes(target)) {
+    if (!targetExists) {
       res.status(404).json({ status: 'error', message: 'Target category not found' });
       return;
     }
@@ -464,9 +470,9 @@ router.post('/api/settings/merge-category', async (req, res): Promise<void> => {
     await updateSubredditSettings(subredditName, { categories: updatedCategories });
 
     // Reassign all products from source to target
-    const products = await getProductsBySubreddit(subredditName);
+    const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
-      if (product.genre === source) {
+      if (product.genre?.toLowerCase() === source.toLowerCase()) {
         await updateProduct(product.id, { genre: target });
       }
     }
@@ -508,13 +514,14 @@ router.post('/api/settings/rename-tag', async (req, res): Promise<void> => {
     }
 
     const settings = await getSubredditSettings(subredditName);
+    const sourceExists = settings.tags.some((t) => t.toLowerCase() === oldName.toLowerCase());
 
-    if (!settings.tags.includes(oldName)) {
+    if (!sourceExists) {
       res.status(404).json({ status: 'error', message: 'Tag not found' });
       return;
     }
 
-    if (settings.tags.includes(newName)) {
+    if (settings.tags.some((t) => t.toLowerCase() === newName.toLowerCase())) {
       res.status(400).json({ status: 'error', message: 'A tag with that name already exists' });
       return;
     }
@@ -524,10 +531,12 @@ router.post('/api/settings/rename-tag', async (req, res): Promise<void> => {
     await updateSubredditSettings(subredditName, { tags: updatedTags });
 
     // Update all products with this tag
-    const products = await getProductsBySubreddit(subredditName);
+    const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
-      if (product.tags?.includes(oldName)) {
-        const updatedProductTags = product.tags.map((t) => (t === oldName ? newName : t));
+      if (product.tags?.some((t) => t.toLowerCase() === oldName.toLowerCase())) {
+        const updatedProductTags = product.tags.map((t) =>
+          t.toLowerCase() === oldName.toLowerCase() ? newName : t
+        );
         await updateProduct(product.id, { tags: updatedProductTags });
       }
     }
@@ -569,8 +578,9 @@ router.post('/api/settings/delete-tag', async (req, res): Promise<void> => {
     }
 
     const settings = await getSubredditSettings(subredditName);
+    const sourceExists = settings.tags.some((t) => t.toLowerCase() === tag.toLowerCase());
 
-    if (!settings.tags.includes(tag)) {
+    if (!sourceExists) {
       res.status(404).json({ status: 'error', message: 'Tag not found' });
       return;
     }
@@ -580,10 +590,12 @@ router.post('/api/settings/delete-tag', async (req, res): Promise<void> => {
     await updateSubredditSettings(subredditName, { tags: updatedTags });
 
     // Remove the tag from all products
-    const products = await getProductsBySubreddit(subredditName);
+    const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
-      if (product.tags?.includes(tag)) {
-        const updatedProductTags = product.tags.filter((t) => t !== tag);
+      if (product.tags?.some((t) => t.toLowerCase() === tag.toLowerCase())) {
+        const updatedProductTags = product.tags.filter(
+          (t) => t.toLowerCase() !== tag.toLowerCase()
+        );
         await updateProduct(product.id, { tags: updatedProductTags });
       }
     }
@@ -625,13 +637,15 @@ router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
     }
 
     const settings = await getSubredditSettings(subredditName);
+    const sourceExists = settings.tags.some((t) => t.toLowerCase() === source.toLowerCase());
+    const targetExists = settings.tags.some((t) => t.toLowerCase() === target.toLowerCase());
 
-    if (!settings.tags.includes(source)) {
+    if (!sourceExists) {
       res.status(404).json({ status: 'error', message: 'Source tag not found' });
       return;
     }
 
-    if (!settings.tags.includes(target)) {
+    if (!targetExists) {
       res.status(404).json({ status: 'error', message: 'Target tag not found' });
       return;
     }
@@ -641,12 +655,14 @@ router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
     await updateSubredditSettings(subredditName, { tags: updatedTags });
 
     // Reassign products: replace source tag with target tag
-    const products = await getProductsBySubreddit(subredditName);
+    const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
-      if (product.tags?.includes(source)) {
+      const lowerSource = source.toLowerCase();
+      const lowerTarget = target.toLowerCase();
+      if (product.tags?.some((t) => t.toLowerCase() === lowerSource)) {
         const updatedProductTags = product.tags
-          .filter((t) => t !== source)
-          .concat(product.tags.includes(target) ? [] : [target]);
+          .filter((t) => t.toLowerCase() !== lowerSource)
+          .concat(product.tags.some((t) => t.toLowerCase() === lowerTarget) ? [] : [target]);
         await updateProduct(product.id, { tags: updatedProductTags });
       }
     }

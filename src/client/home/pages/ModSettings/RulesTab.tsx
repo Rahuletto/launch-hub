@@ -100,7 +100,7 @@ export const RulesTab = ({
       <button
         onClick={onSave}
         disabled={saving}
-        className="self-end px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent-hover font-medium disabled:opacity-50"
+        className="self-end px-3 sm:px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent-hover font-medium disabled:opacity-50"
       >
         {saving ? 'Saving...' : 'Save Rules'}
       </button>
