@@ -3,7 +3,8 @@ import { useNavigate } from '../../context/RouterContext';
 import { navigateTo } from '@devvit/web/client';
 import { useOpenProductModal, useOpenSubmitModal } from '../../context/ModalContext';
 import { useShowToast } from '../../utils/toast';
-import { useApp } from '../../context/AppContext';
+import { useApp, useLaunchPeriod } from '../../context/AppContext';
+import { formatLaunchDate } from '../../utils/formatLaunchDate';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../../shared/types/api';
 import { HiRefresh, HiChevronDown, HiUser, HiSortDescending } from 'react-icons/hi';
 import { FiExternalLink, FiCalendar } from 'react-icons/fi';
@@ -32,6 +33,7 @@ export const ModSettings = () => {
   const openSubmitModal = useOpenSubmitModal();
   const showToast = useShowToast();
   const { data } = useApp();
+  const launchPeriod = useLaunchPeriod();
 
   const [settings, setSettings] = useState<SubredditSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -733,11 +735,7 @@ export const ModSettings = () => {
                             </span>
                             <span className="flex items-center gap-1">
                               <FiCalendar className="w-3.5 h-3.5" />
-                              {new Date(product.launchDate).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
+                              {formatLaunchDate(product.launchDate, launchPeriod)}
                             </span>
                             <button
                               onClick={() => navigate(`/account/${product.authorName}`)}
@@ -979,14 +977,19 @@ export const ModSettings = () => {
                     className="w-full sm:w-32 pl-9 pr-3 py-1.5 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary text-sm"
                   />
                 </div>
-                <select
-                  value={queueSort}
-                  onChange={(e) => setQueueSort(e.target.value as 'recently_added' | 'launch_date')}
-                  className="px-3 py-1.5 text-sm border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary"
-                >
-                  <option value="launch_date">Launch date</option>
-                  <option value="recently_added">Recently Added</option>
-                </select>
+                <div className="relative flex-1 sm:flex-none">
+                  <select
+                    value={queueSort}
+                    onChange={(e) =>
+                      setQueueSort(e.target.value as 'recently_added' | 'launch_date')
+                    }
+                    className="w-full sm:w-auto pl-3 pr-8 py-1.5 text-sm border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary appearance-none"
+                  >
+                    <option value="launch_date">Launch date</option>
+                    <option value="recently_added">Recently Added</option>
+                  </select>
+                  <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
+                </div>
                 <button
                   onClick={fetchModProducts}
                   disabled={loadingProducts}
@@ -1088,13 +1091,7 @@ export const ModSettings = () => {
                         <div className="flex items-center gap-4">
                           <span className="flex items-center gap-1.5">
                             <FiCalendar className="w-4 h-4" />
-                            <span>
-                              {new Date(product.launchDate).toLocaleDateString('en-US', {
-                                month: 'long',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
-                            </span>
+                            <span>{formatLaunchDate(product.launchDate, launchPeriod)}</span>
                           </span>
                           <button
                             onClick={() => navigateTo(`https://reddit.com/u/${product.authorName}`)}
@@ -1304,13 +1301,7 @@ export const ModSettings = () => {
                           </span>
                           <span className="flex items-center gap-1.5">
                             <FiCalendar className="w-4 h-4" />
-                            <span>
-                              {new Date(product.launchDate).toLocaleDateString('en-US', {
-                                month: 'long',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
-                            </span>
+                            <span>{formatLaunchDate(product.launchDate, launchPeriod)}</span>
                           </span>
                           <button
                             onClick={() => navigateTo(`https://reddit.com/u/${product.authorName}`)}

@@ -10,7 +10,7 @@ import {
 } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
 import { useShowToast } from '../utils/toast';
-import { HiChevronRight, HiChevronLeft, HiCheck } from 'react-icons/hi';
+import { HiChevronRight, HiChevronLeft, HiCheck, HiChevronDown } from 'react-icons/hi';
 import { DevvitImagePicker } from '../components/DevvitImagePicker';
 import { DevvitMultiImagePicker } from '../components/DevvitMultiimagePicker';
 import { TagBadge } from '../components/Badges';
@@ -353,7 +353,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
         return (
           <div className="flex flex-col gap-4">
             <div>
-              <h2 className="text-lg font-bold mb-2">Submission Rules</h2>
+              <h2 className="text-base font-bold mb-2">Submission Rules</h2>
               <p className="text-sm text-text-secondary">
                 Please read and accept the rules before submitting your launch.
               </p>
@@ -386,7 +386,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       case 1: // Product Information
         return (
           <div className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">Launch Information</h2>
+            <h2 className="text-base font-bold">Launch Information</h2>
 
             <div>
               <div className="flex justify-between items-center mb-2">
@@ -510,28 +510,33 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       case 2: // Category & Tags
         return (
           <div className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">Category & Tags</h2>
+            <h2 className="text-base font-bold">Category & Tags</h2>
 
             <div>
               <label htmlFor="genre" className="block text-sm font-semibold mb-2">
                 Category *
               </label>
-              <select
-                id="genre"
-                name="genre"
-                value={formData.genre}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
-              >
-                <option value="">Select a category</option>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat === 'Other' && formData.genre === 'Other' && formData.otherGenre.trim()
-                      ? `Other (${formData.otherGenre.trim()})`
-                      : cat}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="genre"
+                  name="genre"
+                  value={formData.genre}
+                  onChange={handleChange}
+                  className="w-full pl-4 pr-10 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary appearance-none"
+                >
+                  <option value="">Select a category</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === 'Other' && formData.genre === 'Other' && formData.otherGenre.trim()
+                        ? `Other (${formData.otherGenre.trim()})`
+                        : cat}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <HiChevronDown className="w-5 h-5 text-text-muted" />
+                </div>
+              </div>
             </div>
 
             {formData.genre === 'Other' && (
@@ -711,7 +716,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
         if (!includeScheduleStep) return null;
         return (
           <div className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold">Schedule Launch</h2>
+            <h2 className="text-base font-bold">Schedule Launch</h2>
             <p className="text-sm text-text-secondary">
               Choose when your launch will be visible to the community.
             </p>
@@ -747,7 +752,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   };
 
   return (
-    <div className="flex flex-col items-center min-h-screen px-4 sm:px-6 py-6 sm:py-8">
+    <div className="flex flex-col items-center min-h-screen pt-4! px-4 sm:px-6 py-6 sm:py-8">
       <div className="w-full max-w-2xl">
         <h1 className="text-lg font-bold mb-2">
           {editProductId ? 'Edit Launch' : 'Submit a Launch'}

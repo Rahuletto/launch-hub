@@ -54,7 +54,7 @@ type CategoryBadgeProps = {
 };
 
 export const CategoryBadge = ({ children, onClick, className = '', title }: CategoryBadgeProps) => {
-  const baseStyles = 'py-0.5 text-xs flex items-center justify-center text-text-secondary gap-1';
+  const baseStyles = 'py-0.5 text-xs flex items-center justify-center text-text-muted gap-1';
   const interactiveStyles = onClick ? 'cursor-pointer hover:text-accent' : '';
 
   return (
@@ -63,7 +63,7 @@ export const CategoryBadge = ({ children, onClick, className = '', title }: Cate
       className={`${baseStyles} ${interactiveStyles} ${className}`}
       title={title}
     >
-      <Icon name="view-grid" variant="outline" className="w-3 h-3" />
+      <Icon name="view-grid" variant="outline" className="w-2.5 h-2.5" />
       <span className="truncate max-w-[120px]">{children}</span>
     </span>
   );

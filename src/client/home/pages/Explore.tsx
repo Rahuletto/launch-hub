@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
-import { HiSortDescending } from 'react-icons/hi';
+import { HiSortDescending, HiChevronDown } from 'react-icons/hi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { BsHash } from 'react-icons/bs';
 import { useProducts } from '../context/ProductContext';
@@ -255,7 +255,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     <main className="min-h-screen">
       <div className="max-w-5xl mx-auto flex flex-col gap-2 sm:gap-3">
         {/* Header with Tabs */}
-        <header className="flex items-center justify-between border-b pt-1 border-border-secondary px-3">
+        <header className="flex items-center justify-between border-b pt-1 border-border-secondary px-5 max-sm:px-3">
           <h1 className="text-base font-bold">Explore</h1>
           <div className="flex items-center gap-4 text-sm">
             <button
@@ -329,7 +329,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
               <>
                 {/* Popular Categories - 2x2 Grid Carousel */}
                 {popularCategories.length > 0 && (
-                  <section className="flex flex-col gap-2 px-3">
+                  <section className="flex flex-col gap-2 px-5 max-sm:px-3">
                     <div className="flex items-center justify-between">
                       <h2 className="text-base font-medium">Popular Categories</h2>
                       <button
@@ -361,7 +361,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                             <div
                               key={cat.name}
                               data-category-card
-                              className="w-[47vw] min-w-[260px] max-w-[400px] snap-start"
+                              className="w-[46vw] min-w-[260px] max-w-[400px] snap-start"
                             >
                               {renderCategoryCard(cat)}
                             </div>
@@ -383,116 +383,121 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
                 {/* Top Launches */}
                 <div className="border-t border-border-secondary" />
-                <section className="flex flex-col gap-2 px-3">
+                <section className="flex flex-col gap-2">
                   {/* Header Row - Title, Grid/List Toggle, Search */}
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-base sm:text-lg font-medium">Top Launches</h2>
-                    <div className="flex items-center gap-2">
-                      {/* Grid/List Toggle - Hidden on mobile */}
-                      <div className="hidden sm:flex items-center gap-2">
-                        <button
-                          onClick={() => setDisplayMode('grid')}
-                          className="p-1.5 cursor-pointer transition-colors hover:text-text-primary"
-                        >
-                          <Icon
-                            name="view-grid"
-                            variant={displayMode === 'grid' ? 'fill' : 'outline'}
-                            className="w-4 h-4"
-                          />
-                        </button>
-                        <button
-                          onClick={() => setDisplayMode('list')}
-                          className="p-1.5 cursor-pointer transition-colors hover:text-text-primary"
-                        >
-                          <Icon
-                            name="list"
-                            variant={displayMode === 'list' ? 'fill' : 'outline'}
-                            className="w-4 h-4"
-                          />
-                        </button>
-                      </div>
+                  <div className="px-5 max-sm:px-3 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-base sm:text-lg font-medium">Top Launches</h2>
+                      <div className="flex items-center gap-2">
+                        {/* Grid/List Toggle - Hidden on mobile */}
+                        <div className="hidden sm:flex items-center gap-2">
+                          <button
+                            onClick={() => setDisplayMode('grid')}
+                            className="p-1.5 cursor-pointer transition-colors hover:text-text-primary"
+                          >
+                            <Icon
+                              name="view-grid"
+                              variant={displayMode === 'grid' ? 'fill' : 'outline'}
+                              className="w-4 h-4"
+                            />
+                          </button>
+                          <button
+                            onClick={() => setDisplayMode('list')}
+                            className="p-1.5 cursor-pointer transition-colors hover:text-text-primary"
+                          >
+                            <Icon
+                              name="list"
+                              variant={displayMode === 'list' ? 'fill' : 'outline'}
+                              className="w-4 h-4"
+                            />
+                          </button>
+                        </div>
 
-                      {/* Search */}
-                      <div className="relative">
+                        {/* Search */}
+                        <div className="relative">
+                          <Icon
+                            name="search"
+                            variant="outline"
+                            className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2"
+                          />
+                          <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search"
+                            className="w-[120px] sm:w-[160px] pl-9 pr-3 py-1.5 border border-border-secondary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent text-sm bg-bg-elevated"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Filters Row */}
+                    <div className="flex w-full gap-2">
+                      {/* Category Filter */}
+                      <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
                         <Icon
-                          name="search"
+                          name="view-grid"
                           variant="outline"
-                          className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2"
+                          className="w-4 h-4 text-text-tertiary"
                         />
-                        <input
-                          type="text"
-                          value={search}
-                          onChange={(e) => setSearch(e.target.value)}
-                          placeholder="Search"
-                          className="w-[120px] sm:w-[160px] pl-9 pr-3 py-1.5 border border-border-secondary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent text-sm bg-bg-elevated"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Filters Row */}
-                  <div className="flex w-full gap-2">
-                    {/* Category Filter */}
-                    <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
-                      <Icon
-                        name="view-grid"
-                        variant="outline"
-                        className="w-4 h-4 text-text-tertiary"
-                      />
-                      <select
-                        value={categoryFilter}
-                        onChange={(e) => setCategoryFilter(e.target.value)}
-                        className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
-                      >
-                        <option value="all">All Categories</option>
-                        {effectiveCategories.map((name) => (
-                          <option key={name} value={name}>
-                            {name}
-                          </option>
-                        ))}
-                        <option value="Others">Others</option>
-                      </select>
-                    </div>
-
-                    {/* Tag Filter */}
-                    {(effectiveTags.length > 0 || otherTags.length > 0) && (
-                      <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
-                        <BsHash className="w-4 h-4 text-text-tertiary" />
                         <select
-                          value={tagFilter}
-                          onChange={(e) => setTagFilter(e.target.value)}
-                          className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
+                          value={categoryFilter}
+                          onChange={(e) => setCategoryFilter(e.target.value)}
+                          className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                         >
-                          <option value="all">All Tags</option>
-                          {effectiveTags.map((name) => (
+                          <option value="all">All Categories</option>
+                          {effectiveCategories.map((name) => (
                             <option key={name} value={name}>
                               {name}
                             </option>
                           ))}
-                          {otherTags.length > 0 && effectiveTags.length > 0 && (
-                            <option disabled>──────────</option>
-                          )}
-                          {otherTags.map((name) => (
-                            <option key={name} value={name}>
-                              {name}
-                            </option>
-                          ))}
+                          <option value="Others">Others</option>
                         </select>
+                        <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
                       </div>
-                    )}
 
-                    {/* Sort */}
-                    <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
-                      <HiSortDescending className="w-4 h-4 text-text-tertiary" />
-                      <select
-                        value={sort}
-                        onChange={(e) => setSort(e.target.value as typeof sort)}
-                        className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
-                      >
-                        <option value="upvotes">Recent</option>
-                        <option value="newest">Newest</option>
-                        <option value="az">A–Z</option>
-                      </select>
+                      {/* Tag Filter */}
+                      {(effectiveTags.length > 0 || otherTags.length > 0) && (
+                        <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
+                          <BsHash className="w-4 h-4 text-text-tertiary" />
+                          <select
+                            value={tagFilter}
+                            onChange={(e) => setTagFilter(e.target.value)}
+                            className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
+                          >
+                            <option value="all">All Tags</option>
+                            {effectiveTags.map((name) => (
+                              <option key={name} value={name}>
+                                {name}
+                              </option>
+                            ))}
+                            {otherTags.length > 0 && effectiveTags.length > 0 && (
+                              <option disabled>──────────</option>
+                            )}
+                            {otherTags.map((name) => (
+                              <option key={name} value={name}>
+                                {name}
+                              </option>
+                            ))}
+                          </select>
+                          <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
+                        </div>
+                      )}
+
+                      {/* Sort */}
+                      <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
+                        <HiSortDescending className="w-4 h-4 text-text-tertiary" />
+                        <select
+                          value={sort}
+                          onChange={(e) => setSort(e.target.value as typeof sort)}
+                          className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
+                        >
+                          <option value="upvotes">Recent</option>
+                          <option value="newest">Newest</option>
+                          <option value="az">A–Z</option>
+                        </select>
+                        <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
+                      </div>
                     </div>
                   </div>
 
@@ -538,7 +543,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
             {/* CATEGORIES TAB */}
             {activeTab === 'categories' && (
-              <section className="flex flex-col gap-3 px-3">
+              <section className="flex flex-col gap-3 px-5 max-sm:px-3">
                 <div className="flex items-center justify-between">
                   <h2 className="text-base sm:text-lg font-medium">All Categories</h2>
                   <span className="text-xs text-text-tertiary">
@@ -554,7 +559,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
             {/* LAUNCHES TAB */}
             {activeTab === 'launches' && (
-              <section className="flex flex-col gap-3 px-3">
+              <section className="flex flex-col gap-3 px-5 max-sm:px-3">
                 {/* Header with Grid/List Toggle and Search */}
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-base sm:text-lg font-medium">

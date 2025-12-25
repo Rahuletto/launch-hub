@@ -28,7 +28,7 @@ export const Header = () => {
   }, []);
 
   return (
-    <header className="px-3 py-0.5 sticky top-0 z-50 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
+    <header className="pr-3! px-5 max-sm:px-3 py-0.5 sticky top-0 z-50 bg-bg-primary border-b border-gray-200 flex items-center justify-between gap-2">
       <svg
         width="24"
         height="24"
@@ -45,7 +45,7 @@ export const Header = () => {
         >
           Explore
           {route.page === 'explore' && !isSubmitModalOpen && (
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
+            <div className="absolute -bottom-1.5 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
           )}
         </button>
         <button
@@ -54,7 +54,7 @@ export const Header = () => {
         >
           Launch
           {route.page === 'home' && !isSubmitModalOpen && (
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
+            <div className="absolute -bottom-1.5 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
           )}
         </button>
 
@@ -64,7 +64,7 @@ export const Header = () => {
         >
           Submit
           {isSubmitModalOpen && (
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
+            <div className="absolute -bottom-1.5 left-1/2 transform -translate-x-1/2 w-12 h-[3px] bg-black rounded-full" />
           )}
         </button>
       </div>

@@ -44,28 +44,30 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <div
       onClick={() => openProductModal(product.id)}
-      className="flex flex-row gap-2 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary px-3 p-2 cursor-pointer"
+      className="flex flex-row gap-2 mx-3 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary p-2 cursor-pointer"
     >
       <div className="flex items-start sm:items-center gap-2 sm:gap-4 flex-1 min-w-0">
         <img
           src={product.logo}
           alt={product.title}
-          className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
+          className="w-14 h-14 rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
         />
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-bold truncate group-hover:text-accent transition-colors">
+          <h3 className="text-sm font-bold truncate group-hover:text-accent transition-colors">
             {product.title}
           </h3>
-          <p className="text-sm text-text-tertiary line-clamp-1 truncate">{product.description}</p>
+          <p className="text-sm text-text-tertiary sm:truncate max-sm:line-clamp-2 max-sm:whitespace-normal">
+            {product.description}
+          </p>
           {/* Tags and Category - single line with overflow hidden */}
-          <div className="flex items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5 overflow-hidden">
+          <div className="flex items-center gap-1 sm:gap-1.5 overflow-hidden">
             {product.genre && (
               <CategoryBadge onClick={handleCategoryClick} title={genreTooltip}>
                 {displayGenre}
               </CategoryBadge>
             )}
-            {/* Show 1 tag on mobile, 2 on desktop */}
-            {product.tags?.slice(0, 1).map((tag) => (
+            {/* Show 2 tags on mobile, 4 on desktop */}
+            {product.tags?.slice(0, 2).map((tag) => (
               <button
                 key={tag}
                 onClick={(e) => {
@@ -77,27 +79,28 @@ export const ProductCard = ({ product }: ProductCardProps) => {
                 #{tag}
               </button>
             ))}
-            {/* Second tag only on desktop */}
-            {product.tags && product.tags.length > 1 && (
+            {/* 3rd and 4th tags only on desktop */}
+            {product.tags?.slice(2, 4).map((tag) => (
               <button
+                key={tag}
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate(`/explore?tag=${encodeURIComponent(product.tags[1]!)}`);
+                  navigate(`/explore?tag=${encodeURIComponent(tag)}`);
                 }}
-                className="hidden sm:block text-xs text-text-primary hover:text-accent transition-colors truncate max-w-[80px] flex-shrink-0"
+                className="hidden sm:block text-xs text-text-muted hover:text-accent transition-colors truncate max-w-[80px] flex-shrink-0"
               >
-                #{product.tags[1]}
+                #{tag}
               </button>
-            )}
-            {/* +X count for remaining tags */}
-            {product.tags && product.tags.length > 2 && (
+            ))}
+            {/* +X count for remaining tags - desktop shows after 4, mobile shows after 2 */}
+            {product.tags && product.tags.length > 4 && (
               <span className="hidden sm:block text-xs text-text-tertiary flex-shrink-0">
-                +{product.tags.length - 2}
+                +{product.tags.length - 4}
               </span>
             )}
-            {product.tags && product.tags.length > 1 && (
+            {product.tags && product.tags.length > 2 && (
               <span className="sm:hidden text-xs text-text-tertiary flex-shrink-0">
-                +{product.tags.length - 1}
+                +{product.tags.length - 2}
               </span>
             )}
           </div>
@@ -190,7 +193,9 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
       </div>
 
       {/* Description */}
-      <p className="text-sm text-text-tertiary line-clamp-2 truncate">{product.description}</p>
+      <p className="text-sm text-text-tertiary sm:truncate max-sm:line-clamp-2 max-sm:whitespace-normal">
+        {product.description}
+      </p>
 
       {/* Tags Row */}
       <div className="flex items-center gap-1.5 flex-wrap text-xs text-text-tertiary mt-auto">

@@ -89,7 +89,7 @@ const StaticProductCard = ({ product }: { product: ProductData }) => (
       />
       <div className="min-w-0 flex-1">
         <h3 className="text-base font-bold truncate text-text-primary">{product.title}</h3>
-        <p className="text-sm text-text-tertiary line-clamp-1 truncate">{product.description}</p>
+        <p className="text-sm text-text-tertiary line-clamp-2 truncate">{product.description}</p>
         {/* Tags and Category - single line with overflow hidden */}
         <div className="flex items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5 overflow-hidden">
           {product.genre && (
@@ -159,7 +159,7 @@ const StaticWeekPicker = () => {
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1 border-b border-border-secondary">
         {/* View Mode Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 border-b border-border-secondary px-3">
+        <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 border-b border-border-secondary px-5">
           <div className="flex items-center justify-start gap-2">
             <span className="text-base font-bold text-text-primary">Launching Today</span>
             <div className="text-xs text-text-secondary text-left sm:text-right">
@@ -185,7 +185,7 @@ const StaticWeekPicker = () => {
           </div>
           <div
             ref={scrollRef}
-            className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth flex-1 snap-x snap-mandatory"
+            className="flex gap-2 overflow-x-auto px-2 scrollbar-hide scroll-smooth flex-1 snap-x snap-mandatory"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
             {(() => {

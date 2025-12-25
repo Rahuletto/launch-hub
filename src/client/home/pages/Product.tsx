@@ -182,10 +182,10 @@ export const Product = ({ id }: ProductProps) => {
           <h1 className="text-lg sm:text-xl font-bold text-text-primary">{product.title}</h1>
 
           {/* Tagline/Description */}
-          <p className="text-text-secondary text-sm max-w-lg -mt-2">{product.description}</p>
+          <p className="text-text-tertiary text-sm max-w-lg">{product.description}</p>
 
           {/* Category and Tags */}
-          <div className="flex flex-wrap items-center justify-center gap-2 text-text-secondary text-sm">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-text-muted text-xs">
             <button
               onClick={() => {
                 const isKnownCategory =
@@ -219,7 +219,7 @@ export const Product = ({ id }: ProductProps) => {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex items-center gap-2">
             {product.link && (
               <button
                 onClick={() => navigateTo(product.link)}
@@ -328,8 +328,8 @@ export const Product = ({ id }: ProductProps) => {
       )}
 
       {/* Footer */}
-      <div className="px-4 sm:px-6 pt-2">
-        <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pt-2 border-t border-border-secondary">
+      <div className="px-4 sm:px-6 pt-2 pb-6">
+        <div className="max-w-2xl mx-auto flex sm:flex-row flex-col sm:flex-wrap items-start sm:items-center justify-between gap-2 pt-2 border-t border-border-secondary">
           <p className="text-sm text-text-tertiary flex items-center gap-1.5">
             <HiUser className="w-4 h-4" />
             <button
@@ -342,7 +342,7 @@ export const Product = ({ id }: ProductProps) => {
           <button
             onClick={() => setShowReportModal(true)}
             disabled={!user}
-            className="text-xs sm:text-sm text-text-tertiary px-2 sm:px-3 py-1 rounded-lg hover:bg-bg-hover flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="text-xs sm:text-sm text-text-tertiary sm:px-3 sm:py-1 rounded-lg hover:bg-bg-hover flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Icon name="report" variant="outline" className="w-4 h-4" /> Report Issues
           </button>

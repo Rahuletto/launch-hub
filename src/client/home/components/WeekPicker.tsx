@@ -405,7 +405,7 @@ export const WeekPicker = () => {
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1 border-b border-border-secondary">
         {/* View Mode Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 border-b border-border-secondary px-3">
+        <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 border-b border-border-secondary px-5 max-sm:px-3">
           <div className="flex items-center justify-start gap-2">
             <span className="text-base font-bold text-text-primary">{formatSelectedDate()}</span>
 
@@ -434,10 +434,10 @@ export const WeekPicker = () => {
         </div>
 
         {/* Date Picker */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 px-3 h-[32px]">
           <button
             onClick={() => scroll('left')}
-            className="p-2 rounded-full hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
+            className="p-1.5 rounded-full -mt-1.5 hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
             aria-label="Scroll left"
           >
             <FaChevronLeft className="w-3 h-3 text-text-primary/20" />
@@ -450,7 +450,6 @@ export const WeekPicker = () => {
           >
             {viewMode === 'daily' &&
               (() => {
-                // Group days by month for proper sticky behavior
                 const monthGroups: { month: string; days: typeof days; isBeforePost: boolean }[] =
                   [];
                 let currentMonth = '';
@@ -472,7 +471,7 @@ export const WeekPicker = () => {
                       <div key={group.month} className="flex items-center">
                         {/* Sticky month label */}
                         <div
-                          className={`sticky left-0 z-10 -mt-1.5 bg-bg-primary flex items-center pl-1 pr-2 py-1 font-bold text-sm ${group.isBeforePost ? 'text-text-muted' : 'text-text-primary'}`}
+                          className={`sticky left-0 z-10 -mt-2 bg-bg-primary flex items-center pl-1 pr-2 py-1 font-bold text-sm ${group.days.some((day) => day.isToday) ? 'text-text-primary' : 'text-text-muted'}`}
                         >
                           {group.month}
                         </div>
@@ -501,7 +500,11 @@ export const WeekPicker = () => {
                                           : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                                   } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
                                 >
-                                  <span className="text-sm font-medium">{day.day}</span>
+                                  <span
+                                    className={`text-sm ${isDisabled ? 'text-text-muted' : isCurrent ? 'text-accent font-medium' : isSelected ? 'text-text-primary font-bold' : 'text-text-primary'}`}
+                                  >
+                                    {day.day}
+                                  </span>
                                 </button>
                                 <span
                                   className={`w-6 h-[3px] ${isSelected ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-1`}
@@ -530,7 +533,7 @@ export const WeekPicker = () => {
                       data-selected={isSelected}
                       disabled={isDisabled}
                       onClick={() => handleWeekClick(week)}
-                      className={`flex flex-col items-center px-2 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
+                      className={`flex flex-col items-center px-1 py-0.5 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
                         isDisabled
                           ? 'bg-transparent cursor-not-allowed text-text-muted'
                           : isCurrent
@@ -547,7 +550,9 @@ export const WeekPicker = () => {
                       </span>
                     </button>
                     {isSelected && (
-                      <span className="w-12 h-[3px] bg-text-primary rounded-full mt-0.5" />
+                      <span
+                        className={`w-10 h-[3px] ${isSelected ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-1`}
+                      />
                     )}
                   </div>
                 );
@@ -567,7 +572,7 @@ export const WeekPicker = () => {
                       data-selected={isSelected}
                       disabled={isDisabled}
                       onClick={() => handleMonthClick(month)}
-                      className={`flex flex-col items-center px-2 py-1 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
+                      className={`flex flex-col items-center px-1 py-0.5 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
                         isDisabled
                           ? 'cursor-not-allowed text-text-muted'
                           : isCurrent
@@ -585,7 +590,7 @@ export const WeekPicker = () => {
                       </span>
                     </button>
                     {isSelected && (
-                      <span className="w-12 h-[3px] bg-text-primary rounded-full mt-0.5" />
+                      <span className="w-12 h-[3px] bg-text-primary rounded-full mt-1" />
                     )}
                   </div>
                 );
@@ -594,7 +599,7 @@ export const WeekPicker = () => {
 
           <button
             onClick={() => scroll('right')}
-            className="p-2 rounded-full hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
+            className="p-1.5 rounded-full -mt-1.5 hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
             aria-label="Scroll right"
           >
             <FaChevronRight className="w-3 h-3 text-text-primary/20" />

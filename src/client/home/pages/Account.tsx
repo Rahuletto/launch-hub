@@ -9,6 +9,7 @@ import { navigateTo } from '@devvit/web/client';
 import { Icon } from '../components/Icons';
 import { IoClose } from 'react-icons/io5';
 import { LaunchDatePicker } from '../components/LaunchDatePicker';
+import { formatLaunchDate } from '../utils/formatLaunchDate';
 
 type AccountProps = {
   username: string;
@@ -314,13 +315,7 @@ export const Account = ({ username }: AccountProps) => {
                       </span>
                       <span className="flex items-center gap-1.5">
                         <FiCalendar className="w-4 h-4" />
-                        <span>
-                          {new Date(product.launchDate).toLocaleDateString('en-US', {
-                            month: 'long',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })}
-                        </span>
+                        <span>{formatLaunchDate(product.launchDate, launchPeriod)}</span>
                       </span>
                       <button
                         onClick={() => navigateTo(`https://reddit.com/u/${product.authorName}`)}
