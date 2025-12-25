@@ -742,7 +742,7 @@ export const ModSettings = () => {
                                   onClick={() => handleDeleteReport(product.id, report.id)}
                                   className="text-text-tertiary hover:text-accent cursor-pointer"
                                 >
-                                  Ignore 
+                                  Ignore Report
                                 </button>
                               </div>
                             </div>
