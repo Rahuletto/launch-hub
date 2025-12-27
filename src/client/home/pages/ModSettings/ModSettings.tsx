@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from '../../context/RouterContext';
 import { navigateTo } from '@devvit/web/client';
-import { useOpenProductModal, useOpenSubmitModal } from '../../context/ModalContext';
+import { useOpenProductModal, useOpenSubmitModal, useModal } from '../../context/ModalContext';
 import { useShowToast } from '../../utils/toast';
 import { useApp, useLaunchPeriod } from '../../context/AppContext';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../../shared/types/api';
@@ -17,6 +17,7 @@ import { AdminsTab } from './AdminsTab';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { IoMailOutline, IoClose } from 'react-icons/io5';
 import { ModProductCard, ActionButton, ReportsBadge } from '../../components/ModProductCard';
+import { LaunchDatePicker } from '../../components/LaunchDatePicker';
 
 type TabType =
   | 'rules'
@@ -57,7 +58,7 @@ export const ModSettings = () => {
   const [listingFilter, setListingFilter] = useState('');
   const [listingCategoryFilter, setListingCategoryFilter] = useState<string>('all');
   const [listingTagFilter, setListingTagFilter] = useState<string>('all');
-  const [listingSort, setListingSort] = useState<'newest' | 'upvotes'>('newest');
+  const [listingSort, setListingSort] = useState<'newest' | 'upvotes' | 'az'>('upvotes');
   const [queueSort, setQueueSort] = useState<'recently_added' | 'launch_date'>('launch_date');
   const [queueFilter, setQueueFilter] = useState('');
 
@@ -68,7 +69,7 @@ export const ModSettings = () => {
   const [changeRequestNotes, setChangeRequestNotes] = useState('');
   const [deleteConfirmProduct, setDeleteConfirmProduct] = useState<ProductData | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [listingDisplayCount, setListingDisplayCount] = useState(10);
+  const [listingDisplayCount, setListingDisplayCount] = useState(24);
 
   // Message owner modal state
   const [showMessageModal, setShowMessageModal] = useState(false);
@@ -78,6 +79,22 @@ export const ModSettings = () => {
   const [messageSubject, setMessageSubject] = useState('');
   const [messageBody, setMessageBody] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
+
+  // Review delete confirmation state
+  const [reviewDeleteConfirmProduct, setReviewDeleteConfirmProduct] = useState<{
+    product: ProductData;
+    reason?: string;
+  } | null>(null);
+  const [deletingReviewItem, setDeletingReviewItem] = useState(false);
+
+  // Reschedule modal state
+  const [showRescheduleModal, setShowRescheduleModal] = useState(false);
+  const [selectedProductForReschedule, setSelectedProductForReschedule] =
+    useState<ProductData | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState<Date | null>(null);
+  const [isRescheduling, setIsRescheduling] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const isWeeklyMode = launchPeriod === 'weekly';
 
   // Tab container ref for navigation
   const tabsContainerRef = useRef<HTMLDivElement>(null);
@@ -105,7 +122,7 @@ export const ModSettings = () => {
           handleLoadMoreListings();
         }
       },
-      { threshold: 0.1, rootMargin: '100px' }
+      { threshold: 0.1, rootMargin: '400px' }
     );
 
     const currentRef = listingsLoadMoreRef.current;
@@ -123,6 +140,99 @@ export const ModSettings = () => {
   const isMod = data?.isMod ?? false;
   const isAdmin = data?.isAdmin ?? false;
   const canManage = isMod || isAdmin;
+
+  const tabs: { id: TabType; label: string; modOnly?: boolean }[] = [
+    { id: 'rules', label: 'Rules' },
+    { id: 'categories', label: 'Categories' },
+    { id: 'tags', label: 'Tags' },
+    { id: 'admins', label: 'Admins', modOnly: true },
+    { id: 'reviews', label: 'Reviews' },
+    { id: 'launch-queue', label: 'Launch Queue' },
+    { id: 'manage-listings', label: 'Listings' },
+  ];
+
+  const sortedReviewProducts = useMemo(() => {
+    return [...reviewProducts].sort((a, b) => {
+      const priority = (product: ProductData) => {
+        if (product.status === 'action_required') return 2;
+        if (product.status === 'under_review') return 0;
+        return 1;
+      };
+
+      const diff = priority(a) - priority(b);
+      if (diff !== 0) return diff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [reviewProducts]);
+
+  const scheduledProducts = useMemo(() => {
+    return allProducts
+      .filter((p) => p.status === 'scheduled')
+      .filter((p) => p.title.toLowerCase().includes(queueFilter.toLowerCase()))
+      .sort((a, b) => {
+        if (queueSort === 'recently_added') {
+          // Sort by createdAt descending (newest first)
+          const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return bTime - aTime;
+        }
+        // Sort by launchDate ascending (closest date first)
+        const aLaunch = a.launchDate ? new Date(a.launchDate).getTime() : Infinity;
+        const bLaunch = b.launchDate ? new Date(b.launchDate).getTime() : Infinity;
+        return aLaunch - bLaunch;
+      });
+  }, [allProducts, queueFilter, queueSort]);
+
+  // Collect all unique "other" tags (tags not in settings)
+  const otherTags = useMemo(() => {
+    const allTags = new Set<string>();
+    const definedTags = settings?.tags || [];
+    allProducts.forEach((p) => {
+      p.tags?.forEach((tag) => {
+        if (!definedTags.some((dt) => dt.toLowerCase() === tag.toLowerCase())) {
+          allTags.add(tag);
+        }
+      });
+    });
+    return Array.from(allTags).sort((a, b) => a.localeCompare(b));
+  }, [allProducts, settings?.tags]);
+
+  const launchedProducts = useMemo(() => {
+    return allProducts
+      .filter((p) => p.status === 'launched')
+      .filter((p) => p.title.toLowerCase().includes(listingFilter.toLowerCase()))
+      .filter((p) => {
+        if (listingCategoryFilter === 'all') return true;
+        if (listingCategoryFilter === 'Others') {
+          // Show products with genres not in defined categories or NO genre
+          return (
+            !p.genre ||
+            !settings?.categories.some((c) => c.toLowerCase() === p.genre?.toLowerCase())
+          );
+        }
+        return p.genre?.toLowerCase() === listingCategoryFilter.toLowerCase();
+      })
+      .filter(
+        (p) =>
+          listingTagFilter === 'all' ||
+          p.tags?.some((t) => t.toLowerCase() === listingTagFilter.toLowerCase())
+      )
+      .sort((a, b) => {
+        if (listingSort === 'upvotes') return b.upvotes - a.upvotes;
+        if (listingSort === 'az') return a.title.localeCompare(b.title);
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+  }, [
+    allProducts,
+    listingFilter,
+    listingCategoryFilter,
+    listingTagFilter,
+    listingSort,
+    settings?.categories,
+  ]);
+
+  const displayedLaunchedProducts = launchedProducts.slice(0, listingDisplayCount);
+  const hasMoreListings = listingDisplayCount < launchedProducts.length;
 
   useEffect(() => {
     if (!canManage) {
@@ -157,6 +267,19 @@ export const ModSettings = () => {
       void fetchModProducts();
     }
   }, [activeTab, canManage]);
+
+  // Subscribe to product updates from the modal to refresh data
+  const { subscribeToProductUpdates, notifyProductUpdated } = useModal();
+  useEffect(() => {
+    const unsubscribe = subscribeToProductUpdates(() => {
+      if (activeTab === 'reviews') {
+        void fetchReviews();
+      } else if (activeTab === 'launch-queue' || activeTab === 'manage-listings') {
+        void fetchModProducts();
+      }
+    });
+    return unsubscribe;
+  }, [subscribeToProductUpdates, activeTab]);
 
   const fetchReviews = async () => {
     setLoadingReviews(true);
@@ -200,6 +323,7 @@ export const ModSettings = () => {
       const res = await fetch(`/api/products/${deleteConfirmProduct.id}`, { method: 'DELETE' });
       if (res.ok) {
         setAllProducts((prev) => prev.filter((p) => p.id !== deleteConfirmProduct.id));
+        notifyProductUpdated();
         showToast('Item Deleted', 'success');
       } else {
         throw new Error('Failed to delete');
@@ -209,6 +333,49 @@ export const ModSettings = () => {
     } finally {
       setDeleting(false);
       setDeleteConfirmProduct(null);
+    }
+  };
+
+  const openRescheduleModal = (product: ProductData) => {
+    setSelectedProductForReschedule(product);
+    setShowRescheduleModal(true);
+    setRescheduleDate(null);
+    setRescheduleError(null);
+  };
+
+  const handleReschedule = async () => {
+    if (!selectedProductForReschedule || !rescheduleDate) return;
+
+    setIsRescheduling(true);
+    setRescheduleError(null);
+
+    try {
+      const dateStr = `${rescheduleDate.getFullYear()}-${String(rescheduleDate.getMonth() + 1).padStart(2, '0')}-${String(rescheduleDate.getDate()).padStart(2, '0')}`;
+
+      const res = await fetch(`/api/products/${selectedProductForReschedule.id}/reschedule`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ launchDate: dateStr }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to reschedule');
+      }
+
+      const updated = await res.json();
+      setAllProducts((prev) =>
+        prev.map((p) => (p.id === selectedProductForReschedule.id ? updated : p))
+      );
+      setShowRescheduleModal(false);
+      setSelectedProductForReschedule(null);
+      setRescheduleDate(null);
+      notifyProductUpdated();
+      showToast('Launch Rescheduled', 'success');
+    } catch (err) {
+      setRescheduleError(err instanceof Error ? err.message : 'Failed to reschedule');
+    } finally {
+      setIsRescheduling(false);
     }
   };
 
@@ -330,10 +497,15 @@ export const ModSettings = () => {
         throw new Error(err.message || 'Failed to update status');
       }
 
-      void fetchReviews();
+      if (status === 'removed') {
+        setReviewProducts((prev) => prev.filter((p) => p.id !== productId));
+      } else {
+        void fetchReviews();
+      }
+      notifyProductUpdated();
       showToast(
         status === 'removed'
-          ? 'Item Deleted'
+          ? 'Item Removed'
           : status === 'action_required'
             ? 'Changes Requested'
             : 'Product Approved',
@@ -342,6 +514,22 @@ export const ModSettings = () => {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update status');
     }
+  };
+
+  const handleReviewItemDelete = (product: ProductData, reason?: string) => {
+    setReviewDeleteConfirmProduct({ product, reason });
+  };
+
+  const confirmReviewItemDelete = async () => {
+    if (!reviewDeleteConfirmProduct) return;
+    setDeletingReviewItem(true);
+
+    const { product, reason } = reviewDeleteConfirmProduct;
+    const reviewNotes = reason ? `Removed due to: ${reason}` : 'Removed by moderator';
+
+    await handleUpdateProductStatus(product.id, 'removed', reviewNotes);
+    setDeletingReviewItem(false);
+    setReviewDeleteConfirmProduct(null);
   };
 
   const handleDeleteReport = async (productId: string, reportId: string) => {
@@ -355,8 +543,16 @@ export const ModSettings = () => {
         throw new Error(err.message || 'Failed to delete report');
       }
 
-      void fetchReviews();
-      showToast('Report Ignored', 'success');
+      setReviewProducts((prev) =>
+        prev
+          .map((p) =>
+            p.id === productId
+              ? { ...p, reports: (p.reports ?? []).filter((r) => r.id !== reportId) }
+              : p
+          )
+          .filter((p) => (p.reports?.length ?? 0) > 0)
+      );
+      showToast('Report Deleted', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete report');
     }
@@ -434,62 +630,6 @@ export const ModSettings = () => {
       </div>
     );
   }
-
-  const tabs: { id: TabType; label: string; modOnly?: boolean }[] = [
-    { id: 'rules', label: 'Rules' },
-    { id: 'categories', label: 'Categories' },
-    { id: 'tags', label: 'Tags' },
-    { id: 'admins', label: 'Admins', modOnly: true },
-    { id: 'reviews', label: 'Reviews' },
-    { id: 'launch-queue', label: 'Launch Queue' },
-    { id: 'manage-listings', label: 'Listings' },
-  ];
-
-  const sortedReviewProducts = [...reviewProducts].sort((a, b) => {
-    const priority = (product: ProductData) => {
-      if (product.status === 'action_required') return 2;
-      if (product.status === 'under_review') return 0;
-      return 1;
-    };
-
-    const diff = priority(a) - priority(b);
-    if (diff !== 0) return diff;
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
-
-  const scheduledProducts = allProducts
-    .filter((p) => p.status === 'scheduled')
-    .filter((p) => p.title.toLowerCase().includes(queueFilter.toLowerCase()))
-    .sort((a, b) => {
-      if (queueSort === 'recently_added') {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-      return new Date(a.launchDate).getTime() - new Date(b.launchDate).getTime();
-    });
-
-  // Helper function to get week number
-
-  // Only show launched products - scheduled products are in Launch Queue tab
-  const launchedProducts = allProducts
-    .filter((p) => p.status === 'launched')
-    .filter((p) => p.title.toLowerCase().includes(listingFilter.toLowerCase()))
-    .filter(
-      (p) =>
-        listingCategoryFilter === 'all' ||
-        p.genre?.toLowerCase() === listingCategoryFilter.toLowerCase()
-    )
-    .filter(
-      (p) =>
-        listingTagFilter === 'all' ||
-        p.tags?.some((t) => t.toLowerCase() === listingTagFilter.toLowerCase())
-    )
-    .sort((a, b) => {
-      if (listingSort === 'upvotes') return b.upvotes - a.upvotes;
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-
-  const displayedLaunchedProducts = launchedProducts.slice(0, listingDisplayCount);
-  const hasMoreListings = listingDisplayCount < launchedProducts.length;
 
   return (
     <div className="flex flex-col min-h-screen py-3 overflow-x-hidden">
@@ -655,27 +795,17 @@ export const ModSettings = () => {
                               <ActionButton
                                 onClick={() => openMessageModal(product)}
                                 title="Message owner"
-                                icon={<IoMailOutline className="w-3.5 h-3.5" />}
+                                icon={<IoMailOutline className="w-4 h-4" />}
                               />
                               <ActionButton
                                 onClick={() => openSubmitModal(product.id)}
                                 title="Edit"
-                                icon={
-                                  <Icon name="edit" variant="outline" className="w-3.5 h-3.5" />
-                                }
+                                icon={<Icon name="edit" variant="outline" className="w-4 h-4" />}
                               />
                               <ActionButton
-                                onClick={() =>
-                                  handleUpdateProductStatus(
-                                    product.id,
-                                    'removed',
-                                    'Removed by moderator'
-                                  )
-                                }
+                                onClick={() => handleReviewItemDelete(product)}
                                 title="Remove Item"
-                                icon={
-                                  <Icon name="delete" variant="outline" className="w-3.5 h-3.5" />
-                                }
+                                icon={<Icon name="delete" variant="outline" className="w-4 h-4" />}
                                 variant="danger"
                               />
                             </>
@@ -692,7 +822,7 @@ export const ModSettings = () => {
                             >
                               <div className="flex items-center gap-2 mb-1">
                                 <span className="flex items-center gap-1.5 text-sm font-medium text-error">
-                                  <Icon name="report" variant="fill" className="w-3.5 h-3.5" />
+                                  <Icon name="report" variant="fill" className="w-4 h-4" />
                                   {report.reason}
                                 </span>
                               </div>
@@ -727,13 +857,7 @@ export const ModSettings = () => {
                                   Message Owner
                                 </button>
                                 <button
-                                  onClick={() =>
-                                    handleUpdateProductStatus(
-                                      product.id,
-                                      'removed',
-                                      `Removed due to: ${report.reason}`
-                                    )
-                                  }
+                                  onClick={() => handleReviewItemDelete(product, report.reason)}
                                   className="text-error hover:text-error/80 cursor-pointer"
                                 >
                                   Remove Item
@@ -948,22 +1072,22 @@ export const ModSettings = () => {
                         <ActionButton
                           onClick={() => openMessageModal(product)}
                           title="Message owner"
-                          icon={<IoMailOutline className="w-3.5 h-3.5" />}
+                          icon={<IoMailOutline className="w-4 h-4" />}
                         />
                         <ActionButton
                           onClick={() => openSubmitModal(product.id)}
                           title="Edit"
-                          icon={<Icon name="edit" variant="outline" className="w-3.5 h-3.5" />}
+                          icon={<Icon name="edit" variant="outline" className="w-4 h-4" />}
                         />
                         <ActionButton
-                          onClick={() => openSubmitModal(product.id)}
+                          onClick={() => openRescheduleModal(product)}
                           title="Reschedule"
-                          icon={<FiCalendar className="w-3.5 h-3.5" />}
+                          icon={<FiCalendar className="w-4 h-4" />}
                         />
                         <ActionButton
                           onClick={() => handleDeleteProduct(product)}
                           title="Delete"
-                          icon={<Icon name="delete" variant="outline" className="w-3.5 h-3.5" />}
+                          icon={<Icon name="delete" variant="outline" className="w-4 h-4" />}
                           variant="danger"
                         />
                       </>
@@ -1012,11 +1136,12 @@ export const ModSettings = () => {
 
             {/* Filters Row - Full Width, No Wrap */}
             <div className="flex gap-2">
-              <div className="relative flex-1">
+              <div className="flex items-center gap-2 px-3 py-2 border border-border-primary rounded-lg bg-bg-primary w-full relative flex-1">
+                <Icon name="view-grid" variant="outline" className="w-4 h-4 text-text-tertiary" />
                 <select
                   value={listingCategoryFilter}
                   onChange={(e) => setListingCategoryFilter(e.target.value)}
-                  className="w-full appearance-none pl-8 pr-8 py-2 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
+                  className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                 >
                   <option value="all">All Categories</option>
                   {settings?.categories.map((cat) => (
@@ -1024,19 +1149,17 @@ export const ModSettings = () => {
                       {cat}
                     </option>
                   ))}
+                  <option value="Others">Others</option>
                 </select>
-                <Icon
-                  name="view-grid"
-                  variant="outline"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none"
-                />
-                <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
+                <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
               </div>
-              <div className="relative flex-1">
+
+              <div className="flex items-center gap-2 px-3 py-2 border border-border-primary rounded-lg bg-bg-primary w-full relative flex-1">
+                <BsHash className="w-4 h-4 text-text-tertiary" />
                 <select
                   value={listingTagFilter}
                   onChange={(e) => setListingTagFilter(e.target.value)}
-                  className="w-full appearance-none pl-8 pr-8 py-2 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
+                  className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                 >
                   <option value="all">All Tags</option>
                   {settings?.tags.map((tag) => (
@@ -1044,21 +1167,32 @@ export const ModSettings = () => {
                       {tag}
                     </option>
                   ))}
+                  {otherTags.length > 0 && settings?.tags && settings.tags.length > 0 && (
+                    <option disabled className="border-t border-border-secondary">
+                      ──────────
+                    </option>
+                  )}
+                  {otherTags.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
+                    </option>
+                  ))}
                 </select>
-                <BsHash className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
-                <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
+                <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
               </div>
-              <div className="relative flex-1">
+
+              <div className="flex items-center gap-2 px-3 py-2 border border-border-primary rounded-lg bg-bg-primary w-full relative flex-1">
+                <HiSortDescending className="w-4 h-4 text-text-tertiary" />
                 <select
                   value={listingSort}
-                  onChange={(e) => setListingSort(e.target.value as 'newest' | 'upvotes')}
-                  className="w-full appearance-none pl-8 pr-8 py-2 border border-border-primary rounded-lg focus:outline-none cursor-pointer bg-bg-primary text-sm"
+                  onChange={(e) => setListingSort(e.target.value as 'newest' | 'upvotes' | 'az')}
+                  className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                 >
-                  <option value="newest">Recent</option>
                   <option value="upvotes">Upvotes</option>
+                  <option value="newest">Newest</option>
+                  <option value="az">A–Z</option>
                 </select>
-                <HiSortDescending className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
-                <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
+                <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
               </div>
             </div>
 
@@ -1069,39 +1203,43 @@ export const ModSettings = () => {
             ) : launchedProducts.length === 0 ? (
               <p className="text-sm text-text-tertiary text-center py-8">No launches found</p>
             ) : (
-              <div className="flex flex-col gap-3">
-                {displayedLaunchedProducts.map((product) => (
-                  <ModProductCard
-                    key={product.id}
-                    product={product}
-                    actions={
-                      <>
-                        <ActionButton
-                          onClick={() => openMessageModal(product)}
-                          title="Message owner"
-                          icon={<IoMailOutline className="w-3.5 h-3.5" />}
-                        />
-                        <ActionButton
-                          onClick={() => openSubmitModal(product.id)}
-                          title="Edit"
-                          icon={<Icon name="edit" variant="outline" className="w-3.5 h-3.5" />}
-                        />
-                        <ActionButton
-                          onClick={() => handleDeleteProduct(product)}
-                          title="Delete"
-                          icon={<Icon name="delete" variant="outline" className="w-3.5 h-3.5" />}
-                          variant="danger"
-                        />
-                      </>
-                    }
-                  />
-                ))}
-                {hasMoreListings && (
-                  <div ref={listingsLoadMoreRef} className="flex justify-center py-4">
-                    <div className="animate-pulse text-text-tertiary text-sm">Loading more...</div>
-                  </div>
-                )}
-              </div>
+              <>
+                <div className="mb-2">
+                  <span className="text-xs text-text-tertiary">
+                    Showing {Math.min(displayedLaunchedProducts.length, launchedProducts.length)} of{' '}
+                    {launchedProducts.length} result{launchedProducts.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-3">
+                  {displayedLaunchedProducts.map((product) => (
+                    <ModProductCard
+                      key={product.id}
+                      product={product}
+                      actions={
+                        <>
+                          <ActionButton
+                            onClick={() => openMessageModal(product)}
+                            title="Message owner"
+                            icon={<IoMailOutline className="w-4 h-4" />}
+                          />
+                          <ActionButton
+                            onClick={() => openSubmitModal(product.id)}
+                            title="Edit"
+                            icon={<Icon name="edit" variant="outline" className="w-4 h-4" />}
+                          />
+                          <ActionButton
+                            onClick={() => handleDeleteProduct(product)}
+                            title="Delete"
+                            icon={<Icon name="delete" variant="outline" className="w-4 h-4" />}
+                            variant="danger"
+                          />
+                        </>
+                      }
+                    />
+                  ))}
+                  {hasMoreListings && <div ref={listingsLoadMoreRef} className="h-20" />}
+                </div>
+              </>
             )}
           </div>
         )}
@@ -1122,6 +1260,87 @@ export const ModSettings = () => {
         variant="danger"
         loading={deleting}
       />
+
+      <ConfirmDialog
+        isOpen={reviewDeleteConfirmProduct !== null}
+        onClose={() => setReviewDeleteConfirmProduct(null)}
+        onConfirm={confirmReviewItemDelete}
+        title="Remove Item"
+        message={
+          <>
+            Are you sure you want to remove{' '}
+            <strong>{reviewDeleteConfirmProduct?.product?.title}</strong>?
+            {reviewDeleteConfirmProduct?.reason && (
+              <>
+                {' '}
+                This item was reported for: <em>{reviewDeleteConfirmProduct.reason}</em>.
+              </>
+            )}
+          </>
+        }
+        confirmText="Remove Item"
+        variant="danger"
+        loading={deletingReviewItem}
+      />
+
+      {/* Reschedule Modal */}
+      {showRescheduleModal && selectedProductForReschedule && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md">
+            <div className="flex items-center justify-between p-4 border-b border-border-secondary">
+              <h3 className="text-lg font-semibold">Reschedule Launch</h3>
+              <button
+                onClick={() => {
+                  setShowRescheduleModal(false);
+                  setSelectedProductForReschedule(null);
+                  setRescheduleDate(null);
+                  setRescheduleError(null);
+                }}
+                className="p-1 hover:bg-bg-hover rounded-lg cursor-pointer"
+              >
+                <IoClose className="w-6 h-6 text-text-primary" />
+              </button>
+            </div>
+
+            <div className="p-4 flex flex-col gap-4">
+              <p className="text-sm text-text-secondary">
+                Select a new launch date for <strong>{selectedProductForReschedule.title}</strong>
+              </p>
+
+              <LaunchDatePicker
+                value={rescheduleDate}
+                onChange={(date) => setRescheduleDate(date)}
+                isWeekly={isWeeklyMode}
+                minDate={new Date()}
+                label={isWeeklyMode ? 'Select Week' : 'Select Date'}
+              />
+
+              {rescheduleError && <p className="text-sm text-error">{rescheduleError}</p>}
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => {
+                    setShowRescheduleModal(false);
+                    setSelectedProductForReschedule(null);
+                    setRescheduleDate(null);
+                    setRescheduleError(null);
+                  }}
+                  className="flex-1 px-4 py-2 bg-bg-tertiary text-text-primary rounded-lg hover:bg-bg-hover cursor-pointer font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleReschedule}
+                  disabled={!rescheduleDate || isRescheduling}
+                  className="flex-1 px-4 py-2 bg-accent text-white rounded-lg hover:bg-accent-hover cursor-pointer font-medium disabled:opacity-50"
+                >
+                  {isRescheduling ? 'Rescheduling...' : 'Reschedule'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -30,8 +30,15 @@ export const ModProductCard = ({
 
   return (
     <div
-      className={`bg-bg-elevated p-3 ${noBorder ? '' : 'border border-border-secondary rounded-xl'}`}
+      className={`bg-bg-elevated p-3 relative ${noBorder ? '' : 'border border-border-secondary rounded-xl'}`}
     >
+      {/* Actions - Absolute positioned */}
+      {actions && (
+        <div className="absolute top-2 right-2 flex items-center gap-0.5 bg-bg-elevated/80 backdrop-blur-sm rounded-lg p-0.5">
+          {actions}
+        </div>
+      )}
+
       <div className="flex items-start gap-3">
         {/* Logo */}
         <img
@@ -41,32 +48,27 @@ export const ModProductCard = ({
         />
 
         {/* Content */}
-        <div className="flex-1 min-w-0 flex flex-col gap-1">
+        <div className="flex-1 min-w-0 flex flex-col gap-1 pr-20">
           {/* Title Row */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              onClick={() => openProductModal(product.id)}
+              className="font-bold text-sm text-text-primary hover:text-accent cursor-pointer truncate"
+            >
+              {product.title}
+            </button>
+            {product.link && (
               <button
-                onClick={() => openProductModal(product.id)}
-                className="font-bold text-sm sm:text-base text-text-primary hover:text-accent cursor-pointer truncate"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void navigateTo(product.link!);
+                }}
+                className="text-text-tertiary hover:text-accent flex-shrink-0 cursor-pointer"
+                title="Visit Launch"
               >
-                {product.title}
+                <FiExternalLink className="w-3.5 h-3.5" />
               </button>
-              {product.link && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void navigateTo(product.link!);
-                  }}
-                  className="text-text-tertiary hover:text-accent flex-shrink-0 cursor-pointer"
-                  title="Visit Launch"
-                >
-                  <FiExternalLink className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Actions */}
-            {actions && <div className="flex items-center flex-shrink-0">{actions}</div>}
+            )}
           </div>
 
           {/* Description */}
@@ -136,7 +138,7 @@ export const ActionButton = ({ onClick, title, icon, variant = 'default' }: Acti
       e.stopPropagation();
       onClick();
     }}
-    className={`p-1 rounded cursor-pointer transition-colors ${
+    className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
       variant === 'danger'
         ? 'text-text-tertiary hover:text-error hover:bg-error/10'
         : 'text-text-tertiary hover:text-accent hover:bg-bg-hover'

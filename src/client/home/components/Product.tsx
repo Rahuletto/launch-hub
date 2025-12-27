@@ -44,7 +44,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   return (
     <div
       onClick={() => openProductModal(product.id)}
-      className="flex flex-row gap-2 mx-3 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary p-2 cursor-pointer"
+      className="flex flex-row gap-2 mx-0.5 sm:mx-3 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary p-2 cursor-pointer"
     >
       <div className="flex items-start sm:items-center gap-2 sm:gap-4 flex-1 min-w-0">
         <img
@@ -160,7 +160,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
   return (
     <div
       onClick={() => openProductModal(product.id)}
-      className="flex flex-col gap-2 p-3 sm:p-4 bg-bg-elevated border border-border-secondary rounded-xl hover:border-accent hover:shadow-md cursor-pointer transition-all group"
+      className="flex flex-col gap-2 p-2 bg-bg-elevated border border-border-secondary rounded-xl hover:border-accent hover:shadow-md cursor-pointer transition-all group"
     >
       {/* Top Row: Logo + Title + Upvote */}
       <div className="flex items-center gap-3">
@@ -193,9 +193,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
       </div>
 
       {/* Description */}
-      <p className="text-sm text-text-tertiary sm:truncate max-sm:line-clamp-2 max-sm:whitespace-normal">
-        {product.description}
-      </p>
+      <p className="text-sm text-text-tertiary line-clamp-2">{product.description}</p>
 
       {/* Tags Row */}
       <div className="flex items-center gap-1.5 flex-wrap text-xs text-text-tertiary mt-auto">

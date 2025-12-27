@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useUser, useLaunchPeriod } from '../context/AppContext';
-import { useOpenSubmitModal } from '../context/ModalContext';
+import { useOpenSubmitModal, useModal } from '../context/ModalContext';
 import { useShowToast } from '../utils/toast';
 import { ProductData } from '../../../shared/types/api';
 import { FiCalendar, FiExternalLink } from 'react-icons/fi';
@@ -50,6 +50,26 @@ export const Account = ({ username }: AccountProps) => {
     };
     void fetchProducts();
   }, [username]);
+
+  // Subscribe to product updates from the modal to refresh data
+  const { subscribeToProductUpdates } = useModal();
+  useEffect(() => {
+    const unsubscribe = subscribeToProductUpdates(() => {
+      const refetchProducts = async () => {
+        try {
+          const res = await fetch(`/api/users/${username}/products`);
+          if (res.ok) {
+            const data = await res.json();
+            setProducts(data);
+          }
+        } catch (error) {
+          console.error('Error refetching products:', error);
+        }
+      };
+      void refetchProducts();
+    });
+    return unsubscribe;
+  }, [subscribeToProductUpdates, username]);
 
   const launchedCount = products.filter((p) => p.status === 'launched').length;
   const scheduledCount = products.filter((p) => p.status === 'scheduled').length;
@@ -222,19 +242,19 @@ export const Account = ({ username }: AccountProps) => {
                       <ActionButton
                         onClick={() => openSubmitModal(product.id)}
                         title="Edit"
-                        icon={<Icon name="edit" variant="outline" className="w-3.5 h-3.5" />}
+                        icon={<Icon name="edit" variant="outline" className="w-4 h-4" />}
                       />
                       {product.status === 'scheduled' && (
                         <ActionButton
                           onClick={() => openRescheduleModal(product)}
                           title="Reschedule"
-                          icon={<FiCalendar className="w-3.5 h-3.5" />}
+                          icon={<FiCalendar className="w-4 h-4" />}
                         />
                       )}
                       <ActionButton
                         onClick={() => openDeleteModal(product)}
                         title="Delete"
-                        icon={<Icon name="delete" variant="outline" className="w-3.5 h-3.5" />}
+                        icon={<Icon name="delete" variant="outline" className="w-4 h-4" />}
                         variant="danger"
                       />
                     </>
@@ -336,7 +356,7 @@ export const Account = ({ username }: AccountProps) => {
                 <button
                   onClick={handleReschedule}
                   disabled={!rescheduleDate || isRescheduling}
-                  className="flex-1 px-4 py-2 bg-accent text-white rounded-full hover:bg-accent-hover cursor-pointer font-medium disabled:opacity-50"
+                  className="flex-1 px-4 py-2 bg-accent text-white rounded-lg hover:bg-accent-hover cursor-pointer font-medium disabled:opacity-50"
                 >
                   {isRescheduling ? 'Rescheduling...' : 'Reschedule'}
                 </button>

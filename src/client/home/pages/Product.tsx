@@ -329,7 +329,7 @@ export const Product = ({ id }: ProductProps) => {
 
       {/* Footer */}
       <div className="px-4 sm:px-6 pt-2 pb-6">
-        <div className="max-w-2xl mx-auto flex sm:flex-row flex-col sm:flex-wrap items-start sm:items-center justify-between gap-2 pt-2 border-t border-border-secondary">
+        <div className="max-w-2xl mx-auto flex flex-row sm:flex-wrap items-start sm:items-center justify-between gap-2 pt-2 border-t border-border-secondary">
           <p className="text-sm text-text-tertiary flex items-center gap-1.5">
             <HiUser className="w-4 h-4" />
             <button

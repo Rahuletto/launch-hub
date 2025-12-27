@@ -40,7 +40,8 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
         const res = await fetch('/api/mod/products');
         if (res.ok) {
           const data = await res.json();
-          setProducts(data);
+          const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
+          setProducts(launchedOnly);
         }
       } catch (err) {
         console.error('Failed to fetch products for tag counts:', err);
@@ -259,7 +260,8 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       const res = await fetch('/api/mod/products');
       if (res.ok) {
         const data = await res.json();
-        setProducts(data);
+        const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
+        setProducts(launchedOnly);
       }
 
       showToast('Subtag Renamed', 'success');
@@ -289,9 +291,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       const res = await fetch('/api/mod/products');
       if (res.ok) {
         const data = await res.json();
-        const relevantProducts = data.filter(
-          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
-        );
+        const relevantProducts = data.filter((p: ProductData) => p.status === 'launched');
         setProducts(relevantProducts);
       }
 
@@ -329,7 +329,8 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       const res = await fetch('/api/mod/products');
       if (res.ok) {
         const data = await res.json();
-        setProducts(data);
+        const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
+        setProducts(launchedOnly);
       }
 
       showToast('Subtag Merged', 'success');

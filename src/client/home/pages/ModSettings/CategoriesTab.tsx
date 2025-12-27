@@ -39,7 +39,8 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         const res = await fetch('/api/mod/products');
         if (res.ok) {
           const data = await res.json();
-          setProducts(data);
+          const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
+          setProducts(launchedOnly);
         }
       } catch (err) {
         console.error('Failed to fetch products for category counts:', err);
@@ -282,9 +283,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       const res = await fetch('/api/mod/products');
       if (res.ok) {
         const data = await res.json();
-        const relevantProducts = data.filter(
-          (p: ProductData) => p.status === 'launched' || p.status === 'scheduled'
-        );
+        const relevantProducts = data.filter((p: ProductData) => p.status === 'launched');
         setProducts(relevantProducts);
       }
 

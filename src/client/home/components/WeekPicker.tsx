@@ -434,10 +434,10 @@ export const WeekPicker = () => {
         </div>
 
         {/* Date Picker */}
-        <div className="flex items-center gap-2 px-3 h-[32px]">
+        <div className="flex items-center gap-0.5 px-3 h-[32px]">
           <button
             onClick={() => scroll('left')}
-            className="p-1.5 rounded-full -mt-1.5 hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
+            className="p-1.5 max-sm:p-0 rounded-full -mt-1.5 hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
             aria-label="Scroll left"
           >
             <FaChevronLeft className="w-3 h-3 text-text-primary/20" />
@@ -599,7 +599,7 @@ export const WeekPicker = () => {
 
           <button
             onClick={() => scroll('right')}
-            className="p-1.5 rounded-full -mt-1.5 hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
+            className="p-1.5 max-sm:p-0 rounded-full -mt-1.5 hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
             aria-label="Scroll right"
           >
             <FaChevronRight className="w-3 h-3 text-text-primary/20" />

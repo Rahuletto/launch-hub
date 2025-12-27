@@ -991,9 +991,10 @@ router.delete('/api/products/:id', async (req, res): Promise<void> => {
 
 router.put('/api/products/:id/reschedule', async (req, res): Promise<void> => {
   const productId = req.params.id;
+  const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
 
-  if (!username) {
+  if (!username || !subredditName) {
     res.status(401).json({ status: 'error', message: 'Authentication required' });
     return;
   }
@@ -1005,7 +1006,11 @@ router.put('/api/products/:id/reschedule', async (req, res): Promise<void> => {
       return;
     }
 
-    if (product.authorName !== username) {
+    const isMod = await checkIsModerator(subredditName, username);
+    const isAdmin = await isSubredditAdmin(subredditName, username);
+
+    // Allow owner, mods, or admins to reschedule
+    if (product.authorName !== username && !isMod && !isAdmin) {
       res.status(403).json({
         status: 'error',
         message: 'You can only reschedule your own products',

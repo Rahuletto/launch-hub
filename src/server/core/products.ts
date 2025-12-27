@@ -316,7 +316,8 @@ export const deleteReport = async (
 export const getProductsUnderReview = async (subredditName: string): Promise<ProductData[]> => {
   const allProducts = await getProductsBySubreddit(subredditName, true);
   return allProducts.filter(
-    (p) => p.status === 'under_review' || (p.reports && p.reports.length > 0)
+    (p) =>
+      p.status !== 'removed' && (p.status === 'under_review' || (p.reports && p.reports.length > 0))
   );
 };
 

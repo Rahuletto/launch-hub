@@ -30,7 +30,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   const [tagFilter, setTagFilter] = useState<string>(initialTag || 'all');
   const [sort, setSort] = useState<'newest' | 'upvotes' | 'az'>('upvotes');
   const [displayMode, setDisplayMode] = useState<'list' | 'grid'>('list');
-  const [displayCount, setDisplayCount] = useState(10);
+  const [displayCount, setDisplayCount] = useState(24);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -48,16 +48,38 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   }, [initialCategory, initialTag]);
 
   const categoriesWithProducts = useMemo(() => {
+    // Filter products by search and tag first so counts reflect active filters
+    const term = search.trim().toLowerCase();
+    const filteredForCounts = products.filter((p) => {
+      // Apply tag filter
+      if (tagFilter !== 'all') {
+        if (!p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) {
+          return false;
+        }
+      }
+      // Apply search
+      if (term) {
+        const inTitle = p.title.toLowerCase().includes(term);
+        const inDesc = p.description.toLowerCase().includes(term);
+        const inTags = p.tags.some((t) => t.toLowerCase().includes(term));
+        const inCategory = p.genre?.toLowerCase().includes(term);
+        if (!(inTitle || inDesc || inTags || inCategory)) return false;
+      }
+      return true;
+    });
+
     const known = effectiveCategories
       .map((name) => {
-        const items = products.filter((p) => p.genre?.toLowerCase() === name.toLowerCase());
+        const items = filteredForCounts.filter(
+          (p) => p.genre?.toLowerCase() === name.toLowerCase()
+        );
         return { name, items };
       })
       .filter((entry) => entry.items.length > 0);
 
-    const othersItems = products.filter(
+    const othersItems = filteredForCounts.filter(
       (p) =>
-        p.genre && !effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
+        !p.genre || !effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
     );
 
     if (othersItems.length > 0) {
@@ -65,19 +87,35 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     }
 
     return known;
-  }, [effectiveCategories, products]);
+  }, [effectiveCategories, products, search, tagFilter]);
 
-  // Collect all unique "other" tags (tags not in effectiveTags)
-  const otherTags = useMemo(() => {
-    const allTags = new Set<string>();
+  // Collect all unique "other" tags (tags not in effectiveTags) with their counts
+  const otherTagsWithCounts = useMemo(() => {
+    const tagCounts = new Map<string, number>();
     products.forEach((p) => {
       p.tags.forEach((tag) => {
         if (!effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase())) {
-          allTags.add(tag);
+          const lowerTag = tag.toLowerCase();
+          // Find original casing
+          const originalTag = tag;
+          tagCounts.set(originalTag, (tagCounts.get(originalTag) || 0) + 1);
         }
       });
     });
-    return Array.from(allTags).sort((a, b) => a.localeCompare(b));
+    return Array.from(tagCounts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [products, effectiveTags]);
+
+  const effectiveTagsWithCounts = useMemo(() => {
+    return effectiveTags
+      .map((name) => {
+        const count = products.filter((p) =>
+          p.tags.some((t) => t.toLowerCase() === name.toLowerCase())
+        ).length;
+        return { name, count };
+      })
+      .filter((t) => t.count > 0);
   }, [products, effectiveTags]);
 
   // Popular categories - sorted by items count
@@ -128,68 +166,23 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     return list;
   }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories]);
 
-  // Top launches - with filters and sort applied
-  const topLaunches = useMemo(() => {
-    let list = products;
+  // Displayed products (lazy loaded)
+  const displayedProducts = useMemo(() => {
+    return filteredProducts.slice(0, displayCount);
+  }, [filteredProducts, displayCount]);
 
-    // Apply category filter
-    if (categoryFilter !== 'all') {
-      if (categoryFilter === 'Others') {
-        list = list.filter(
-          (p) =>
-            p.genre && !effectiveCategories.some((c) => c.toLowerCase() === p.genre?.toLowerCase())
-        );
-      } else {
-        list = list.filter((p) => p.genre?.toLowerCase() === categoryFilter.toLowerCase());
-      }
-    }
-
-    // Apply tag filter
-    if (tagFilter !== 'all') {
-      list = list.filter((p) => p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase()));
-    }
-
-    // Apply search
-    const term = search.trim().toLowerCase();
-    if (term) {
-      list = list.filter((p) => {
-        const inTitle = p.title.toLowerCase().includes(term);
-        const inDesc = p.description.toLowerCase().includes(term);
-        const inTags = p.tags.some((t) => t.toLowerCase().includes(term));
-        const inCategory = p.genre?.toLowerCase().includes(term);
-        return inTitle || inDesc || inTags || inCategory;
-      });
-    }
-
-    // Apply sort
-    if (sort === 'upvotes') {
-      return [...list].sort((a, b) => b.upvotes - a.upvotes);
-    } else if (sort === 'az') {
-      return [...list].sort((a, b) => a.title.localeCompare(b.title));
-    } else {
-      return [...list].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-    }
-  }, [products, categoryFilter, tagFilter, search, effectiveCategories, sort]);
-
-  // Reset display count when filters change
-  useEffect(() => {
-    setDisplayCount(10);
-  }, [search, categoryFilter, tagFilter, sort]);
-
-  const displayedProducts =
-    activeTab === 'home'
-      ? topLaunches.slice(0, displayCount)
-      : filteredProducts.slice(0, displayCount);
-  const hasMore =
-    displayCount < (activeTab === 'home' ? topLaunches.length : filteredProducts.length);
+  const hasMore = displayCount < filteredProducts.length;
 
   const handleLoadMore = useCallback(() => {
     setDisplayCount((prev) => prev + 10);
   }, []);
 
-  // Infinite scroll with IntersectionObserver
+  // Reset displayCount when tab or filters change
+  useEffect(() => {
+    setDisplayCount(24);
+  }, [activeTab, categoryFilter, tagFilter, search, sort]);
+
+  // IntersectionObserver for infinite scroll
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -197,7 +190,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
           handleLoadMore();
         }
       },
-      { threshold: 0.1, rootMargin: '100px' }
+      { threshold: 0.1, rootMargin: '400px' }
     );
 
     const currentRef = loadMoreRef.current;
@@ -238,7 +231,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
         className="text-left w-full p-3 border border-border-secondary rounded-xl hover:border-accent hover:shadow-sm cursor-pointer transition-colors bg-bg-elevated"
       >
         <div className="flex items-center gap-2 mb-2 w-full">
-          <h3 className="font-semibold text-sm">{entry.name}</h3>
+          <h3 className="font-bold text-sm">{entry.name}</h3>
           <span className="text-xs text-text-tertiary">({entry.items.length})</span>
         </div>
         <div className="flex items-center">
@@ -265,7 +258,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       <div className="max-w-5xl mx-auto flex flex-col gap-2 sm:gap-3">
         {/* Header with Tabs */}
         <header className="flex items-center justify-between border-b pt-1 border-border-secondary px-5 max-sm:px-3">
-          <h1 className="text-base font-bold text-text-primary">Explore</h1>
+          <h1 className="text-base font-bold text-text-primary -mt-1">Explore</h1>
           <div className="flex items-center gap-4 text-sm">
             <button
               onClick={() => setActiveTab('categories')}
@@ -340,7 +333,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                 {popularCategories.length > 0 && (
                   <section className="flex flex-col gap-2 px-5 max-sm:px-3">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-base font-medium">Popular Categories</h2>
+                      <h2 className="text-base font-bold">Popular Categories</h2>
                       <button
                         onClick={() => setActiveTab('categories')}
                         className="text-sm text-text-tertiary hover:text-accent cursor-pointer transition-colors"
@@ -362,7 +355,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       {/* 2x2 Grid Carousel */}
                       <div
                         ref={carouselRef}
-                        className="overflow-x-auto scrollbar-hide scroll-smooth mx-1"
+                        className="overflow-x-auto scrollbar-hide scroll-smooth"
                         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                       >
                         <div className="grid grid-rows-2 grid-flow-col gap-3 w-max snap-x snap-mandatory">
@@ -370,7 +363,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                             <div
                               key={cat.name}
                               data-category-card
-                              className="w-[46vw] min-w-[260px] max-w-[400px] snap-start"
+                              className="w-[44vw] min-w-[260px] max-w-[400px] snap-start"
                             >
                               {renderCategoryCard(cat)}
                             </div>
@@ -396,7 +389,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   {/* Header Row - Title, Grid/List Toggle, Search */}
                   <div className="px-5 max-sm:px-3 flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-3">
-                      <h2 className="text-base sm:text-lg font-medium">Top Launches</h2>
+                      <h2 className="text-base font-bold">Top Launches</h2>
                       <div className="flex items-center gap-2">
                         {/* Grid/List Toggle - Hidden on mobile */}
                         <div className="hidden sm:flex items-center gap-2">
@@ -407,7 +400,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                             <Icon
                               name="view-grid"
                               variant={displayMode === 'grid' ? 'fill' : 'outline'}
-                              className="w-4 h-4"
+                              className={`w-4 h-4 ${displayMode !== 'grid' ? 'opacity-70' : ''}`}
                             />
                           </button>
                           <button
@@ -417,7 +410,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                             <Icon
                               name="list"
                               variant={displayMode === 'list' ? 'fill' : 'outline'}
-                              className="w-4 h-4"
+                              className={`w-4 h-4 ${displayMode !== 'list' ? 'opacity-70' : ''}`}
                             />
                           </button>
                         </div>
@@ -466,7 +459,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       </div>
 
                       {/* Tag Filter */}
-                      {(effectiveTags.length > 0 || otherTags.length > 0) && (
+                      {(effectiveTagsWithCounts.length > 0 || otherTagsWithCounts.length > 0) && (
                         <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
                           <BsHash className="w-4 h-4 text-text-tertiary" />
                           <select
@@ -475,17 +468,18 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                             className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                           >
                             <option value="all">All Tags</option>
-                            {effectiveTags.map((name) => (
-                              <option key={name} value={name}>
-                                {name}
+                            {effectiveTagsWithCounts.map((tag) => (
+                              <option key={tag.name} value={tag.name}>
+                                {tag.name} ({tag.count})
                               </option>
                             ))}
-                            {otherTags.length > 0 && effectiveTags.length > 0 && (
-                              <option disabled>──────────</option>
-                            )}
-                            {otherTags.map((name) => (
-                              <option key={name} value={name}>
-                                {name}
+                            {otherTagsWithCounts.length > 0 &&
+                              effectiveTagsWithCounts.length > 0 && (
+                                <option disabled>──────────</option>
+                              )}
+                            {otherTagsWithCounts.map((tag) => (
+                              <option key={tag.name} value={tag.name}>
+                                {tag.name} ({tag.count})
                               </option>
                             ))}
                           </select>
@@ -511,41 +505,24 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   </div>
 
                   {/* Product List */}
-                  {displayedProducts.length === 0 ? (
+                  {filteredProducts.length === 0 ? (
                     <div className="text-center py-8 text-text-tertiary bg-bg-secondary rounded-xl text-sm">
                       No launches found.
                     </div>
                   ) : displayMode === 'grid' ? (
-                    <>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
-                        {displayedProducts.map((product) => (
-                          <ProductGridCard key={product.id} product={product} />
-                        ))}
-                      </div>
-                      {hasMore && (
-                        <div ref={loadMoreRef} className="flex justify-center py-4">
-                          <div className="animate-pulse text-text-tertiary text-sm">
-                            Loading more...
-                          </div>
-                        </div>
-                      )}
-                    </>
+                    <div className="grid grid-cols-1 mx-3 sm:mx-5 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
+                      {displayedProducts.map((product) => (
+                        <ProductGridCard key={product.id} product={product} />
+                      ))}
+                    </div>
                   ) : (
-                    <>
-                      <div className="flex flex-col">
-                        {displayedProducts.map((product) => (
-                          <ProductCard key={product.id} product={product} />
-                        ))}
-                      </div>
-                      {hasMore && (
-                        <div ref={loadMoreRef} className="flex justify-center py-4">
-                          <div className="animate-pulse text-text-tertiary text-sm">
-                            Loading more...
-                          </div>
-                        </div>
-                      )}
-                    </>
+                    <div className="flex flex-col">
+                      {displayedProducts.map((product) => (
+                        <ProductCard key={product.id} product={product} />
+                      ))}
+                    </div>
                   )}
+                  {hasMore && <div ref={loadMoreRef} className="h-20" />}
                 </section>
               </>
             )}
@@ -554,7 +531,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
             {activeTab === 'categories' && (
               <section className="flex flex-col gap-3 px-5 max-sm:px-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base sm:text-lg font-medium">All Categories</h2>
+                  <h2 className="text-base font-bold">All Categories</h2>
                   <span className="text-xs text-text-tertiary">
                     {categoriesWithProducts.length} categories
                   </span>
@@ -570,8 +547,8 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
             {activeTab === 'launches' && (
               <section className="flex flex-col gap-3 px-5 max-sm:px-3">
                 {/* Header with Grid/List Toggle and Search */}
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-base sm:text-lg font-medium">
+                <div className="flex items-center justify-between gap-3 -mt-0.5">
+                  <h2 className="text-base font-bold">
                     {categoryFilter !== 'all' ? `Launches / ${categoryFilter}` : 'All Launches'}
                   </h2>
                   <div className="flex items-center gap-2">
@@ -584,7 +561,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         <Icon
                           name="view-grid"
                           variant={displayMode === 'grid' ? 'fill' : 'outline'}
-                          className="w-5 h-5"
+                          className={`w-4 h-4 ${displayMode !== 'grid' ? 'opacity-70' : ''}`}
                         />
                       </button>
                       <button
@@ -594,7 +571,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         <Icon
                           name="list"
                           variant={displayMode === 'list' ? 'fill' : 'outline'}
-                          className="w-5 h-5"
+                          className={`w-4 h-4 ${displayMode !== 'list' ? 'opacity-70' : ''}`}
                         />
                       </button>
                     </div>
@@ -611,7 +588,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search"
-                        className="w-[120px] sm:w-[160px] pl-9 pr-3 py-1.5 border border-border-secondary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent text-sm bg-bg-elevated"
+                        className="w-[120px] sm:w-[160px] pl-9 pr-3 py-1 text-sm border border-border-secondary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-elevated"
                       />
                     </div>
                   </div>
@@ -642,7 +619,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   </div>
 
                   {/* Tag Filter */}
-                  {(effectiveTags.length > 0 || otherTags.length > 0) && (
+                  {(effectiveTagsWithCounts.length > 0 || otherTagsWithCounts.length > 0) && (
                     <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
                       <BsHash className="w-4 h-4 text-text-tertiary" />
                       <select
@@ -651,17 +628,17 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
                       >
                         <option value="all">All Tags</option>
-                        {effectiveTags.map((name) => (
-                          <option key={name} value={name}>
-                            {name}
+                        {effectiveTagsWithCounts.map((tag) => (
+                          <option key={tag.name} value={tag.name}>
+                            {tag.name} ({tag.count})
                           </option>
                         ))}
-                        {otherTags.length > 0 && effectiveTags.length > 0 && (
+                        {otherTagsWithCounts.length > 0 && effectiveTagsWithCounts.length > 0 && (
                           <option disabled>──────────</option>
                         )}
-                        {otherTags.map((name) => (
-                          <option key={name} value={name}>
-                            {name}
+                        {otherTagsWithCounts.map((tag) => (
+                          <option key={tag.name} value={tag.name}>
+                            {tag.name} ({tag.count})
                           </option>
                         ))}
                       </select>
@@ -676,7 +653,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       onChange={(e) => setSort(e.target.value as typeof sort)}
                       className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
                     >
-                      <option value="upvotes">Most upvotes</option>
+                      <option value="upvotes">Upvotes</option>
                       <option value="newest">Newest</option>
                       <option value="az">A–Z</option>
                     </select>
@@ -685,6 +662,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
                 {/* Results count */}
                 <div className="text-xs text-text-tertiary">
+                  Showing {Math.min(displayedProducts.length, filteredProducts.length)} of{' '}
                   {filteredProducts.length} result{filteredProducts.length === 1 ? '' : 's'}
                 </div>
 
@@ -694,36 +672,19 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                     No launches found. Try adjusting your search or filters.
                   </div>
                 ) : displayMode === 'grid' ? (
-                  <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                      {displayedProducts.map((product) => (
-                        <ProductGridCard key={product.id} product={product} />
-                      ))}
-                    </div>
-                    {hasMore && (
-                      <div ref={loadMoreRef} className="flex justify-center py-4">
-                        <div className="animate-pulse text-text-tertiary text-sm">
-                          Loading more...
-                        </div>
-                      </div>
-                    )}
-                  </>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                    {displayedProducts.map((product) => (
+                      <ProductGridCard key={product.id} product={product} />
+                    ))}
+                  </div>
                 ) : (
-                  <>
-                    <div className="flex flex-col">
-                      {displayedProducts.map((product) => (
-                        <ProductCard key={product.id} product={product} />
-                      ))}
-                    </div>
-                    {hasMore && (
-                      <div ref={loadMoreRef} className="flex justify-center py-4">
-                        <div className="animate-pulse text-text-tertiary text-sm">
-                          Loading more...
-                        </div>
-                      </div>
-                    )}
-                  </>
+                  <div className="flex flex-col -mx-5 max-sm:-mx-3">
+                    {displayedProducts.map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </div>
                 )}
+                {hasMore && <div ref={loadMoreRef} className="h-20" />}
               </section>
             )}
           </>

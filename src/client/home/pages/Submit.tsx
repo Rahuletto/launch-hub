@@ -138,14 +138,9 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           setFormData(data);
           setInitialData(data);
 
-          // Mods/admins skip to form directly, regular users see rules first
-          if (canManage) {
-            setStep(0); // Step 0 is Product Information when skipRulesStep is true
-            setRulesAccepted(true);
-          } else {
-            setStep(0); // Step 0 is rules for regular users
-            setRulesAccepted(false);
-          }
+          // When editing, all users skip rules (they already accepted when initially submitting)
+          setStep(0);
+          setRulesAccepted(true);
         }
       } catch (err) {
         console.error('Error fetching launch:', err);
@@ -223,6 +218,12 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    // Only allow submission on the last step
+    if (step !== lastStepIndex) {
+      return;
+    }
+
     if (!user) {
       setError('You must be logged in to submit a launch');
       return;
@@ -776,7 +777,16 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <form
+          onSubmit={handleSubmit}
+          onKeyDown={(e) => {
+            // Prevent Enter key from submitting on non-final steps
+            if (e.key === 'Enter' && step !== lastStepIndex) {
+              e.preventDefault();
+            }
+          }}
+          className="flex flex-col gap-6"
+        >
           {renderStep()}
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-1">
@@ -795,6 +805,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
             {step < totalSteps - 1 ? (
               <button
+                key="continue-button"
                 type="button"
                 onClick={() => setStep((s) => s + 1)}
                 disabled={!canProceed()}
@@ -805,8 +816,9 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
               </button>
             ) : (
               <button
+                key="submit-button"
                 type="submit"
-                disabled={loading || !canProceed()}
+                disabled={loading || !canProceed() || step !== lastStepIndex}
                 className="flex items-center justify-center gap-2 py-2 px-6 bg-text-primary text-text-inverse rounded-lg hover:bg-text-primary/90 cursor-pointer font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base order-1 sm:order-3"
               >
                 {loading ? 'Submitting...' : editProductId ? 'Save Changes' : 'Submit Launch'}

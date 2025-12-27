@@ -11,7 +11,7 @@ import { Product } from './pages/Product';
 import { Submit } from './pages/Submit';
 
 const ModalRenderer = () => {
-  const { modalState, closeModal } = useModal();
+  const { modalState, closeModal, notifyProductUpdated } = useModal();
 
   if (modalState.type === 'none') return null;
 
@@ -24,9 +24,13 @@ const ModalRenderer = () => {
   }
 
   if (modalState.type === 'submit') {
+    const handleSuccess = () => {
+      notifyProductUpdated();
+      closeModal();
+    };
     return (
       <Modal isOpen onClose={closeModal} showHeader={false}>
-        <Submit editProductId={modalState.editProductId} onSuccess={closeModal} />
+        <Submit editProductId={modalState.editProductId} onSuccess={handleSuccess} />
       </Modal>
     );
   }
