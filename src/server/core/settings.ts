@@ -26,7 +26,6 @@ export const getSubredditSettings = async (subredditName: string): Promise<Subre
 
   const stored = JSON.parse(settingsJson) as Partial<SubredditSettings>;
 
-  // Clean up any admin entries that have u/ prefix
   const admins = stored.admins ?? defaults.admins;
   const cleanedAdmins = admins.map((admin) => {
     if (admin.toLowerCase().startsWith('u/')) {
@@ -35,10 +34,8 @@ export const getSubredditSettings = async (subredditName: string): Promise<Subre
     return admin;
   });
 
-  // Remove duplicates that might result from cleanup
   const uniqueAdmins = Array.from(new Set(cleanedAdmins));
 
-  // If we cleaned up any admins, persist the changes
   if (JSON.stringify(admins) !== JSON.stringify(uniqueAdmins)) {
     const cleanedSettings: SubredditSettings = {
       ...defaults,
@@ -90,12 +87,10 @@ export const isSubredditAdmin = async (
   username: string
 ): Promise<boolean> => {
   const settings = await getSubredditSettings(subredditName);
-  // Strip u/ prefix if present for lookup
   let cleanUsername = username;
   if (cleanUsername.toLowerCase().startsWith('u/')) {
     cleanUsername = cleanUsername.slice(2);
   }
-  // Case-insensitive comparison
   return settings.admins.some((admin) => admin.toLowerCase() === cleanUsername.toLowerCase());
 };
 
@@ -106,7 +101,6 @@ export const addSubredditAdmin = async (
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
 
-  // Case-insensitive check to prevent duplicates
   const alreadyExists = settings.admins.some(
     (admin) => admin.toLowerCase() === username.toLowerCase()
   );
@@ -124,7 +118,6 @@ export const removeSubredditAdmin = async (
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
 
-  // Case-insensitive removal
   const updatedAdmins = settings.admins.filter(
     (admin) => admin.toLowerCase() !== username.toLowerCase()
   );

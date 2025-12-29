@@ -35,7 +35,7 @@ router.get('/api/mod/products', async (_req, res): Promise<void> => {
     const products = await getProductsBySubreddit(subredditName, true);
     res.json(products);
   } catch (error) {
-    console.error('Error fetching mod products:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -70,7 +70,7 @@ router.post('/api/mod/products/:id/dismiss-reports', async (req, res): Promise<v
 
     res.json(updatedProduct);
   } catch (error) {
-    console.error('Error dismissing reports:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -105,7 +105,7 @@ router.delete('/api/mod/products/:id/reports/:reportId', async (req, res): Promi
 
     res.json(updatedProduct);
   } catch (error) {
-    console.error('Error deleting report:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -134,7 +134,7 @@ router.get('/api/mod/reviews', async (_req, res): Promise<void> => {
     const products = await getProductsUnderReview(subredditName);
     res.json(products);
   } catch (error) {
-    console.error('Error fetching reviews:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -177,7 +177,6 @@ router.put('/api/mod/products/:id/status', async (req, res): Promise<void> => {
       return;
     }
 
-    // Send modmail notification when requesting changes
     if (status === 'action_required' && updatedProduct.authorName) {
       try {
         const product = await getProductById(productId);
@@ -194,21 +193,20 @@ The moderation team on r/${subredditName} has reviewed your product submission a
 
 ${reviewNotes ? `**Requested Changes:**\n${reviewNotes}` : 'Please review your submission and make the necessary updates.'}
 
-You can edit your product by visiting the LaunchHub app on r/${subredditName} and going to your account page.
+You can edit your product by visiting the Launchpad app on r/${subredditName} and going to your account page.
 
 If you have any questions, please reach out to the moderation team.
 
 — The r/${subredditName} Moderation Team`,
         });
       } catch (msgError) {
-        // Log but don't fail the request if messaging fails
-        console.error('Failed to send change request notification:', msgError);
+        
       }
     }
 
     res.json(updatedProduct);
   } catch (error) {
-    console.error('Error updating product status:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -216,7 +214,6 @@ If you have any questions, please reach out to the moderation team.
   }
 });
 
-// Send a private message to the product owner
 router.post('/api/mod/products/:id/message', async (req, res): Promise<void> => {
   const productId = req.params.id;
   const { subredditName } = context;
@@ -264,7 +261,7 @@ ${message}
 
     res.json({ status: 'success', message: 'Message sent successfully' });
   } catch (error) {
-    console.error('Error sending message:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Failed to send message',

@@ -74,7 +74,7 @@ const tryMigrateLegacySubredditSettings = async (
       const migrated: PostSettings = {
         postId,
         subredditName,
-        title: (parsed as { title?: string }).title || 'launchhub',
+        title: (parsed as { title?: string }).title || 'launchpad',
         launchPeriod: (parsed as { launchPeriod?: LaunchPeriod }).launchPeriod || 'weekly',
         enabledCategories: null,
         enabledTags: null,
@@ -88,7 +88,7 @@ const tryMigrateLegacySubredditSettings = async (
       return migrated;
     }
   } catch (e) {
-    console.error('Error migrating legacy settings:', e);
+    
   }
 
   return null;
@@ -114,7 +114,7 @@ export const getPostSettingsOrDefault = async (
   const defaultSettings: PostSettings = {
     postId,
     subredditName,
-    title: 'launchhub',
+    title: 'launchpad',
     launchPeriod: 'weekly',
     enabledCategories: [...subredditSettings.categories],
     enabledTags: [...subredditSettings.tags],

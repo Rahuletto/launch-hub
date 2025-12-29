@@ -69,10 +69,9 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
   const startOfPostWeek = getStartOfWeek(postCreatedAt);
   startOfPostWeek.setHours(0, 0, 0, 0);
 
-  // Determine how many weeks to show before today, starting from post creation week
   const msInWeek = 7 * 24 * 60 * 60 * 1000;
   const weeksSincePost = Math.ceil((today.getTime() - startOfPostWeek.getTime()) / msInWeek);
-  const pastWeeksToShow = Math.max(weeksSincePost, 4); // Show at least 4 weeks or since post
+  const pastWeeksToShow = Math.max(weeksSincePost, 4);
 
   for (let i = -pastWeeksToShow; i <= FUTURE_WEEKS; i++) {
     const weekStart = new Date(startOfCurrentWeek);
@@ -112,12 +111,11 @@ const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
   const postDateNormalized = new Date(postCreatedAt);
   postDateNormalized.setHours(0, 0, 0, 0);
 
-  // Calculate days since post creation to determine start
   const msInDay = 24 * 60 * 60 * 1000;
   const daysSincePost = Math.ceil(
     (todayNormalized.getTime() - postDateNormalized.getTime()) / msInDay
   );
-  const pastDaysToShow = Math.max(daysSincePost, 30); // Show at least 30 days or since post
+  const pastDaysToShow = Math.max(daysSincePost, 30);
 
   for (let i = -pastDaysToShow; i <= FUTURE_DAYS; i++) {
     const date = new Date(todayNormalized);
@@ -220,46 +218,26 @@ export const WeekPicker = () => {
   const [months, setMonths] = useState(() => generateMonths(new Date(), postDate));
   const [countdown, setCountdown] = useState('');
 
-  // Update dates when postCreatedAt changes
   useEffect(() => {
     setWeeks(generateWeeks(new Date(), postDate));
     setDays(generateDays(new Date(), postDate));
     setMonths(generateMonths(new Date(), postDate));
   }, [postDate]);
 
-  // Calculate voting end based on launchPeriod setting (not viewMode)
-  // Voting ends at 12:01 AM PST (8:01 AM UTC) the next day/week
   const votingEndDate = useMemo(() => {
     const now = new Date();
     if (launchPeriod === 'daily') {
-      // Voting ends at 12:01 AM PST tomorrow
-      // PST is UTC-8, so 12:01 AM PST = 8:01 AM UTC
       const tomorrow = new Date(now);
       tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
       return new Date(
-        Date.UTC(
-          tomorrow.getUTCFullYear(),
-          tomorrow.getUTCMonth(),
-          tomorrow.getUTCDate(),
-          8, // 8 AM UTC = 12 AM PST
-          1, // 1 minute (12:01 AM)
-          0
-        )
+        Date.UTC(tomorrow.getUTCFullYear(), tomorrow.getUTCMonth(), tomorrow.getUTCDate(), 8, 1, 0)
       );
     } else {
-      // Weekly: Voting ends at 12:01 AM PST on Monday of next week
       const startOfThisWeek = getStartOfWeek(now);
       const nextMonday = new Date(startOfThisWeek);
       nextMonday.setDate(nextMonday.getDate() + 7);
       return new Date(
-        Date.UTC(
-          nextMonday.getFullYear(),
-          nextMonday.getMonth(),
-          nextMonday.getDate(),
-          8, // 8 AM UTC = 12 AM PST
-          1, // 1 minute (12:01 AM)
-          0
-        )
+        Date.UTC(nextMonday.getFullYear(), nextMonday.getMonth(), nextMonday.getDate(), 8, 1, 0)
       );
     }
   }, [launchPeriod]);
@@ -296,7 +274,6 @@ export const WeekPicker = () => {
       }
     };
 
-    // Use a small timeout to ensure DOM is ready
     const timeout = setTimeout(scrollToSelected, 100);
     return () => clearTimeout(timeout);
   }, [viewMode, selectedDate, weeks, days, months]);
@@ -394,7 +371,6 @@ export const WeekPicker = () => {
       { value: 'weekly', label: 'Weekly' },
       { value: 'monthly', label: 'Monthly' },
     ];
-    // If weekly mode, filter out daily option
     if (launchPeriod === 'weekly') {
       return options.filter((opt) => opt.value !== 'daily');
     }
@@ -404,12 +380,11 @@ export const WeekPicker = () => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1 border-b border-border-secondary">
-        {/* View Mode Selector */}
         <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 border-b border-border-secondary px-5 max-sm:px-3">
           <div className="flex items-center justify-start gap-2">
             <span className="text-base font-bold text-text-primary">{formatSelectedDate()}</span>
 
-            <div className="text-xs text-text-secondary text-left sm:text-right">
+            <div className="text-sm text-text-secondary text-left sm:text-right">
               Voting {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
             </div>
           </div>
@@ -433,7 +408,6 @@ export const WeekPicker = () => {
           </div>
         </div>
 
-        {/* Date Picker */}
         <div className="flex items-center gap-0.5 px-3 h-[32px]">
           <button
             onClick={() => scroll('left')}
@@ -469,13 +443,11 @@ export const WeekPicker = () => {
                   <div className="flex items-center flex-shrink-0">
                     {monthGroups.map((group) => (
                       <div key={group.month} className="flex items-center">
-                        {/* Sticky month label */}
                         <div
                           className={`sticky left-0 z-10 -mt-2 bg-bg-primary flex items-center pl-1 pr-2 py-1 font-bold text-sm ${group.days.some((day) => day.isToday) ? 'text-text-primary' : 'text-text-muted'}`}
                         >
                           {group.month}
                         </div>
-                        {/* Days in this month */}
                         <div className="flex items-center gap-1">
                           {group.days.map((day, index) => {
                             const isDisabled = day.isFuture || day.isBeforePost;

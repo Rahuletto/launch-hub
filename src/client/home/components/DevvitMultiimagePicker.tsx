@@ -34,13 +34,10 @@ export const DevvitMultiImagePicker = ({
         title: `Add Image (${value.length + 1}/${maxImages})`,
         fields: [{ name: 'img', type: 'image', label: 'Select image', required: true }],
       });
-      // Check if result was not cancelled and has values with img
       if (result && 'values' in result && result.values?.img) {
         onChange([...value, result.values.img]);
       }
-      // If user cancelled or no image, do nothing
     } catch (err) {
-      // Don't show error for user cancellation
       if (err instanceof Error && !err.message.toLowerCase().includes('cancel')) {
         setError(err.message);
       }

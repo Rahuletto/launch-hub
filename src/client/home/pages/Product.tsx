@@ -34,7 +34,6 @@ export const Product = ({ id }: ProductProps) => {
 
   const isUpvoted = user && product ? product.hasUpvoted(user.userId) : false;
 
-  // Combined update handler that updates both context and local state
   const handleProductUpdate = useCallback(
     (updatedProduct: ProductClass) => {
       updateProduct(updatedProduct);
@@ -54,7 +53,7 @@ export const Product = ({ id }: ProductProps) => {
             setProduct(productInstance);
           }
         } catch (error) {
-          console.error('Error fetching product:', error);
+          
         } finally {
           setLoading(false);
         }

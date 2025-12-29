@@ -55,22 +55,15 @@ export class Product {
     this.onUpdate = onUpdate;
   }
 
-  /**
-   * Check if a user has upvoted this product
-   */
   hasUpvoted(userId: string): boolean {
     return this.upvotedBy.includes(userId);
   }
 
-  /**
-   * Upvote the product for a user (optimistic update)
-   */
   async upvote(userId: string): Promise<boolean> {
     if (this.hasUpvoted(userId)) {
       return false;
     }
 
-    // Optimistic update - update UI immediately
     const previousUpvotes = this.upvotes;
     const previousUpvotedBy = [...this.upvotedBy];
 
@@ -89,31 +82,25 @@ export class Product {
         throw new Error('Failed to upvote');
       }
 
-      // Update with server response (source of truth)
       const data = await response.json();
       this.upvotes = data.upvotes;
       this.upvotedBy = [...data.upvotedBy];
       this.onUpdate?.(this);
       return true;
     } catch (error) {
-      // Rollback on failure
       this.upvotes = previousUpvotes;
       this.upvotedBy = previousUpvotedBy;
       this.onUpdate?.(this);
-      console.error('Error upvoting product:', error);
+      
       return false;
     }
   }
 
-  /**
-   * Remove upvote from the product for a user (optimistic update)
-   */
   async removeUpvote(userId: string): Promise<boolean> {
     if (!this.hasUpvoted(userId)) {
       return false;
     }
 
-    // Optimistic update - update UI immediately
     const previousUpvotes = this.upvotes;
     const previousUpvotedBy = [...this.upvotedBy];
 
@@ -133,25 +120,20 @@ export class Product {
         throw new Error('Failed to remove upvote');
       }
 
-      // Update with server response (source of truth)
       const data = await response.json();
       this.upvotes = data.upvotes;
       this.upvotedBy = [...data.upvotedBy];
       this.onUpdate?.(this);
       return true;
     } catch (error) {
-      // Rollback on failure
       this.upvotes = previousUpvotes;
       this.upvotedBy = previousUpvotedBy;
       this.onUpdate?.(this);
-      console.error('Error removing upvote:', error);
+      
       return false;
     }
   }
 
-  /**
-   * Toggle upvote (upvote if not upvoted, remove if upvoted)
-   */
   async toggleUpvote(userId: string): Promise<boolean> {
     if (this.hasUpvoted(userId)) {
       return await this.removeUpvote(userId);
@@ -160,9 +142,6 @@ export class Product {
     }
   }
 
-  /**
-   * Convert to plain data object
-   */
   toJSON(): ProductData {
     return {
       id: this.id,

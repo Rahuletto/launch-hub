@@ -62,14 +62,13 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
   const isEdit = Boolean(editProductId);
   const includeScheduleStep = !isEdit;
-  // All users skip rules step when editing (they already accepted rules during initial submission)
+
   const skipRulesStep = isEdit;
-  // For editing: step 0 = product info, step 1 = category
+
   // For new submission: step 0 = rules, step 1 = product info, step 2 = category, step 3 = schedule
   const totalSteps = includeScheduleStep ? 4 : 2;
   const lastStepIndex = totalSteps - 1;
 
-  // Maps UI step to logical step (rules=0, product=1, category=2, schedule=3)
   const getLogicalStep = (uiStep: number): number => {
     if (skipRulesStep) {
       return uiStep + 1; // Skip rules, so UI step 0 -> logical step 1
@@ -77,7 +76,6 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
     return uiStep;
   };
 
-  // Fetch custom categories/tags from existing products as suggestions
   useEffect(() => {
     const fetchCustomSuggestions = async () => {
       try {
@@ -106,7 +104,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           setCustomTagSuggestions(Array.from(customTags).slice(0, 15));
         }
       } catch (err) {
-        console.error('Error fetching custom suggestions:', err);
+        
       }
     };
     void fetchCustomSuggestions();
@@ -143,7 +141,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           setRulesAccepted(true);
         }
       } catch (err) {
-        console.error('Error fetching launch:', err);
+        
       }
     };
     void fetchProduct();
@@ -193,14 +191,14 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       const lastPart = parts[parts.length - 1] ?? '';
       if (lastPart.trim() === '') {
         // User is trying to add another tag, limit to maxOtherTags
-        const validatedParts = parts.slice(0, maxOtherTags).map((part) => part.slice(0, 25));
+        const validatedParts = parts.slice(0, maxOtherTags).map((part) => part.slice(0, 20));
         setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
         return;
       }
     }
 
-    // Limit each tag to 25 chars
-    const validatedParts = limitedParts.map((part) => part.slice(0, 25));
+    // Limit each tag to 20 chars
+    const validatedParts = limitedParts.map((part) => part.slice(0, 20));
     setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
   };
 
@@ -298,8 +296,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   }, [formData, initialData]);
 
   const LIMITS = {
-    title: 20,
-    description: 50,
+    title: 25,
+    description: 60,
     readme: 500,
   };
 
@@ -353,23 +351,21 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       case 0: // Rules step (only for non-mod users)
         return (
           <div className="flex flex-col gap-4">
-            <div>
-              <h2 className="text-base font-bold mb-2">Submission Rules</h2>
-              <p className="text-sm text-text-secondary">
-                Please read and accept the rules before submitting your launch.
+            <div className="">
+              <h3 className="font-semibold mb-2">Rules</h3>
+              <p className="text-sm text-text-secondary mb-4">
+                Read the rules carefully and accept them before proceeding. Any violation attempts
+                will lead to removal of the product from the platform and may result in a permanent
+                ban from participation.
               </p>
-            </div>
-
-            <div className="bg-bg-secondary rounded-lg p-4">
-              <h3 className="font-semibold mb-3">Rules</h3>
-              <ul className="space-y-2">
+              <ol className="space-y-2">
                 {rules.map((rule, index) => (
                   <li key={index} className="flex items-start gap-2 text-sm text-text-secondary">
                     <span className="text-accent font-medium">{index + 1}.</span>
                     {rule}
                   </li>
                 ))}
-              </ul>
+              </ol>
             </div>
 
             <label className="flex items-center gap-3 p-4 border border-border-secondary rounded-lg cursor-pointer hover:bg-bg-hover transition-colors">
@@ -384,7 +380,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           </div>
         );
 
-      case 1: // Product Information
+      case 1:
         return (
           <div className="flex flex-col gap-3">
             <h2 className="text-base font-bold">Launch Information</h2>
@@ -551,7 +547,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                   name="otherGenre"
                   value={formData.otherGenre}
                   onChange={handleChange}
-                  maxLength={25}
+                  maxLength={20}
                   className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
                   placeholder="Enter category"
                   autoComplete="off"
@@ -785,7 +781,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
               e.preventDefault();
             }
           }}
-          className="flex flex-col gap-6"
+          className="flex flex-col gap-4"
         >
           {renderStep()}
 

@@ -46,7 +46,7 @@ router.get<object, InitResponse | { status: string; message: string }>(
         isAdmin,
       });
     } catch (error) {
-      console.error(`API Init Error for post ${postId}:`, error);
+      
       const errorMessage =
         error instanceof Error ? `Initialization failed: ${error.message}` : 'Unknown error';
       res.status(400).json({ status: 'error', message: errorMessage });

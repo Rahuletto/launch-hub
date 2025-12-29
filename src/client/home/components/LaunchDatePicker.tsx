@@ -24,7 +24,7 @@ export const LaunchDatePicker = ({
     }
 
     if (isWeekly) {
-      const weekStart = startOfWeek(date, { weekStartsOn: 1 }); // Monday start
+      const weekStart = startOfWeek(date, { weekStartsOn: 1 });
       const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
       onChange(weekStart, weekStart, weekEnd);
     } else {
@@ -52,7 +52,6 @@ export const LaunchDatePicker = ({
     <div className="flex flex-col gap-2">
       {label && <label className="block text-sm font-semibold">{label}</label>}
       <div className="launch-datepicker-wrapper">
-        {/* @ts-expect-error - react-datepicker types have strict requirements that don't match our usage */}
         <DatePicker
           selected={value}
           onChange={handleChange}
@@ -74,6 +73,8 @@ export const LaunchDatePicker = ({
           popperClassName="launch-datepicker-popper"
           withPortal
           portalId="datepicker-portal"
+          selectsMultiple={false}
+          selectsRange={false}
         />
       </div>
       {value && (
@@ -102,14 +103,6 @@ export const LaunchDatePicker = ({
           padding-top: 4px !important;
         }
 
-        .launch-datepicker-calendar .react-datepicker__current-month {
-          color: var(--color-text-primary) !important;
-          font-weight: 700 !important;
-          font-size: 0.9rem !important;
-          margin-bottom: 8px !important;
-        }
-
-        /* Continuous Bar Effect for Weekly Selection */
         ${
           isWeekly
             ? `
@@ -166,7 +159,6 @@ export const LaunchDatePicker = ({
           font-weight: 700 !important;
         }
 
-        /* In weekly mode, unify the row */
         ${
           isWeekly
             ? `

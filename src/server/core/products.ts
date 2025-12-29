@@ -33,16 +33,13 @@ const isProductVisible = (product: ProductData): boolean => {
     const now = new Date();
     const launchDate = new Date(product.launchDate);
 
-    // Launch time is 12:01 AM PST (Pacific Standard Time)
-    // PST is UTC-8, so 12:01 AM PST = 08:01 AM UTC
-    // Create launch threshold: launch date at 08:01 UTC (12:01 AM PST)
     const launchThreshold = new Date(
       Date.UTC(
         launchDate.getUTCFullYear(),
         launchDate.getUTCMonth(),
         launchDate.getUTCDate(),
-        8, // 8 AM UTC = 12 AM PST
-        1, // 1 minute (12:01 AM)
+        8,
+        1,
         0
       )
     );
@@ -65,15 +62,13 @@ const autoUpdateLaunchStatus = async (product: ProductData): Promise<ProductData
     return product;
   }
 
-  // Launch time is 12:01 AM PST (Pacific Standard Time)
-  // PST is UTC-8, so 12:01 AM PST = 08:01 AM UTC
   const launchThreshold = new Date(
     Date.UTC(
       launchDate.getUTCFullYear(),
       launchDate.getUTCMonth(),
       launchDate.getUTCDate(),
-      8, // 8 AM UTC = 12 AM PST
-      1, // 1 minute (12:01 AM)
+      8,
+      1,
       0
     )
   );
@@ -367,7 +362,6 @@ export const getLaunchCountsByDate = async (
   const counts: Record<string, number> = {};
 
   for (const product of allProducts) {
-    // Only count scheduled and launched products (not removed, not action_required)
     if (
       product.status === 'scheduled' ||
       product.status === 'launched' ||
@@ -375,7 +369,6 @@ export const getLaunchCountsByDate = async (
     ) {
       if (product.launchDate) {
         const date = new Date(product.launchDate);
-        // Normalize to YYYY-MM-DD format
         const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
         counts[dateKey] = (counts[dateKey] || 0) + 1;
       }
@@ -385,7 +378,6 @@ export const getLaunchCountsByDate = async (
   return counts;
 };
 
-// Minimal product data for splash screen - super fast
 type SplashProduct = {
   id: string;
   logo: string;
@@ -410,7 +402,6 @@ export const getTopProductsForSplash = async (
   const launchedProducts: SplashProduct[] = [];
   let totalLaunched = 0;
 
-  // Fetch products and collect launched ones
   for (const productId of productIds) {
     const productKey = getProductKey(productId);
     const productData = await redis.get(productKey);
@@ -418,7 +409,6 @@ export const getTopProductsForSplash = async (
     if (productData) {
       const product = JSON.parse(productData) as ProductData;
 
-      // Only include launched products
       if (product.status === 'launched') {
         totalLaunched++;
         launchedProducts.push({
@@ -433,7 +423,6 @@ export const getTopProductsForSplash = async (
     }
   }
 
-  // Sort by upvotes and take top N
   launchedProducts.sort((a, b) => b.upvotes - a.upvotes);
 
   return {

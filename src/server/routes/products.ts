@@ -53,7 +53,7 @@ router.get('/api/post-settings', async (_req, res): Promise<void> => {
       postCreatedAt: settings.updatedAt,
     });
   } catch (error) {
-    console.error('Error fetching post settings:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -104,7 +104,7 @@ router.put('/api/post-settings', async (req, res): Promise<void> => {
 
     res.json(settings);
   } catch (error) {
-    console.error('Error updating post settings:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -159,7 +159,7 @@ router.post('/api/post-settings/toggle-category', async (req, res): Promise<void
       allCategories: subredditSettingsData.categories,
     });
   } catch (error) {
-    console.error('Error toggling category:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -208,7 +208,7 @@ router.post('/api/post-settings/toggle-tag', async (req, res): Promise<void> => 
       allTags: subredditSettingsData.tags,
     });
   } catch (error) {
-    console.error('Error toggling tag:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -251,7 +251,7 @@ router.post('/api/post-settings/add-category', async (req, res): Promise<void> =
       allCategories: subredditSettingsData.categories,
     });
   } catch (error) {
-    console.error('Error adding category:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -294,7 +294,7 @@ router.post('/api/post-settings/add-tag', async (req, res): Promise<void> => {
       allTags: subredditSettingsData.tags,
     });
   } catch (error) {
-    console.error('Error adding tag:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -302,7 +302,6 @@ router.post('/api/post-settings/add-tag', async (req, res): Promise<void> => {
   }
 });
 
-// Rename category globally and update all products
 router.post('/api/settings/rename-category', async (req, res): Promise<void> => {
   const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
@@ -343,11 +342,9 @@ router.post('/api/settings/rename-category', async (req, res): Promise<void> => 
       return;
     }
 
-    // Update the category in settings
     const updatedCategories = settings.categories.map((c) => (c === oldName ? newName : c));
     await updateSubredditSettings(subredditName, { categories: updatedCategories });
 
-    // Update all products with this category
     const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
       if (product.genre?.toLowerCase() === oldName.toLowerCase()) {
@@ -357,7 +354,7 @@ router.post('/api/settings/rename-category', async (req, res): Promise<void> => 
 
     res.json({ status: 'success', message: `Category renamed from "${oldName}" to "${newName}"` });
   } catch (error) {
-    console.error('Error renaming category:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -365,7 +362,6 @@ router.post('/api/settings/rename-category', async (req, res): Promise<void> => 
   }
 });
 
-// Delete category and optionally reassign products
 router.post('/api/settings/delete-category', async (req, res): Promise<void> => {
   const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
@@ -401,11 +397,9 @@ router.post('/api/settings/delete-category', async (req, res): Promise<void> => 
       return;
     }
 
-    // Remove the category
     const updatedCategories = settings.categories.filter((c) => c !== category);
     await updateSubredditSettings(subredditName, { categories: updatedCategories });
 
-    // Reassign products if specified
     if (reassignTo) {
       const products = await getProductsBySubreddit(subredditName, true);
       for (const product of products) {
@@ -417,7 +411,7 @@ router.post('/api/settings/delete-category', async (req, res): Promise<void> => 
 
     res.json({ status: 'success', message: `Category "${category}" deleted` });
   } catch (error) {
-    console.error('Error deleting category:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -425,7 +419,6 @@ router.post('/api/settings/delete-category', async (req, res): Promise<void> => 
   }
 });
 
-// Merge category into another
 router.post('/api/settings/merge-category', async (req, res): Promise<void> => {
   const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
@@ -465,11 +458,9 @@ router.post('/api/settings/merge-category', async (req, res): Promise<void> => {
       return;
     }
 
-    // Remove the source category
     const updatedCategories = settings.categories.filter((c) => c !== source);
     await updateSubredditSettings(subredditName, { categories: updatedCategories });
 
-    // Reassign all products from source to target
     const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
       if (product.genre?.toLowerCase() === source.toLowerCase()) {
@@ -479,7 +470,7 @@ router.post('/api/settings/merge-category', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: `Category "${source}" merged into "${target}"` });
   } catch (error) {
-    console.error('Error merging category:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -487,7 +478,6 @@ router.post('/api/settings/merge-category', async (req, res): Promise<void> => {
   }
 });
 
-// Rename tag globally and update all products
 router.post('/api/settings/rename-tag', async (req, res): Promise<void> => {
   const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
@@ -526,11 +516,9 @@ router.post('/api/settings/rename-tag', async (req, res): Promise<void> => {
       return;
     }
 
-    // Update the tag in settings
     const updatedTags = settings.tags.map((t) => (t === oldName ? newName : t));
     await updateSubredditSettings(subredditName, { tags: updatedTags });
 
-    // Update all products with this tag
     const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
       if (product.tags?.some((t) => t.toLowerCase() === oldName.toLowerCase())) {
@@ -543,7 +531,7 @@ router.post('/api/settings/rename-tag', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: `Tag renamed from "${oldName}" to "${newName}"` });
   } catch (error) {
-    console.error('Error renaming tag:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -551,7 +539,6 @@ router.post('/api/settings/rename-tag', async (req, res): Promise<void> => {
   }
 });
 
-// Delete tag and remove from products
 router.post('/api/settings/delete-tag', async (req, res): Promise<void> => {
   const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
@@ -585,11 +572,9 @@ router.post('/api/settings/delete-tag', async (req, res): Promise<void> => {
       return;
     }
 
-    // Remove the tag from settings
     const updatedTags = settings.tags.filter((t) => t !== tag);
     await updateSubredditSettings(subredditName, { tags: updatedTags });
 
-    // Remove the tag from all products
     const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
       if (product.tags?.some((t) => t.toLowerCase() === tag.toLowerCase())) {
@@ -602,7 +587,7 @@ router.post('/api/settings/delete-tag', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: `Tag "${tag}" deleted` });
   } catch (error) {
-    console.error('Error deleting tag:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -610,7 +595,6 @@ router.post('/api/settings/delete-tag', async (req, res): Promise<void> => {
   }
 });
 
-// Merge tag into another
 router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
   const { subredditName } = context;
   const username = await reddit.getCurrentUsername();
@@ -650,11 +634,9 @@ router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
       return;
     }
 
-    // Remove the source tag
     const updatedTags = settings.tags.filter((t) => t !== source);
     await updateSubredditSettings(subredditName, { tags: updatedTags });
 
-    // Reassign products: replace source tag with target tag
     const products = await getProductsBySubreddit(subredditName, true);
     for (const product of products) {
       const lowerSource = source.toLowerCase();
@@ -669,7 +651,7 @@ router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: `Tag "${source}" merged into "${target}"` });
   } catch (error) {
-    console.error('Error merging tag:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -677,7 +659,6 @@ router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
   }
 });
 
-// Super fast splash endpoint - minimal data only
 router.get('/api/splash', async (req, res): Promise<void> => {
   const subreddit = req.query.subreddit as string;
 
@@ -690,7 +671,7 @@ router.get('/api/splash', async (req, res): Promise<void> => {
     const result = await getTopProductsForSplash(subreddit, 3);
     res.json(result);
   } catch (error) {
-    console.error('Error fetching splash data:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -715,24 +696,21 @@ router.get('/api/products', async (req, res): Promise<void> => {
   try {
     let products = await getProductsBySubreddit(subreddit);
 
-    // Filter by status if specified
     if (status) {
       products = products.filter((p) => p.status === status);
     }
 
-    // Sort by upvotes if specified
     if (sort === 'upvotes') {
       products = [...products].sort((a, b) => b.upvotes - a.upvotes);
     }
 
-    // Limit results if specified
     if (limit && limit > 0) {
       products = products.slice(0, limit);
     }
 
     res.json(products);
   } catch (error) {
-    console.error('Error fetching products:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -751,7 +729,7 @@ router.get('/api/products/:id', async (req, res): Promise<void> => {
     }
     res.json(product);
   } catch (error) {
-    console.error('Error fetching product:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -814,7 +792,7 @@ router.post('/api/products', async (req, res): Promise<void> => {
 
     res.json(product);
   } catch (error) {
-    console.error('Error creating product:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -847,7 +825,7 @@ router.post('/api/products/:id/upvote', async (req, res): Promise<void> => {
       upvotedBy: updatedProduct.upvotedBy,
     });
   } catch (error) {
-    console.error('Error upvoting product:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -877,7 +855,7 @@ router.delete('/api/products/:id/upvote', async (req, res): Promise<void> => {
       upvotedBy: updatedProduct.upvotedBy,
     });
   } catch (error) {
-    console.error('Error removing upvote:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -942,7 +920,7 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
     const updatedProduct = await updateProduct(productId, updates);
     res.json(updatedProduct);
   } catch (error) {
-    console.error('Error updating product:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -981,7 +959,7 @@ router.delete('/api/products/:id', async (req, res): Promise<void> => {
     await deleteProduct(productId);
     res.json({ status: 'success', message: 'Product deleted' });
   } catch (error) {
-    console.error('Error deleting product:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1009,7 +987,6 @@ router.put('/api/products/:id/reschedule', async (req, res): Promise<void> => {
     const isMod = await checkIsModerator(subredditName, username);
     const isAdmin = await isSubredditAdmin(subredditName, username);
 
-    // Allow owner, mods, or admins to reschedule
     if (product.authorName !== username && !isMod && !isAdmin) {
       res.status(403).json({
         status: 'error',
@@ -1028,7 +1005,7 @@ router.put('/api/products/:id/reschedule', async (req, res): Promise<void> => {
     const updatedProduct = await rescheduleProduct(productId, launchDate);
     res.json(updatedProduct);
   } catch (error) {
-    console.error('Error rescheduling product:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1070,7 +1047,7 @@ router.post('/api/products/:id/report', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: 'Report submitted' });
   } catch (error) {
-    console.error('Error reporting product:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1085,7 +1062,7 @@ router.get('/api/users/:username/products', async (req, res): Promise<void> => {
     const products = await getProductsByUser(targetUsername);
     res.json(products);
   } catch (error) {
-    console.error('Error fetching user products:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1093,7 +1070,6 @@ router.get('/api/users/:username/products', async (req, res): Promise<void> => {
   }
 });
 
-// Get launch counts per date for the date picker
 router.get('/api/launch-counts', async (_req, res): Promise<void> => {
   const { subredditName } = context;
 
@@ -1106,7 +1082,7 @@ router.get('/api/launch-counts', async (_req, res): Promise<void> => {
     const counts = await getLaunchCountsByDate(subredditName);
     res.json(counts);
   } catch (error) {
-    console.error('Error fetching launch counts:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1114,7 +1090,6 @@ router.get('/api/launch-counts', async (_req, res): Promise<void> => {
   }
 });
 
-// Fast count endpoint for splash screen
 router.get('/api/products/count', async (req, res): Promise<void> => {
   const subreddit = req.query.subreddit as string;
   const status = req.query.status as string | undefined;
@@ -1129,7 +1104,7 @@ router.get('/api/products/count', async (req, res): Promise<void> => {
     const filteredProducts = status ? products.filter((p) => p.status === status) : products;
     res.json({ count: filteredProducts.length });
   } catch (error) {
-    console.error('Error fetching products count:', error);
+    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',

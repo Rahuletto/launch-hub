@@ -35,10 +35,13 @@ export const AdminsTab = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Manage Admins</h2>
-      <p className="text-sm text-text-secondary">
-        Admins can manage product listings but don't need to be Reddit moderators.
-      </p>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-semibold">Manage Admins</h2>
+        <p className="text-sm text-text-tertiary">
+          Admins can manage launches, listings and report. Admins don't need to be the moderator of
+          the subreddit.
+        </p>
+      </div>
 
       <div className="flex gap-2">
         <input

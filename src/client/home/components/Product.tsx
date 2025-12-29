@@ -46,27 +46,25 @@ export const ProductCard = ({ product }: ProductCardProps) => {
       onClick={() => openProductModal(product.id)}
       className="flex flex-row gap-2 mx-0.5 sm:mx-3 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary p-2 cursor-pointer"
     >
-      <div className="flex items-start sm:items-center gap-2 sm:gap-4 flex-1 min-w-0">
+      <div className="flex items-start gap-2 sm:gap-4 flex-1 min-w-0">
         <img
           src={product.logo}
           alt={product.title}
-          className="w-14 h-14 rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
+          className="w-[4em] h-[4em] rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
         />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 flex flex-col gap-0.5">
           <h3 className="text-sm font-bold truncate group-hover:text-accent transition-colors">
             {product.title}
           </h3>
           <p className="text-sm text-text-tertiary sm:truncate max-sm:line-clamp-2 max-sm:whitespace-normal">
             {product.description}
           </p>
-          {/* Tags and Category - single line with overflow hidden */}
-          <div className="flex items-center gap-1 sm:gap-1.5 overflow-hidden">
+          <div className="flex items-center gap-1.5 overflow-hidden">
             {product.genre && (
               <CategoryBadge onClick={handleCategoryClick} title={genreTooltip}>
                 {displayGenre}
               </CategoryBadge>
             )}
-            {/* Show 2 tags on mobile, 4 on desktop */}
             {product.tags?.slice(0, 2).map((tag) => (
               <button
                 key={tag}
@@ -79,7 +77,6 @@ export const ProductCard = ({ product }: ProductCardProps) => {
                 #{tag}
               </button>
             ))}
-            {/* 3rd and 4th tags only on desktop */}
             {product.tags?.slice(2, 4).map((tag) => (
               <button
                 key={tag}
@@ -92,7 +89,6 @@ export const ProductCard = ({ product }: ProductCardProps) => {
                 #{tag}
               </button>
             ))}
-            {/* +X count for remaining tags - desktop shows after 4, mobile shows after 2 */}
             {product.tags && product.tags.length > 4 && (
               <span className="hidden sm:block text-xs text-text-tertiary flex-shrink-0">
                 +{product.tags.length - 4}
@@ -160,9 +156,8 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
   return (
     <div
       onClick={() => openProductModal(product.id)}
-      className="flex flex-col gap-2 p-2 bg-bg-elevated border border-border-secondary rounded-xl hover:border-accent hover:shadow-md cursor-pointer transition-all group"
+      className="flex flex-col gap-2 p-2.5 bg-bg-elevated border border-border-secondary rounded-xl hover:border-accent hover:shadow-md cursor-pointer transition-all group"
     >
-      {/* Top Row: Logo + Title + Upvote */}
       <div className="flex items-center gap-3">
         <img
           src={product.logo}
@@ -192,10 +187,8 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
         </button>
       </div>
 
-      {/* Description */}
       <p className="text-sm text-text-tertiary line-clamp-2">{product.description}</p>
 
-      {/* Tags Row */}
       <div className="flex items-center gap-1.5 flex-wrap text-xs text-text-tertiary mt-auto">
         {product.genre && (
           <button

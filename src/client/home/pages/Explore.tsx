@@ -21,7 +21,6 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   const { effective: effectiveCategories } = useCategories();
   const { effective: effectiveTags } = useTags();
 
-  // Determine initial tab: use initialTab if provided, otherwise check for filters
   const hasInitialFilters = !!(initialCategory || initialTag);
   const defaultTab = initialTab || (hasInitialFilters ? 'launches' : 'home');
   const [activeTab, setActiveTab] = useState<ExploreTab>(defaultTab);
@@ -35,7 +34,6 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   const carouselRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  // Update filters when URL params change
   useEffect(() => {
     if (initialCategory) {
       setCategoryFilter(initialCategory);
@@ -48,36 +46,15 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   }, [initialCategory, initialTag]);
 
   const categoriesWithProducts = useMemo(() => {
-    // Filter products by search and tag first so counts reflect active filters
-    const term = search.trim().toLowerCase();
-    const filteredForCounts = products.filter((p) => {
-      // Apply tag filter
-      if (tagFilter !== 'all') {
-        if (!p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) {
-          return false;
-        }
-      }
-      // Apply search
-      if (term) {
-        const inTitle = p.title.toLowerCase().includes(term);
-        const inDesc = p.description.toLowerCase().includes(term);
-        const inTags = p.tags.some((t) => t.toLowerCase().includes(term));
-        const inCategory = p.genre?.toLowerCase().includes(term);
-        if (!(inTitle || inDesc || inTags || inCategory)) return false;
-      }
-      return true;
-    });
-
+    // Show total counts for categories regardless of current search/tag filters
     const known = effectiveCategories
       .map((name) => {
-        const items = filteredForCounts.filter(
-          (p) => p.genre?.toLowerCase() === name.toLowerCase()
-        );
+        const items = products.filter((p) => p.genre?.toLowerCase() === name.toLowerCase());
         return { name, items };
       })
       .filter((entry) => entry.items.length > 0);
 
-    const othersItems = filteredForCounts.filter(
+    const othersItems = products.filter(
       (p) =>
         !p.genre || !effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
     );
@@ -87,24 +64,12 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     }
 
     return known;
-  }, [effectiveCategories, products, search, tagFilter]);
+  }, [effectiveCategories, products]);
 
-  // Collect all unique "other" tags (tags not in effectiveTags) with their counts
-  const otherTagsWithCounts = useMemo(() => {
-    const tagCounts = new Map<string, number>();
-    products.forEach((p) => {
-      p.tags.forEach((tag) => {
-        if (!effectiveTags.some((et) => et.toLowerCase() === tag.toLowerCase())) {
-          const lowerTag = tag.toLowerCase();
-          // Find original casing
-          const originalTag = tag;
-          tagCounts.set(originalTag, (tagCounts.get(originalTag) || 0) + 1);
-        }
-      });
-    });
-    return Array.from(tagCounts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+  const othersTagCount = useMemo(() => {
+    return products.filter((p) =>
+      p.tags.some((t) => !effectiveTags.some((et) => et.toLowerCase() === t.toLowerCase()))
+    ).length;
   }, [products, effectiveTags]);
 
   const effectiveTagsWithCounts = useMemo(() => {
@@ -138,7 +103,12 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       }
 
       if (tagFilter !== 'all') {
-        if (!p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) {
+        if (tagFilter === 'Others') {
+          const hasOtherTag = p.tags.some(
+            (t) => !effectiveTags.some((et) => et.toLowerCase() === t.toLowerCase())
+          );
+          if (!hasOtherTag) return false;
+        } else if (!p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) {
           return false;
         }
       }
@@ -177,12 +147,10 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     setDisplayCount((prev) => prev + 10);
   }, []);
 
-  // Reset displayCount when tab or filters change
   useEffect(() => {
     setDisplayCount(24);
   }, [activeTab, categoryFilter, tagFilter, search, sort]);
 
-  // IntersectionObserver for infinite scroll
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -244,7 +212,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
             />
           ))}
           {remaining > 0 && (
-            <span className="text-xs font-semibold text-text-secondary px-2 py-1 bg-bg-tertiary rounded-md">
+            <span className="w-8 h-8 aspect-square flex items-center justify-center text-xs font-semibold text-text-secondary bg-bg-tertiary rounded-md -ml-2">
               +{remaining}
             </span>
           )}
@@ -358,12 +326,12 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         className="overflow-x-auto scrollbar-hide scroll-smooth"
                         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                       >
-                        <div className="grid grid-rows-2 grid-flow-col gap-3 w-max snap-x snap-mandatory">
+                        <div className="grid grid-rows-2 grid-flow-col gap-1 sm:gap-2 w-max">
                           {popularCategories.map((cat) => (
                             <div
                               key={cat.name}
                               data-category-card
-                              className="w-[44vw] min-w-[260px] max-w-[400px] snap-start"
+                              className="w-[calc(50vw-2rem)] min-w-[240px] max-w-[380px] snap-start"
                             >
                               {renderCategoryCard(cat)}
                             </div>
@@ -400,7 +368,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                             <Icon
                               name="view-grid"
                               variant={displayMode === 'grid' ? 'fill' : 'outline'}
-                              className={`w-4 h-4 ${displayMode !== 'grid' ? 'opacity-70' : ''}`}
+                              className={`w-4 h-4 ${displayMode !== 'grid' ? 'opacity-50' : ''}`}
                             />
                           </button>
                           <button
@@ -410,7 +378,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                             <Icon
                               name="list"
                               variant={displayMode === 'list' ? 'fill' : 'outline'}
-                              className={`w-4 h-4 ${displayMode !== 'list' ? 'opacity-70' : ''}`}
+                              className={`w-4 h-4 ${displayMode !== 'list' ? 'opacity-50' : ''}`}
                             />
                           </button>
                         </div>
@@ -459,7 +427,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       </div>
 
                       {/* Tag Filter */}
-                      {(effectiveTagsWithCounts.length > 0 || otherTagsWithCounts.length > 0) && (
+                      {(effectiveTagsWithCounts.length > 0 || othersTagCount > 0) && (
                         <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
                           <BsHash className="w-4 h-4 text-text-tertiary" />
                           <select
@@ -470,18 +438,10 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                             <option value="all">All Tags</option>
                             {effectiveTagsWithCounts.map((tag) => (
                               <option key={tag.name} value={tag.name}>
-                                {tag.name} ({tag.count})
+                                {tag.name}
                               </option>
                             ))}
-                            {otherTagsWithCounts.length > 0 &&
-                              effectiveTagsWithCounts.length > 0 && (
-                                <option disabled>──────────</option>
-                              )}
-                            {otherTagsWithCounts.map((tag) => (
-                              <option key={tag.name} value={tag.name}>
-                                {tag.name} ({tag.count})
-                              </option>
-                            ))}
+                            {othersTagCount > 0 && <option value="Others">Others</option>}
                           </select>
                           <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
                         </div>
@@ -496,7 +456,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                           className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                         >
                           <option value="upvotes">Upvotes</option>
-                          <option value="newest">Newest</option>
+                          <option value="newest">Recent</option>
                           <option value="az">A–Z</option>
                         </select>
                         <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
@@ -510,7 +470,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       No launches found.
                     </div>
                   ) : displayMode === 'grid' ? (
-                    <div className="grid grid-cols-1 mx-3 sm:mx-5 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
+                    <div className="grid grid-cols-1 mx-3 sm:mx-5 sm:grid-cols-2 lg:grid-cols-3 gap-1 sm:gap-2">
                       {displayedProducts.map((product) => (
                         <ProductGridCard key={product.id} product={product} />
                       ))}
@@ -549,7 +509,10 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                 {/* Header with Grid/List Toggle and Search */}
                 <div className="flex items-center justify-between gap-3 -mt-0.5">
                   <h2 className="text-base font-bold">
-                    {categoryFilter !== 'all' ? `Launches / ${categoryFilter}` : 'All Launches'}
+                    {categoryFilter !== 'all' ? `Launches / ${categoryFilter}` : 'Launches'}
+                    <span className="text-text-tertiary font-normal ml-1">
+                      ({filteredProducts.length})
+                    </span>
                   </h2>
                   <div className="flex items-center gap-2">
                     {/* Grid/List Toggle - Hidden on mobile */}
@@ -561,7 +524,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         <Icon
                           name="view-grid"
                           variant={displayMode === 'grid' ? 'fill' : 'outline'}
-                          className={`w-4 h-4 ${displayMode !== 'grid' ? 'opacity-70' : ''}`}
+                          className={`w-4 h-4 ${displayMode !== 'grid' ? 'opacity-50' : ''}`}
                         />
                       </button>
                       <button
@@ -571,7 +534,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         <Icon
                           name="list"
                           variant={displayMode === 'list' ? 'fill' : 'outline'}
-                          className={`w-4 h-4 ${displayMode !== 'list' ? 'opacity-70' : ''}`}
+                          className={`w-4 h-4 ${displayMode !== 'list' ? 'opacity-50' : ''}`}
                         />
                       </button>
                     </div>
@@ -619,7 +582,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   </div>
 
                   {/* Tag Filter */}
-                  {(effectiveTagsWithCounts.length > 0 || otherTagsWithCounts.length > 0) && (
+                  {(effectiveTagsWithCounts.length > 0 || othersTagCount > 0) && (
                     <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
                       <BsHash className="w-4 h-4 text-text-tertiary" />
                       <select
@@ -630,17 +593,10 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         <option value="all">All Tags</option>
                         {effectiveTagsWithCounts.map((tag) => (
                           <option key={tag.name} value={tag.name}>
-                            {tag.name} ({tag.count})
+                            {tag.name}
                           </option>
                         ))}
-                        {otherTagsWithCounts.length > 0 && effectiveTagsWithCounts.length > 0 && (
-                          <option disabled>──────────</option>
-                        )}
-                        {otherTagsWithCounts.map((tag) => (
-                          <option key={tag.name} value={tag.name}>
-                            {tag.name} ({tag.count})
-                          </option>
-                        ))}
+                        {othersTagCount > 0 && <option value="Others">Others</option>}
                       </select>
                     </div>
                   )}
@@ -654,16 +610,10 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
                     >
                       <option value="upvotes">Upvotes</option>
-                      <option value="newest">Newest</option>
+                      <option value="newest">Recent</option>
                       <option value="az">A–Z</option>
                     </select>
                   </div>
-                </div>
-
-                {/* Results count */}
-                <div className="text-xs text-text-tertiary">
-                  Showing {Math.min(displayedProducts.length, filteredProducts.length)} of{' '}
-                  {filteredProducts.length} result{filteredProducts.length === 1 ? '' : 's'}
                 </div>
 
                 {/* Products */}

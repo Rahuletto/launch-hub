@@ -58,34 +58,6 @@ const parseHash = (): Route => {
     return exploreRoute;
   }
 
-  if (hash === '/mod') {
-    return { page: 'mod' };
-  }
-
-  if (hash === '/terms') {
-    return { page: 'terms' };
-  }
-
-  if (hash === '/privacy') {
-    return { page: 'privacy' };
-  }
-
-  const editMatch = hash.match(/^\/submit\/(.+)$/);
-  if (editMatch) {
-    return { page: 'submit', editProductId: editMatch[1]! };
-  }
-
-  const productMatch = hash.match(/^\/product\/(.+)$/);
-  if (productMatch) {
-    return { page: 'product', id: productMatch[1]! };
-  }
-
-  const accountMatch = hash.match(/^\/account\/(.+)$/);
-  if (accountMatch) {
-    return { page: 'account', username: accountMatch[1]! };
-  }
-
-  // Legacy browse URLs - redirect to explore with filters
   const browseMatch = hash.match(/^\/browse\/(category|tag)\/(.+)$/);
   if (browseMatch) {
     const type = browseMatch[1] as 'category' | 'tag';
@@ -135,11 +107,9 @@ type RouterProviderProps = {
 };
 
 export const RouterProvider = ({ children, defaultRoute }: RouterProviderProps) => {
-  // Use defaultRoute if hash is empty/root, otherwise parse hash
   const getInitialRoute = (): Route => {
     const hash = window.location.hash.slice(1);
     if ((!hash || hash === '/') && defaultRoute) {
-      // Set the hash to match the default route without triggering navigation
       window.history.replaceState(null, '', '#' + routeToPath(defaultRoute));
       return defaultRoute;
     }

@@ -69,21 +69,6 @@ export const Header = () => {
         </button>
       </div>
       <div className="flex items-center gap-1 sm:gap-2">
-        {/* <button
-          onClick={(e) => requestExpandedMode(e.nativeEvent, 'default')}
-          className="p-1.5 sm:p-2 bg-bg-secondary text-text-secondary rounded-lg hover:bg-bg-hover cursor-pointer transition-colors"
-          title="Expand to fullscreen"
-        >
-          <HiArrowsExpand className="w-4 h-4" />
-        </button> */}
-        {/* <button
-          className={`px-2 sm:px-3 py-1.5 sm:py-1 flex items-center bg-accent text-white gap-1 sm:gap-2 font-semibold rounded-lg hover:bg-accent-hover cursor-pointer transition-all duration-300`}
-          onClick={() => openSubmitModal()}
-        >
-          <Icon name="add" variant="fill" className="w-4 h-4" />
-          <span className="hidden sm:inline">Submit</span>
-        </button> */}
-
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setShowMenu(!showMenu)}

@@ -46,7 +46,6 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
     }
 
     try {
-      // Only show full loading spinner on initial load
       if (isInitialLoad.current) {
         setLoading(true);
       } else {
@@ -66,7 +65,6 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
       isInitialLoad.current = false;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unknown error');
-      // Don't clear products on refresh error, keep cached data
       if (isInitialLoad.current) {
         setProducts([]);
       }

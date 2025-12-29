@@ -150,7 +150,7 @@ export const AppProvider = ({ children }: AppProviderProps) => {
         );
       }
     } catch (err) {
-      console.error('Failed to refetch settings:', err);
+      
     }
   };
 

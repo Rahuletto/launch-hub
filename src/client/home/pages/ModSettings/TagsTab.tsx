@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { HiPlus } from 'react-icons/hi';
+import { HiPlus, HiChevronDown } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
 import { BsHash } from 'react-icons/bs';
 import { useApp, useTags, useSubreddit } from '../../context/AppContext';
@@ -28,6 +28,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const [editSuggestionValue, setEditSuggestionValue] = useState('');
   const [mergeSuggestion, setMergeSuggestion] = useState<string | null>(null);
   const [mergeSuggestionInto, setMergeSuggestionInto] = useState('');
+  const [merging, setMerging] = useState(false);
 
   useEffect(() => {
     setAvailableTags(allTags);
@@ -44,13 +45,12 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
           setProducts(launchedOnly);
         }
       } catch (err) {
-        console.error('Failed to fetch products for tag counts:', err);
+        
       }
     };
     void fetchProducts();
   }, [subredditName]);
 
-  // Extract custom/suggested tags from products (subtags under "Others")
   const otherSubtags = useMemo(() => {
     const officialSet = new Set(availableTags.map((t) => t.toLowerCase()));
     const suggestions = new Map<string, number>();
@@ -182,7 +182,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const handleConfirmMerge = async () => {
     if (!mergeTarget || !mergeInto) return;
 
-    setLoading(mergeTarget);
+    setMerging(true);
     try {
       const res = await fetch('/api/settings/merge-tag', {
         method: 'POST',
@@ -201,13 +201,12 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge tag');
     } finally {
-      setLoading(null);
+      setMerging(false);
       setMergeTarget(null);
       setMergeInto('');
     }
   };
 
-  // Handle adding a subtag as an official tag
   const handleAddSubtagAsOfficial = async (subtag: string) => {
     setLoading(subtag);
     try {
@@ -232,7 +231,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     }
   };
 
-  // Handle renaming a subtag across all products
   const handleSaveSubtagEdit = async () => {
     if (!editingSuggestion || !editSuggestionValue.trim()) return;
     if (editSuggestionValue.trim() === editingSuggestion) {
@@ -274,7 +272,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     }
   };
 
-  // Handle deleting a subtag (remove from all products)
   const handleDeleteSubtag = async (subtag: string) => {
     setLoading(subtag);
     try {
@@ -303,7 +300,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     }
   };
 
-  // Handle merging a subtag into an official tag
   const handleConfirmSubtagMerge = async () => {
     if (!mergeSuggestion || !mergeSuggestionInto) return;
 
@@ -344,21 +340,20 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">Tags</h2>
-        <p className="text-sm text-text-tertiary">Manage tags for launches.</p>
       </div>
 
       <div className="flex gap-2">
         <input
           type="text"
           value={newTag}
-          onChange={(e) => setNewTag(e.target.value.slice(0, 25))}
+          onChange={(e) => setNewTag(e.target.value.slice(0, 20))}
           onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
           className="flex-1 px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
           placeholder="Add new tag..."
-          maxLength={25}
+          maxLength={20}
         />
         <button
           onClick={handleAddTag}
@@ -376,7 +371,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
           </div>
         ) : (
           <>
-            {/* Official Tags */}
             {availableTags.map((tag, index) => (
               <div
                 key={tag}
@@ -447,14 +441,13 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
               </div>
             ))}
 
-            {/* Suggestion Section - Others Subtags */}
             {otherSubtags.length > 0 && (
               <div className="mt-6">
                 <div className="mb-3">
                   <h3 className="text-base font-semibold">Suggestion</h3>
-                  <p className="text-xs text-text-tertiary">
-                    Below are the custom tags users entered. You can add them as official tags or
-                    merge them into an existing tag.
+                  <p className="text-sm text-text-tertiary">
+                    Below are the custom tag names users entered under 'Others.' You can add them as
+                    new tags or merge them into an existing tag.
                   </p>
                 </div>
 
@@ -547,40 +540,51 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
             <p className="text-sm text-text-secondary mb-4">
               Select a tag to merge "{mergeTarget}" into. All launches will be reassigned.
             </p>
-            <select
-              value={mergeInto}
-              onChange={(e) => setMergeInto(e.target.value)}
-              className="w-full px-3 py-2 border border-border-primary rounded-lg mb-4 bg-bg-primary"
-            >
-              <option value="">Select tag...</option>
-              {availableTags
-                .filter((t) => t !== mergeTarget)
-                .map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-            </select>
+            <div className="relative mb-4">
+              <select
+                value={mergeInto}
+                onChange={(e) => setMergeInto(e.target.value)}
+                disabled={merging}
+                className="w-full px-3 py-2 border border-border-primary rounded-lg bg-bg-primary appearance-none pr-8 cursor-pointer disabled:opacity-50"
+              >
+                <option value="">Select tag...</option>
+                {availableTags
+                  .filter((t) => t !== mergeTarget)
+                  .map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+              </select>
+              <HiChevronDown className="w-4 h-4 text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setMergeTarget(null)}
-                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer"
+                disabled={merging}
+                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmMerge}
-                disabled={!mergeInto}
-                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50"
+                disabled={!mergeInto || merging}
+                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                Merge
+                {merging ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Merging...
+                  </>
+                ) : (
+                  'Merge'
+                )}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Merge Subtag Modal */}
       {mergeSuggestion && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md p-4">
@@ -588,31 +592,43 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
             <p className="text-sm text-text-secondary mb-4">
               Select an official tag to merge this subtag into.
             </p>
-            <select
-              value={mergeSuggestionInto}
-              onChange={(e) => setMergeSuggestionInto(e.target.value)}
-              className="w-full px-3 py-2 border border-border-primary rounded-lg mb-4 bg-bg-primary"
-            >
-              <option value="">Select tag...</option>
-              {availableTags.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+            <div className="relative mb-4">
+              <select
+                value={mergeSuggestionInto}
+                onChange={(e) => setMergeSuggestionInto(e.target.value)}
+                disabled={merging}
+                className="w-full px-3 py-2 border border-border-primary rounded-lg bg-bg-primary appearance-none pr-8 cursor-pointer disabled:opacity-50"
+              >
+                <option value="">Select tag...</option>
+                {availableTags.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <HiChevronDown className="w-4 h-4 text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setMergeSuggestion(null)}
-                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer"
+                disabled={merging}
+                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmSubtagMerge}
-                disabled={!mergeSuggestionInto}
-                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50"
+                disabled={!mergeSuggestionInto || merging}
+                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                Merge
+                {merging ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Merging...
+                  </>
+                ) : (
+                  'Merge'
+                )}
               </button>
             </div>
           </div>

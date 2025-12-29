@@ -33,18 +33,11 @@ export const Home = () => {
       return launch >= start && launch <= end;
     });
 
-    // if (effectiveCategories.length > 0) {
-    //   filtered = filtered.filter((product) =>
-    //     effectiveCategories.some((cat) => cat.toLowerCase() === product.genre?.toLowerCase())
-    //   );
-    // }
-
     filtered.sort((a, b) => b.upvotes - a.upvotes);
 
     return filtered;
   }, [products, dateRange]);
 
-  // Reset display count when filters change
   useEffect(() => {
     setDisplayCount(ITEMS_PER_PAGE);
   }, [dateRange]);
@@ -58,7 +51,6 @@ export const Home = () => {
     setDisplayCount((prev) => prev + ITEMS_PER_PAGE);
   }, []);
 
-  // Infinite scroll with IntersectionObserver
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {

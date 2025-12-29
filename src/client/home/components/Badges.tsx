@@ -86,7 +86,6 @@ export const TagList = ({
 }: TagListProps) => {
   if (!tags || tags.length === 0) return null;
 
-  // Deduplicate tags to ensure accurate counts
   const uniqueTags = Array.from(new Set(tags));
   const displayedTags = uniqueTags.slice(0, maxDisplay);
   const remainingCount = uniqueTags.length - maxDisplay;

@@ -16,7 +16,9 @@ router.get('/api/settings', async (_req, res): Promise<void> => {
   const { subredditName } = context;
 
   if (!subredditName) {
-    res.status(400).json({ status: 'error', message: 'subredditName is required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'subredditName is required' });
     return;
   }
 
@@ -25,7 +27,6 @@ router.get('/api/settings', async (_req, res): Promise<void> => {
     const rules = await getEffectiveRules(subredditName);
     res.json({ ...settings, effectiveRules: rules });
   } catch (error) {
-    console.error('Error fetching settings:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -38,7 +39,9 @@ router.put('/api/settings', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!subredditName || !username) {
-    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
@@ -46,7 +49,9 @@ router.put('/api/settings', async (req, res): Promise<void> => {
   const isAdmin = await isSubredditAdmin(subredditName, username);
 
   if (!isMod && !isAdmin) {
-    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator or admin access required' });
     return;
   }
 
@@ -69,7 +74,6 @@ router.put('/api/settings', async (req, res): Promise<void> => {
     const settings = await updateSubredditSettings(subredditName, updates);
     res.json(settings);
   } catch (error) {
-    console.error('Error updating settings:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -82,13 +86,17 @@ router.post('/api/admins', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!subredditName || !username) {
-    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
   const isMod = await checkIsModerator(subredditName, username);
   if (!isMod) {
-    res.status(403).json({ status: 'error', message: 'Moderator access required' });
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator access required' });
     return;
   }
 
@@ -96,58 +104,48 @@ router.post('/api/admins', async (req, res): Promise<void> => {
     let { adminUsername } = req.body as { adminUsername: string };
 
     if (!adminUsername) {
-      res.status(400).json({ status: 'error', message: 'adminUsername is required' });
+      res
+        .status(400)
+        .json({ status: 'error', message: 'adminUsername is required' });
       return;
     }
 
-    // Trim u/ prefix if present
     adminUsername = adminUsername.trim();
     if (adminUsername.toLowerCase().startsWith('u/')) {
       adminUsername = adminUsername.slice(2);
     }
 
-    const settings = await addSubredditAdmin(subredditName, adminUsername, username);
-
-    // Send notification to the new admin (Try Modmail first, fallback to PM)
-    console.log(`Attempting to send admin notification to ${adminUsername}`);
+    const settings = await addSubredditAdmin(
+      subredditName,
+      adminUsername,
+      username
+    );
 
     let notificationSent = false;
 
-    // 1. Try Modmail First
     try {
       await reddit.modMail.createConversation({
         to: adminUsername,
-        subject: `You've been added as a LaunchHub admin for r/${subredditName}`,
-        body: `You’ve been added as an administrator of the 'Launchhub' app in r/${subredditName}. Access it here:/r/${subredditName}`,
+        subject: `You've been added as a Launchpad admin for r/${subredditName}`,
+        body: `You've been added as an administrator of 'Launchpad' app in r/${subredditName}. Access it here:/r/${subredditName}`,
         isAuthorHidden: false,
         subredditName: subredditName,
       });
-      console.log(`Successfully sent admin notification Modmail to ${adminUsername}`);
       notificationSent = true;
-    } catch (modmailError) {
-      console.error(
-        'Failed to send admin notification via Modmail, attempting PM fallback:',
-        modmailError
-      );
-    }
+    } catch (modmailError) {}
 
-    // 2. Fallback to Private Message if Modmail failed
     if (!notificationSent) {
       try {
         await reddit.sendPrivateMessage({
           to: adminUsername,
-          subject: `You've been added as a LaunchHub admin for r/${subredditName}`,
-          text: `You’ve been added as an administrator of the 'Launch-hub' app in r/${subredditName}. Access it here:/r/${subredditName}`,
+          subject: `You've been added as a Launchpad admin for r/${subredditName}`,
+          text: `You've been added as an administrator of 'Launch-hub' app in r/${subredditName}. Access it here:/r/${subredditName}`,
         });
-        console.log(`Successfully sent admin notification PM to ${adminUsername}`);
-      } catch (pmError) {
-        console.error('Failed to send admin notification via PM as well:', pmError);
-      }
+      } catch (pmError) {}
     }
 
     res.json(settings);
   } catch (error) {
-    console.error('Error adding admin:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -161,13 +159,17 @@ router.delete('/api/admins/:adminUsername', async (req, res): Promise<void> => {
   const adminUsername = req.params.adminUsername;
 
   if (!subredditName || !username) {
-    res.status(400).json({ status: 'error', message: 'Authentication required' });
+    res
+      .status(400)
+      .json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
   const isMod = await checkIsModerator(subredditName, username);
   if (!isMod) {
-    res.status(403).json({ status: 'error', message: 'Moderator access required' });
+    res
+      .status(403)
+      .json({ status: 'error', message: 'Moderator access required' });
     return;
   }
 
@@ -175,7 +177,6 @@ router.delete('/api/admins/:adminUsername', async (req, res): Promise<void> => {
     const settings = await removeSubredditAdmin(subredditName, adminUsername);
     res.json(settings);
   } catch (error) {
-    console.error('Error removing admin:', error);
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',

@@ -42,8 +42,21 @@ export const RulesTab = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Submission Rules</h2>
+      <div className="flex items-start justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">Submission Rules</h2>
+          <p className="text-sm text-text-tertiary">
+            Users are required to read and acknowledge these rules to ensure compliance before
+            submitting their launch.
+          </p>
+        </div>
+        <button
+          onClick={onSave}
+          disabled={saving}
+          className="px-4 py-2 whitespace-nowrap bg-accent text-white rounded-lg cursor-pointer hover:bg-accent-hover font-medium disabled:opacity-50 text-sm"
+        >
+          {saving ? 'Saving...' : 'Save Rules'}
+        </button>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -96,14 +109,6 @@ export const RulesTab = ({
           <Icon name="add" variant="fill" className="w-5 h-5" />
         </button>
       </div>
-
-      <button
-        onClick={onSave}
-        disabled={saving}
-        className="self-end px-3 sm:px-6 py-2 bg-accent text-white rounded-full cursor-pointer hover:bg-accent-hover font-medium disabled:opacity-50"
-      >
-        {saving ? 'Saving...' : 'Save Rules'}
-      </button>
     </div>
   );
 };

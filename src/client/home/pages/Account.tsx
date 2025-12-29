@@ -43,7 +43,7 @@ export const Account = ({ username }: AccountProps) => {
           setProducts(data);
         }
       } catch (error) {
-        console.error('Error fetching products:', error);
+        
       } finally {
         setLoading(false);
       }
@@ -51,7 +51,6 @@ export const Account = ({ username }: AccountProps) => {
     void fetchProducts();
   }, [username]);
 
-  // Subscribe to product updates from the modal to refresh data
   const { subscribeToProductUpdates } = useModal();
   useEffect(() => {
     const unsubscribe = subscribeToProductUpdates(() => {
@@ -63,7 +62,7 @@ export const Account = ({ username }: AccountProps) => {
             setProducts(data);
           }
         } catch (error) {
-          console.error('Error refetching products:', error);
+          
         }
       };
       void refetchProducts();

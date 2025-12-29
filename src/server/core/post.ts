@@ -7,10 +7,9 @@ export interface CreatePostOptions {
 export const createPost = async (options: CreatePostOptions = {}) => {
   const title = options.title || 'launchhub';
 
-  return await reddit.submitCustomPost({
+  return reddit.submitCustomPost({
     title,
     splash: {
-      backgroundUri: 'splash-background.png',
       appIconUri: 'app-icon.png',
     },
   });

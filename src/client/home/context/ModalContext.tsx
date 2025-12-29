@@ -69,15 +69,14 @@ export const ModalProvider = ({ children }: ModalProviderProps) => {
   );
 };
 
-// No-op fallback functions for when context isn't available
 const noopOpenProduct = (_productId: string) => {
-  console.warn('openProductModal called outside ModalProvider');
+  
 };
 const noopOpenSubmit = (_editProductId?: string) => {
-  console.warn('openSubmitModal called outside ModalProvider');
+  
 };
 const noopClose = () => {
-  console.warn('closeModal called outside ModalProvider');
+  
 };
 const noopSubscribe = (_callback: ProductUpdateCallback) => () => {};
 const noopNotify = () => {};
@@ -85,7 +84,6 @@ const noopNotify = () => {};
 export const useModal = () => {
   const context = useContext(ModalContext);
   if (!context) {
-    // Return safe fallback instead of throwing
     return {
       modalState: { type: 'none' } as ModalState,
       openProductModal: noopOpenProduct,

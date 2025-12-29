@@ -12,16 +12,14 @@ type ModalProps = {
 export const Modal = ({ isOpen, onClose, children, title, showHeader = true }: ModalProps) => {
   const [isClosing, setIsClosing] = useState(false);
 
-  // Handle close with animation
   const handleClose = useCallback(() => {
     setIsClosing(true);
     setTimeout(() => {
       setIsClosing(false);
       onClose();
-    }, 300); // Match animation duration
+    }, 300);
   }, [onClose]);
 
-  // Handle escape key
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -34,7 +32,6 @@ export const Modal = ({ isOpen, onClose, children, title, showHeader = true }: M
   useEffect(() => {
     if (isOpen) {
       document.addEventListener('keydown', handleKeyDown);
-      // Prevent body scroll when modal is open
       document.body.style.overflow = 'hidden';
     }
 
@@ -48,17 +45,14 @@ export const Modal = ({ isOpen, onClose, children, title, showHeader = true }: M
 
   return (
     <div className="fixed inset-x-0 top-[34px] bottom-0 z-40 flex items-start justify-center">
-      {/* Backdrop */}
       <div
         className={`absolute inset-0 bg-black/60 ${isClosing ? 'animate-backdrop-out' : 'animate-backdrop-in'}`}
         onClick={handleClose}
       />
 
-      {/* Modal Content */}
       <div
         className={`relative w-full h-full max-w-4xl bg-bg-primary overflow-y-auto ${isClosing ? 'animate-slide-down' : 'animate-slide-up'}`}
       >
-        {/* Close button - always visible at top right */}
         <button
           onClick={handleClose}
           className="absolute top-3 right-3 z-20 cursor-pointer transition-colors"
@@ -67,15 +61,13 @@ export const Modal = ({ isOpen, onClose, children, title, showHeader = true }: M
           <IoClose className="w-6 h-6 text-text-primary" />
         </button>
 
-        {/* Optional Header */}
         {showHeader && title && (
           <div className="sticky top-2 z-10 flex items-center justify-between px-4 bg-bg-primary/95 backdrop-blur-sm border-b border-border-secondary">
             <h2 className="text-lg font-semibold text-text-primary truncate">{title}</h2>
-            <div className="w-9" /> {/* Spacer for close button */}
+            <div className="w-9" />
           </div>
         )}
 
-        {/* Content */}
         <div className="">{children}</div>
       </div>
     </div>

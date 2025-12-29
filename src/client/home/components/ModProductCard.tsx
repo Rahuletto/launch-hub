@@ -32,7 +32,6 @@ export const ModProductCard = ({
     <div
       className={`bg-bg-elevated p-3 relative ${noBorder ? '' : 'border border-border-secondary rounded-xl'}`}
     >
-      {/* Actions - Absolute positioned */}
       {actions && (
         <div className="absolute top-2 right-2 flex items-center gap-0.5 bg-bg-elevated/80 backdrop-blur-sm rounded-lg p-0.5">
           {actions}
@@ -40,16 +39,13 @@ export const ModProductCard = ({
       )}
 
       <div className="flex items-start gap-3">
-        {/* Logo */}
         <img
           src={product.logo}
           alt={product.title}
-          className="w-16 h-16 rounded-lg object-cover flex-shrink-0 bg-bg-tertiary border border-border-secondary"
+          className="w-[4em] h-[4em] rounded-lg object-cover flex-shrink-0 bg-bg-tertiary border border-border-secondary"
         />
 
-        {/* Content */}
         <div className="flex-1 min-w-0 flex flex-col gap-1 pr-20">
-          {/* Title Row */}
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               onClick={() => openProductModal(product.id)}
@@ -71,10 +67,8 @@ export const ModProductCard = ({
             )}
           </div>
 
-          {/* Description */}
           <p className="text-sm text-text-secondary truncate">{product.description}</p>
 
-          {/* Category + Tags */}
           <div className="flex items-center gap-2 overflow-hidden whitespace-nowrap">
             {product.genre && (
               <span className="flex items-center gap-1 text-xs text-text-tertiary">
@@ -94,7 +88,6 @@ export const ModProductCard = ({
         </div>
       </div>
 
-      {/* Stats Row */}
       <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-border-secondary">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-text-tertiary">
           <span className="flex items-center gap-1">
@@ -118,7 +111,6 @@ export const ModProductCard = ({
           )}
         </div>
 
-        {/* Bottom Right Content (Status badges, etc.) */}
         {bottomRightContent && <div className="flex items-center gap-2">{bottomRightContent}</div>}
       </div>
     </div>

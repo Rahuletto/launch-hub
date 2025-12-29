@@ -1,4 +1,3 @@
-// Re-export all components from the ModSettings folder
 export { ModSettings } from './ModSettings';
 export { CategoriesTab } from './CategoriesTab';
 export { TagsTab } from './TagsTab';

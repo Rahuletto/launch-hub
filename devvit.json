@@ -38,13 +38,20 @@
   "menu": {
     "items": [
       {
-        "label": "Create a new post",
-        "description": "Create a new launchhub post with custom settings",
+        "label": "Create a Community Launchpad",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
       }
     ]
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-modmail-summary": {
+        "endpoint": "/internal/scheduler/daily-modmail-summary",
+        "cron": "1 8 * * *"
+      }
+    }
   },
   "triggers": {
     "onAppInstall": "/internal/on-app-install"

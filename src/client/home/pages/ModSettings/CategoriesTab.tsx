@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { HiPlus } from 'react-icons/hi';
+import { HiPlus, HiChevronDown } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
 import { useApp, useCategories, useSubreddit } from '../../context/AppContext';
 import { useShowToast } from '../../utils/toast';
@@ -27,6 +27,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const [editSuggestionValue, setEditSuggestionValue] = useState('');
   const [mergeSuggestion, setMergeSuggestion] = useState<string | null>(null);
   const [mergeSuggestionInto, setMergeSuggestionInto] = useState('');
+  const [merging, setMerging] = useState(false);
 
   useEffect(() => {
     setAvailableCategories(allCategories);
@@ -43,13 +44,12 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
           setProducts(launchedOnly);
         }
       } catch (err) {
-        console.error('Failed to fetch products for category counts:', err);
+        
       }
     };
     void fetchProducts();
   }, [subredditName]);
 
-  // Extract custom/suggested categories from products (subcategories under "Others")
   const otherSubcategories = useMemo(() => {
     const officialSet = new Set(availableCategories.map((c) => c.toLowerCase()));
     const suggestions = new Map<string, number>();
@@ -181,7 +181,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const handleConfirmMerge = async () => {
     if (!mergeTarget || !mergeInto) return;
 
-    setLoading(mergeTarget);
+    setMerging(true);
     try {
       const res = await fetch('/api/settings/merge-category', {
         method: 'POST',
@@ -200,13 +200,12 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge category');
     } finally {
-      setLoading(null);
+      setMerging(false);
       setMergeTarget(null);
       setMergeInto('');
     }
   };
 
-  // Handle adding a subcategory as an official category
   const handleAddSubcategoryAsOfficial = async (subcategory: string) => {
     setLoading(subcategory);
     try {
@@ -231,7 +230,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     }
   };
 
-  // Handle renaming a subcategory across all products
   const handleSaveSubcategoryEdit = async () => {
     if (!editingSuggestion || !editSuggestionValue.trim()) return;
     if (editSuggestionValue.trim() === editingSuggestion) {
@@ -267,7 +265,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     }
   };
 
-  // Handle deleting a subcategory
   const handleDeleteSubcategory = async (subcategory: string) => {
     setLoading(subcategory);
     try {
@@ -295,7 +292,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     }
   };
 
-  // Handle merging a subcategory into an official category
   const handleConfirmSubcategoryMerge = async () => {
     if (!mergeSuggestion || !mergeSuggestionInto) return;
 
@@ -327,21 +323,20 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold">Categories</h2>
-        <p className="text-sm text-text-tertiary">Manage categories for launches.</p>
       </div>
 
       <div className="flex gap-2">
         <input
           type="text"
           value={newCategory}
-          onChange={(e) => setNewCategory(e.target.value.slice(0, 25))}
+          onChange={(e) => setNewCategory(e.target.value.slice(0, 20))}
           onKeyDown={(e) => e.key === 'Enter' && handleAddCategory()}
           className="flex-1 px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
           placeholder="Add new category..."
-          maxLength={25}
+          maxLength={20}
         />
         <button
           onClick={handleAddCategory}
@@ -359,7 +354,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
           </div>
         ) : (
           <>
-            {/* Official Categories */}
             {availableCategories.map((cat, index) => (
               <div
                 key={cat}
@@ -434,12 +428,11 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
               </div>
             ))}
 
-            {/* Suggestion Section - Others Subcategories */}
             {otherSubcategories.length > 0 && (
               <div className="mt-6">
                 <div className="mb-3">
                   <h3 className="text-base font-semibold">Suggestion</h3>
-                  <p className="text-xs text-text-tertiary">
+                  <p className="text-sm text-text-tertiary">
                     Below are the custom category names users entered under 'Others.' You can add
                     them as new categories or merge them into an existing category.
                   </p>
@@ -542,40 +535,51 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
             <p className="text-sm text-text-secondary mb-4">
               Select a category to merge "{mergeTarget}" into. All launches will be reassigned.
             </p>
-            <select
-              value={mergeInto}
-              onChange={(e) => setMergeInto(e.target.value)}
-              className="w-full px-3 py-2 border border-border-primary rounded-lg mb-4 bg-bg-primary"
-            >
-              <option value="">Select category...</option>
-              {availableCategories
-                .filter((c) => c !== mergeTarget)
-                .map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-            </select>
+            <div className="relative mb-4">
+              <select
+                value={mergeInto}
+                onChange={(e) => setMergeInto(e.target.value)}
+                disabled={merging}
+                className="w-full px-3 py-2 border border-border-primary rounded-lg bg-bg-primary appearance-none pr-8 cursor-pointer disabled:opacity-50"
+              >
+                <option value="">Select category...</option>
+                {availableCategories
+                  .filter((c) => c !== mergeTarget)
+                  .map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+              </select>
+              <HiChevronDown className="w-4 h-4 text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setMergeTarget(null)}
-                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer"
+                disabled={merging}
+                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmMerge}
-                disabled={!mergeInto}
-                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50"
+                disabled={!mergeInto || merging}
+                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                Merge
+                {merging ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Merging...
+                  </>
+                ) : (
+                  'Merge'
+                )}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Merge Subcategory Modal */}
       {mergeSuggestion && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md p-4">
@@ -583,31 +587,43 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
             <p className="text-sm text-text-secondary mb-4">
               Select an official category to merge this subcategory into.
             </p>
-            <select
-              value={mergeSuggestionInto}
-              onChange={(e) => setMergeSuggestionInto(e.target.value)}
-              className="w-full px-3 py-2 border border-border-primary rounded-lg mb-4 bg-bg-primary"
-            >
-              <option value="">Select category...</option>
-              {availableCategories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="relative mb-4">
+              <select
+                value={mergeSuggestionInto}
+                onChange={(e) => setMergeSuggestionInto(e.target.value)}
+                disabled={merging}
+                className="w-full px-3 py-2 border border-border-primary rounded-lg bg-bg-primary appearance-none pr-8 cursor-pointer disabled:opacity-50"
+              >
+                <option value="">Select category...</option>
+                {availableCategories.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <HiChevronDown className="w-4 h-4 text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setMergeSuggestion(null)}
-                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer"
+                disabled={merging}
+                className="flex-1 px-4 py-2 bg-bg-tertiary rounded-lg cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleConfirmSubcategoryMerge}
-                disabled={!mergeSuggestionInto}
-                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50"
+                disabled={!mergeSuggestionInto || merging}
+                className="flex-1 px-4 py-2 bg-accent text-white rounded-lg cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                Merge
+                {merging ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Merging...
+                  </>
+                ) : (
+                  'Merge'
+                )}
               </button>
             </div>
           </div>

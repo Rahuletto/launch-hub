@@ -27,13 +27,10 @@ export const DevvitImagePicker = ({
         title: label,
         fields: [{ name: 'img', type: 'image', label, required: true }],
       });
-      // Check if result was not cancelled and has values
       if (result && 'values' in result && result.values?.img) {
         onChange(result.values.img);
       }
-      // If user cancelled or no image, do nothing
     } catch (err) {
-      // Don't show error for user cancellation
       if (err instanceof Error && !err.message.toLowerCase().includes('cancel')) {
         setError(err.message);
       }

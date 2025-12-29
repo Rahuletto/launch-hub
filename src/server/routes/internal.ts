@@ -15,7 +15,6 @@ router.post('/internal/on-app-install', async (_req, res): Promise<void> => {
       message: `Post created in subreddit ${context.subredditName} with id ${post.id}`,
     });
   } catch (error) {
-    console.error(`Error creating post: ${error}`);
     res.status(400).json({ status: 'error', message: 'Failed to create post' });
   }
 });
@@ -35,22 +34,24 @@ router.post(
         showForm: {
           name: 'postCreateForm',
           form: {
-            title: 'Create New LaunchHub Post',
-            description: 'Configure the post title and launch schedule',
+            title: 'Create a Community Launchpad',
+            description: 'Configure the post title and voting window',
             fields: [
               {
                 type: 'string',
                 name: 'title',
                 label: 'Post Title',
-                helpText: 'The title that will appear on the Reddit post',
+                helpText:
+                  'Examples: Community Launchpad | Launchpad: Tools for Creators or Parenting Essentials | Weekly Project Showcase',
                 required: true,
-                defaultValue: 'launchhub',
+                defaultValue: 'launchpad',
               },
               {
                 type: 'select',
                 name: 'launchPeriod',
-                label: 'Launch Schedule',
-                helpText: 'How often should products be launched?',
+                label: 'Voting window',
+                helpText:
+                  'Choose Daily for large, active subreddits. Choose Weekly for niche subreddits',
                 required: true,
                 options: [
                   { label: 'Daily', value: 'daily' },
@@ -65,7 +66,6 @@ router.post(
         },
       });
     } catch (error) {
-      console.error(`Error showing post create form: ${error}`);
       res.status(400).json({ showToast: 'Failed to load form' });
     }
   }
@@ -109,7 +109,6 @@ router.post(
         navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
       });
     } catch (error) {
-      console.error(`Error creating post: ${error}`);
       res.json({ showToast: 'Failed to create post' });
     }
   }
@@ -126,16 +125,10 @@ router.post(
       const postId = contextPostId || body?.postId;
       const subredditName = contextSubredditName || body?.subredditName;
 
-      console.log('Menu post-settings context:', {
-        contextPostId,
-        contextSubredditName,
-        bodyPostId: body?.postId,
-      });
-
       if (!postId || !subredditName) {
         res.status(400).json({
           showToast:
-            'Post context is required. Please access this menu from within a launchhub post.',
+            'Post context is required. Please access this menu from within a launchpad post.',
         });
         return;
       }
@@ -168,7 +161,6 @@ router.post(
         },
       });
     } catch (error) {
-      console.error(`Error showing post settings form: ${error}`);
       res.status(400).json({ showToast: 'Failed to load form' });
     }
   }
@@ -182,9 +174,6 @@ router.post(
       const contextSubredditName = context.subredditName;
       const username = await reddit.getCurrentUsername();
 
-      console.log('Form submit - Full context:', JSON.stringify(context));
-      console.log('Form submit - Request body:', JSON.stringify(req.body));
-
       const body = req.body as {
         title: string;
         launchPeriod: string[] | string;
@@ -195,15 +184,7 @@ router.post(
       const postId = contextPostId || body.postId;
       const subredditName = contextSubredditName || body.subredditName;
 
-      console.log('Form submit - Resolved postId:', postId, 'subredditName:', subredditName);
-
       if (!postId || !subredditName) {
-        console.log(
-          'Form submit - Missing context, contextPostId:',
-          contextPostId,
-          'bodyPostId:',
-          body.postId
-        );
         res.json({ showToast: 'Post context is required. Try accessing from within a post.' });
         return;
       }
@@ -231,7 +212,6 @@ router.post(
 
       res.json({ showToast: 'Post settings saved successfully!' });
     } catch (error) {
-      console.error(`Error saving post settings: ${error}`);
       res.json({ showToast: 'Failed to save post settings' });
     }
   }

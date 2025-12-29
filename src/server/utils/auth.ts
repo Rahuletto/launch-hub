@@ -10,7 +10,7 @@ export const checkIsModerator = async (
     const modsListing = await mods.all();
     return modsListing.some((mod) => mod.username === username);
   } catch (error) {
-    console.error('Error checking moderator status:', error);
+    
     return false;
   }
 };
