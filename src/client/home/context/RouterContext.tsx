@@ -69,6 +69,33 @@ const parseHash = (): Route => {
     }
   }
 
+  if (hash === '/mod') {
+    return { page: 'mod' };
+  }
+
+  if (hash === '/terms') {
+    return { page: 'terms' };
+  }
+
+  if (hash === '/privacy') {
+    return { page: 'privacy' };
+  }
+
+  const accountMatch = hash.match(/^\/account\/(.+)$/);
+  if (accountMatch) {
+    return { page: 'account', username: decodeURIComponent(accountMatch[1]!) };
+  }
+
+  const productMatch = hash.match(/^\/product\/(.+)$/);
+  if (productMatch) {
+    return { page: 'product', id: productMatch[1]! };
+  }
+
+  const editSubmitMatch = hash.match(/^\/submit\/(.+)$/);
+  if (editSubmitMatch) {
+    return { page: 'submit', editProductId: editSubmitMatch[1]! };
+  }
+
   return { page: 'home' };
 };
 
