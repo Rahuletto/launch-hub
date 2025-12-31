@@ -78,9 +78,11 @@ export const Header = () => {
           </button>
 
           {showMenu && (
-            <div className="absolute right-0 top-full mt-2 w-48 bg-bg-elevated border border-border-primary rounded-xl shadow-lg py-1 z-50">
+            <div className="absolute right-0 top-full mt-2 w-54 bg-bg-elevated border border-border-primary rounded-xl shadow-lg py-1 z-50">
               <div className="px-4 py-2 border-b border-border-secondary">
-                <p className="text-sm font-semibold truncate">{user?.username || 'Guest'}</p>
+                <p className="text-sm font-semibold truncate">
+                  {user?.username || 'Guest'}
+                </p>
               </div>
 
               <button
@@ -120,7 +122,7 @@ export const Header = () => {
 
               <div className="border-t border-border-secondary my-1" />
 
-              <div className="flex flex-row justify-between">
+              <div className="flex flex-col">
                 <button
                   onClick={() => {
                     navigate('/terms');
@@ -136,9 +138,9 @@ export const Header = () => {
                     navigate('/privacy');
                     setShowMenu(false);
                   }}
-                  className="w-[70%] px-3 py-1 text-left text-xs flex items-center gap-2 underline cursor-pointer"
+                  className="w-full px-3 py-1 text-left text-xs flex items-center gap-2 underline cursor-pointer"
                 >
-                  Privacy
+                  Privacy Policy
                 </button>
               </div>
             </div>

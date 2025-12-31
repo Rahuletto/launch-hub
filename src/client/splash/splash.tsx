@@ -338,7 +338,6 @@ export const Splash = () => {
           setProducts(data);
         }
       } catch (error) {
-        
       } finally {
         setLoading(false);
       }
@@ -421,7 +420,7 @@ export const Splash = () => {
           <div className="flex flex-col items-center gap-4 w-full">
             <button
               onClick={handleStartVoting}
-              className="flex items-center justify-center gap-3 pl-1.5 px-4 bg-accent rounded-full shadow-lg font-semibold text-white cursor-pointer hover:shadow-xl transition-all hover:scale-105 max-w-xs"
+              className="flex items-center justify-center gap-3 p-1.5 pr-4 bg-accent rounded-full shadow-lg font-semibold text-white cursor-pointer hover:shadow-xl transition-all hover:scale-105 max-w-xs"
             >
               <svg
                 width="32"
@@ -432,7 +431,7 @@ export const Splash = () => {
               >
                 <path d="M38 76C59 76 76 59 76 38C76 17 59 0 38 0C17 0 0 17 0 38C0 59 17 76 38 76ZM17.5 40.5L36.398 15.801C37.1988 14.801 38.7964 14.801 39.5972 15.801L58.4952 40.5C58.9952 41.1016 58.9952 41.8984 58.6944 42.6016C58.3936 43.3008 57.6944 43.7032 56.8936 43.7032H46.8936L46.8975 59.0002C46.8975 60.1018 45.9991 61.0002 44.8975 61.0002H31.1005C29.9989 61.0002 29.1005 60.1018 29.1005 59.0002V43.6992H19.1005C18.2997 43.6992 17.6005 43.3008 17.2997 42.5976C16.9989 41.8984 16.9989 41.1015 17.4989 40.4999L17.5 40.5Z" />
               </svg>
-              <span className="py-2 font-bold text-lg">START VOTING</span>
+              <span className="font-bold text-lg">START VOTING</span>
             </button>
             <button
               onClick={handleExplore}
@@ -445,7 +444,7 @@ export const Splash = () => {
       </div>
 
       {/* Accent inner shadow overlay - on top of everything */}
-      <div className="absolute inset-0 z-50 border-4 border-accent pointer-events-none rounded-lg sm:rounded-2xl" />
+      {/*<div className="absolute inset-0 z-50 border-4 border-accent pointer-events-none rounded-lg sm:rounded-2xl" />*/}
     </div>
   );
 };

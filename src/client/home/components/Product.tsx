@@ -15,7 +15,7 @@ type ProductCardProps = {
 export const ProductCard = ({ product }: ProductCardProps) => {
   const openProductModal = useOpenProductModal();
   const user = useUser();
-  const { effective: categories } = useCategories();
+  const { all: allCategories } = useCategories();
   const navigate = useNavigate();
 
   const isUpvoted = user ? product.hasUpvoted(user.userId) : false;
@@ -26,7 +26,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
   };
 
   const isKnownCategory =
-    product.genre && categories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
+    product.genre && allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
   const displayGenre = isKnownCategory ? product.genre : `Others (${product.genre})`;
   const genreTooltip = isKnownCategory ? undefined : `Others (${product.genre})`;
 
@@ -129,7 +129,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
 export const ProductGridCard = ({ product }: ProductCardProps) => {
   const openProductModal = useOpenProductModal();
   const user = useUser();
-  const { effective: categories } = useCategories();
+  const { all: allCategories } = useCategories();
   const navigate = useNavigate();
   const isUpvoted = user ? product.hasUpvoted(user.userId) : false;
 
@@ -140,7 +140,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
   };
 
   const isKnownCategory =
-    product.genre && categories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
+    product.genre && allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
   const displayGenre = isKnownCategory ? product.genre : 'Others';
   const genreTooltip = isKnownCategory ? undefined : `Others (${product.genre})`;
 

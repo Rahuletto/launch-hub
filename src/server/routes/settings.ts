@@ -9,6 +9,7 @@ import {
   removeSubredditAdmin,
 } from '../core/settings';
 import { checkIsModerator } from '../utils/auth';
+import { getPostSettingsOrDefault, updatePostSettings } from '../core/postSettings';
 
 const router = Router();
 
@@ -16,9 +17,7 @@ router.get('/api/settings', async (_req, res): Promise<void> => {
   const { subredditName } = context;
 
   if (!subredditName) {
-    res
-      .status(400)
-      .json({ status: 'error', message: 'subredditName is required' });
+    res.status(400).json({ status: 'error', message: 'subredditName is required' });
     return;
   }
 
@@ -35,23 +34,19 @@ router.get('/api/settings', async (_req, res): Promise<void> => {
 });
 
 router.put('/api/settings', async (req, res): Promise<void> => {
-  const { subredditName } = context;
+  const { subredditName, postId } = context;
   const username = await reddit.getCurrentUsername();
 
   if (!subredditName || !username) {
-    res
-      .status(400)
-      .json({ status: 'error', message: 'Authentication required' });
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
-  const isMod = await checkIsModerator(subredditName, username);
+  const isMod = checkIsModerator ? await checkIsModerator(subredditName, username) : false;
   const isAdmin = await isSubredditAdmin(subredditName, username);
 
   if (!isMod && !isAdmin) {
-    res
-      .status(403)
-      .json({ status: 'error', message: 'Moderator or admin access required' });
+    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
     return;
   }
 
@@ -72,6 +67,23 @@ router.put('/api/settings', async (req, res): Promise<void> => {
     if (tags !== undefined) updates.tags = tags;
 
     const settings = await updateSubredditSettings(subredditName, updates);
+
+    if (categories && postId) {
+      const postSettings = await getPostSettingsOrDefault(postId, subredditName);
+      const newEnabledCategories = postSettings.enabledCategories
+        ? [...new Set([...postSettings.enabledCategories, ...categories])]
+        : categories;
+      await updatePostSettings(
+        postId,
+        subredditName,
+        postSettings.title,
+        postSettings.launchPeriod,
+        username,
+        newEnabledCategories,
+        postSettings.enabledTags
+      );
+    }
+
     res.json(settings);
   } catch (error) {
     res.status(500).json({
@@ -86,17 +98,13 @@ router.post('/api/admins', async (req, res): Promise<void> => {
   const username = await reddit.getCurrentUsername();
 
   if (!subredditName || !username) {
-    res
-      .status(400)
-      .json({ status: 'error', message: 'Authentication required' });
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
   const isMod = await checkIsModerator(subredditName, username);
   if (!isMod) {
-    res
-      .status(403)
-      .json({ status: 'error', message: 'Moderator access required' });
+    res.status(403).json({ status: 'error', message: 'Moderator access required' });
     return;
   }
 
@@ -104,9 +112,7 @@ router.post('/api/admins', async (req, res): Promise<void> => {
     let { adminUsername } = req.body as { adminUsername: string };
 
     if (!adminUsername) {
-      res
-        .status(400)
-        .json({ status: 'error', message: 'adminUsername is required' });
+      res.status(400).json({ status: 'error', message: 'adminUsername is required' });
       return;
     }
 
@@ -115,11 +121,7 @@ router.post('/api/admins', async (req, res): Promise<void> => {
       adminUsername = adminUsername.slice(2);
     }
 
-    const settings = await addSubredditAdmin(
-      subredditName,
-      adminUsername,
-      username
-    );
+    const settings = await addSubredditAdmin(subredditName, adminUsername, username);
 
     let notificationSent = false;
 
@@ -159,17 +161,13 @@ router.delete('/api/admins/:adminUsername', async (req, res): Promise<void> => {
   const adminUsername = req.params.adminUsername;
 
   if (!subredditName || !username) {
-    res
-      .status(400)
-      .json({ status: 'error', message: 'Authentication required' });
+    res.status(400).json({ status: 'error', message: 'Authentication required' });
     return;
   }
 
   const isMod = await checkIsModerator(subredditName, username);
   if (!isMod) {
-    res
-      .status(403)
-      .json({ status: 'error', message: 'Moderator access required' });
+    res.status(403).json({ status: 'error', message: 'Moderator access required' });
     return;
   }
 

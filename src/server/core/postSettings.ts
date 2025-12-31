@@ -87,9 +87,7 @@ const tryMigrateLegacySubredditSettings = async (
 
       return migrated;
     }
-  } catch (e) {
-    
-  }
+  } catch (e) {}
 
   return null;
 };
@@ -189,6 +187,7 @@ export const addCategoryFromPost = async (
     await updateSubredditSettings(subredditName, {
       categories: [...subredditSettings.categories, category],
     });
+    subredditSettings.categories = [...subredditSettings.categories, category];
   }
 
   const postSettings = await getPostSettingsOrDefault(postId, subredditName);
@@ -196,7 +195,7 @@ export const addCategoryFromPost = async (
   let newEnabledCategories: string[];
 
   if (postSettings.enabledCategories === null) {
-    newEnabledCategories = [...subredditSettings.categories, category];
+    newEnabledCategories = subredditSettings.categories;
   } else if (!postSettings.enabledCategories.includes(category)) {
     newEnabledCategories = [...postSettings.enabledCategories, category];
   } else {

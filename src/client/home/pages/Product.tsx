@@ -21,7 +21,7 @@ export const Product = ({ id }: ProductProps) => {
   const { updateProduct } = useProducts();
   const user = useUser();
   const navigate = useNavigate();
-  const { effective: effectiveCategories } = useCategories();
+  const { all: allCategories } = useCategories();
   const [product, setProduct] = useState<ProductClass | null>(productFromContext);
   const [loading, setLoading] = useState(!productFromContext);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -53,7 +53,6 @@ export const Product = ({ id }: ProductProps) => {
             setProduct(productInstance);
           }
         } catch (error) {
-          
         } finally {
           setLoading(false);
         }
@@ -157,8 +156,7 @@ export const Product = ({ id }: ProductProps) => {
   }
 
   const displayCategory =
-    product.genre &&
-    effectiveCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase())
+    product.genre && allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase())
       ? product.genre.split(',')[0]!
       : 'Others';
 
@@ -189,7 +187,7 @@ export const Product = ({ id }: ProductProps) => {
               onClick={() => {
                 const isKnownCategory =
                   product.genre &&
-                  effectiveCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
+                  allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
                 if (isKnownCategory) {
                   navigate(`/explore?category=${encodeURIComponent(product.genre.split(',')[0]!)}`);
                 } else {
