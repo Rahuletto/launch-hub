@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, ReactNode, useMemo } from 'react';
+import { getWeekStart, getMonthStart } from '../utils/date';
 
 type ViewMode = 'daily' | 'weekly' | 'monthly';
 
@@ -22,56 +23,16 @@ type DatePickerContextValue = {
 
 const DatePickerContext = createContext<DatePickerContextValue | null>(null);
 
-const getWeekNumber = (date: Date): number => {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-};
-
-const getStartOfWeek = (date: Date): Date => {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  d.setDate(diff);
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-
-const getEndOfWeek = (date: Date): Date => {
-  const start = getStartOfWeek(date);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 6);
-  end.setHours(23, 59, 59, 999);
-  return end;
-};
-
 const getStartOfDay = (date: Date): Date => {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 0, 0, 0, 0)
+  );
 };
 
 const getEndOfDay = (date: Date): Date => {
-  const d = new Date(date);
-  d.setHours(23, 59, 59, 999);
-  return d;
-};
-
-const getStartOfMonth = (date: Date): Date => {
-  const d = new Date(date);
-  d.setDate(1);
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-
-const getEndOfMonth = (date: Date): Date => {
-  const d = new Date(date);
-  d.setMonth(d.getMonth() + 1);
-  d.setDate(0);
-  d.setHours(23, 59, 59, 999);
-  return d;
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 23, 59, 59, 999)
+  );
 };
 
 type DatePickerProviderProps = {
@@ -86,9 +47,17 @@ export const DatePickerProvider = ({
   const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
   const [displayMode, setDisplayMode] = useState<DisplayMode>('list');
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    return now;
+    return new Date(
+      Date.UTC(
+        new Date().getUTCFullYear(),
+        new Date().getUTCMonth(),
+        new Date().getUTCDate(),
+        0,
+        0,
+        0,
+        0
+      )
+    );
   });
 
   const dateRange = useMemo<DateRange>(() => {
@@ -100,23 +69,59 @@ export const DatePickerProvider = ({
         };
       case 'weekly':
         return {
-          start: getStartOfWeek(selectedDate),
-          end: getEndOfWeek(selectedDate),
+          start: getWeekStart(selectedDate),
+          end: new Date(
+            Date.UTC(
+              selectedDate.getUTCFullYear(),
+              selectedDate.getUTCMonth(),
+              selectedDate.getUTCDate() + 6,
+              23,
+              59,
+              59,
+              999
+            )
+          ),
         };
       case 'monthly':
         return {
-          start: getStartOfMonth(selectedDate),
-          end: getEndOfMonth(selectedDate),
+          start: getMonthStart(selectedDate),
+          end: new Date(
+            Date.UTC(
+              selectedDate.getUTCFullYear(),
+              selectedDate.getUTCMonth() + 1,
+              0,
+              23,
+              59,
+              59,
+              999
+            )
+          ),
         };
       default:
         return {
-          start: getStartOfWeek(selectedDate),
-          end: getEndOfWeek(selectedDate),
+          start: getWeekStart(selectedDate),
+          end: new Date(
+            Date.UTC(
+              selectedDate.getUTCFullYear(),
+              selectedDate.getUTCMonth(),
+              selectedDate.getUTCDate() + 6,
+              23,
+              59,
+              59,
+              999
+            )
+          ),
         };
     }
   }, [viewMode, selectedDate]);
 
-  const weekNumber = useMemo(() => getWeekNumber(selectedDate), [selectedDate]);
+  const weekNumber = useMemo(() => {
+    const d = new Date(selectedDate);
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  }, [selectedDate]);
 
   return (
     <DatePickerContext.Provider

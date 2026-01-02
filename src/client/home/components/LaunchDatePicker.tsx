@@ -1,6 +1,7 @@
 import DatePicker from 'react-datepicker';
 import { startOfWeek, endOfWeek, getWeek, isSameWeek } from 'date-fns';
 import 'react-datepicker/dist/react-datepicker.css';
+import { formatDateRange, toDisplayDate } from '../utils/date';
 
 type LaunchDatePickerProps = {
   value: Date | null;
@@ -38,14 +39,9 @@ export const LaunchDatePicker = ({
       const weekNum = getWeek(value, { weekStartsOn: 1 });
       const weekStart = startOfWeek(value, { weekStartsOn: 1 });
       const weekEnd = endOfWeek(value, { weekStartsOn: 1 });
-      return `Week ${weekNum} (${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`;
+      return `Week ${weekNum} (${formatDateRange(weekStart, weekEnd)})`;
     }
-    return value.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
+    return toDisplayDate(value);
   };
 
   return (
@@ -58,7 +54,7 @@ export const LaunchDatePicker = ({
           showWeekPicker={isWeekly}
           showWeekNumbers={isWeekly}
           calendarStartDay={1}
-          minDate={minDate}
+          minDate={minDate ?? new Date()}
           dayClassName={(date) => {
             if (!isWeekly || !value) return '';
             return isSameWeek(date, value, { weekStartsOn: 1 })

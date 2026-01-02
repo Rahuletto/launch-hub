@@ -111,8 +111,14 @@ export const AppProvider = ({ children }: AppProviderProps) => {
           postTitle: postSettings.title,
           effectiveCategories: postSettings.effectiveCategories,
           effectiveTags: postSettings.effectiveTags,
-          allCategories: postSettings.allCategories,
-          allTags: postSettings.allTags,
+          allCategories:
+            postSettings.allCategories?.length > 0
+              ? postSettings.allCategories
+              : (subredditSettings?.categories ?? []),
+          allTags:
+            postSettings.allTags?.length > 0
+              ? postSettings.allTags
+              : (subredditSettings?.tags ?? []),
           enabledCategories: postSettings.enabledCategories,
           enabledTags: postSettings.enabledTags,
           postCreatedAt: postSettings.postCreatedAt,
@@ -141,17 +147,18 @@ export const AppProvider = ({ children }: AppProviderProps) => {
                 postTitle: postSettings.title,
                 effectiveCategories: postSettings.effectiveCategories,
                 effectiveTags: postSettings.effectiveTags,
-                allCategories: postSettings.allCategories,
-                allTags: postSettings.allTags,
+                allCategories:
+                  postSettings.allCategories?.length > 0
+                    ? postSettings.allCategories
+                    : prev.allCategories,
+                allTags: postSettings.allTags?.length > 0 ? postSettings.allTags : prev.allTags,
                 enabledCategories: postSettings.enabledCategories,
                 enabledTags: postSettings.enabledTags,
               }
             : null
         );
       }
-    } catch (err) {
-      
-    }
+    } catch (err) {}
   };
 
   return (

@@ -10,6 +10,8 @@ import {
 } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
 import { useShowToast } from '../utils/toast';
+import { parsePSTDate } from '../utils/pst';
+import { localDateToUTCString, getTodayUTC } from '../utils/date';
 import { HiChevronRight, HiChevronLeft, HiCheck, HiChevronDown } from 'react-icons/hi';
 import { DevvitImagePicker } from '../components/DevvitImagePicker';
 import { DevvitMultiImagePicker } from '../components/DevvitMultiimagePicker';
@@ -27,7 +29,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   const { data } = useApp();
   const { refresh } = useProducts();
   const showToast = useShowToast();
-  const { effective: effectiveCategories } = useCategories();
+  const { effective: effectiveCategories, all: allCategories } = useCategories();
   const { effective: effectiveTags } = useTags();
 
   const isMod = data?.isMod ?? false;
@@ -103,9 +105,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           setCustomCategorySuggestions(Array.from(customGenres).slice(0, 10));
           setCustomTagSuggestions(Array.from(customTags).slice(0, 15));
         }
-      } catch (err) {
-        
-      }
+      } catch (err) {}
     };
     void fetchCustomSuggestions();
   }, [effectiveCategories, effectiveTags]);
@@ -131,7 +131,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
             images: product.images || [],
             selectedWeek: '',
-            launchDate: product.launchDate || '',
+            launchDate: product.launchDate ? product.launchDate.split('T')[0] : '',
           };
           setFormData(data);
           setInitialData(data);
@@ -140,21 +140,16 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           setStep(0);
           setRulesAccepted(true);
         }
-      } catch (err) {
-        
-      }
+      } catch (err) {}
     };
     void fetchProduct();
   }, [editProductId, canManage]);
 
-  const categories =
-    effectiveCategories.length > 0
-      ? [...effectiveCategories, 'Other']
-      : ['General', 'Productivity', 'Developer Tools', 'Design', 'AI/ML', 'SaaS', 'Other'];
-  const availableTags =
-    effectiveTags.length > 0
-      ? effectiveTags
-      : ['Free', 'Freemium', 'Paid', 'Open Source', 'Beta', 'New'];
+  const categories = [
+    ...(effectiveCategories.length > 0 ? effectiveCategories : allCategories),
+    'Other',
+  ];
+  const availableTags = effectiveTags.length > 0 ? effectiveTags : [];
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -245,8 +240,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
       const launchDateISO = includeScheduleStep
         ? formData.launchDate
-          ? new Date(formData.launchDate + 'T00:00:00').toISOString()
-          : new Date().toISOString()
+          ? formData.launchDate + 'T00:00:00.000Z'
+          : undefined
         : undefined;
 
       const payload = {
@@ -296,7 +291,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   }, [formData, initialData]);
 
   const LIMITS = {
-    title: 25,
+    title: 30,
     description: 60,
     readme: 500,
   };
@@ -719,10 +714,10 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
             </p>
 
             <LaunchDatePicker
-              value={formData.launchDate ? new Date(formData.launchDate + 'T00:00:00') : null}
+              value={formData.launchDate ? parsePSTDate(formData.launchDate) : null}
               onChange={(date) => {
                 if (date) {
-                  const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                  const dateStr = localDateToUTCString(date);
                   setFormData((prev) => ({
                     ...prev,
                     launchDate: dateStr,
@@ -737,7 +732,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 }
               }}
               isWeekly={isWeeklyMode}
-              minDate={new Date()}
+              minDate={getTodayUTC()}
               label={isWeeklyMode ? 'Select Week to Launch' : 'Select Launch Date'}
             />
           </div>

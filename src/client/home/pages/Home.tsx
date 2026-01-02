@@ -4,20 +4,9 @@ import { ProductCard } from '../components/Product';
 import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { useProducts } from '../context/ProductContext';
 import { useDateRange } from '../context/DatePickerContext';
+import { toDateString, getTodayString } from '../utils/date';
 
 const ITEMS_PER_PAGE = 10;
-
-const startOfDay = (date: Date | string | number) => {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-
-const endOfDay = (date: Date | string | number) => {
-  const d = new Date(date);
-  d.setHours(23, 59, 59, 999);
-  return d;
-};
 
 export const Home = () => {
   const { products, loading, error } = useProducts();
@@ -25,12 +14,19 @@ export const Home = () => {
   const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
 
   const filteredProducts = useMemo(() => {
-    const filtered = products.filter((product) => {
-      const launch = startOfDay(product.launchDate);
-      const start = startOfDay(dateRange.start);
-      const end = endOfDay(dateRange.end);
+    const todayStr = getTodayString();
+    const rangeStartStr = toDateString(dateRange.start);
+    const rangeEndStr = toDateString(dateRange.end);
 
-      return launch >= start && launch <= end;
+    const effectiveEndStr = todayStr < rangeEndStr ? todayStr : rangeEndStr;
+
+    const filtered = products.filter((product) => {
+      if (!product.launchDate) return false;
+      
+      const launchStr = toDateString(product.launchDate);
+      if (launchStr > effectiveEndStr) return false;
+
+      return launchStr >= rangeStartStr && launchStr <= effectiveEndStr;
     });
 
     filtered.sort((a, b) => b.upvotes - a.upvotes);
@@ -65,7 +61,6 @@ export const Home = () => {
     if (currentRef) {
       observer.observe(currentRef);
     }
-
     return () => {
       if (currentRef) {
         observer.unobserve(currentRef);

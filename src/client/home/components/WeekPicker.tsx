@@ -2,6 +2,18 @@ import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { useDatePicker } from '../context/DatePickerContext';
 import { useLaunchPeriod, usePostCreatedAt } from '../context/AppContext';
+import {
+  toDateString,
+  isSameDay,
+  isSameMonth,
+  isSameWeek,
+  getWeekNumber,
+  getWeekStart,
+  formatDateRange,
+  formatWeekLabel,
+  MONTHS,
+  FULL_MONTHS,
+} from '../utils/date';
 
 type ViewMode = 'daily' | 'weekly' | 'monthly';
 
@@ -34,40 +46,16 @@ type MonthData = {
   isBeforePost: boolean;
 };
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const getWeekNumber = (date: Date): number => {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-};
-
-const getStartOfWeek = (date: Date): Date => {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  return new Date(d.setDate(diff));
-};
-
-const formatDateRange = (start: Date, end: Date): string => {
-  const startMonth = MONTHS[start.getMonth()];
-  const endMonth = MONTHS[end.getMonth()];
-
-  if (startMonth === endMonth) {
-    return `${startMonth} ${start.getDate()}-${end.getDate()}`;
-  }
-  return `${startMonth} ${start.getDate()}-${endMonth} ${end.getDate()}`;
-};
-
 const FUTURE_WEEKS = 10;
+const FUTURE_DAYS = 10;
+const PAST_DAYS = 30;
+const PAST_MONTHS = 18;
+const FUTURE_MONTHS = 6;
 
 const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
   const weeks: WeekData[] = [];
-  const startOfCurrentWeek = getStartOfWeek(today);
-  const startOfPostWeek = getStartOfWeek(postCreatedAt);
-  startOfPostWeek.setHours(0, 0, 0, 0);
+  const startOfCurrentWeek = getWeekStart(today);
+  const startOfPostWeek = getWeekStart(postCreatedAt);
 
   const msInWeek = 7 * 24 * 60 * 60 * 1000;
   const weeksSincePost = Math.ceil((today.getTime() - startOfPostWeek.getTime()) / msInWeek);
@@ -75,12 +63,11 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
 
   for (let i = -pastWeeksToShow; i <= FUTURE_WEEKS; i++) {
     const weekStart = new Date(startOfCurrentWeek);
-    weekStart.setDate(weekStart.getDate() + i * 7);
-    weekStart.setHours(0, 0, 0, 0);
+    weekStart.setUTCDate(weekStart.getUTCDate() + i * 7);
 
     const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    weekEnd.setHours(23, 59, 59, 999);
+    weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+    weekEnd.setUTCHours(23, 59, 59, 999);
 
     const isCurrentWeek = i === 0;
     const isFuture = i > 0;
@@ -90,7 +77,7 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
       weekNumber: getWeekNumber(weekStart),
       startDate: weekStart,
       endDate: weekEnd,
-      label: `Week ${getWeekNumber(weekStart)}`,
+      label: formatWeekLabel(weekStart),
       dateRange: formatDateRange(weekStart, weekEnd),
       isFuture,
       isCurrentWeek,
@@ -101,34 +88,25 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
   return weeks;
 };
 
-const FUTURE_DAYS = 10;
-
 const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
   const days: DayData[] = [];
-  const todayNormalized = new Date(today);
-  todayNormalized.setHours(0, 0, 0, 0);
+  const todayStr = toDateString(today);
+  const postDateStr = toDateString(postCreatedAt);
 
-  const postDateNormalized = new Date(postCreatedAt);
-  postDateNormalized.setHours(0, 0, 0, 0);
+  for (let i = -PAST_DAYS; i <= FUTURE_DAYS; i++) {
+    const date = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + i)
+    );
+    const dateStr = toDateString(date);
 
-  const msInDay = 24 * 60 * 60 * 1000;
-  const daysSincePost = Math.ceil(
-    (todayNormalized.getTime() - postDateNormalized.getTime()) / msInDay
-  );
-  const pastDaysToShow = Math.max(daysSincePost, 30);
-
-  for (let i = -pastDaysToShow; i <= FUTURE_DAYS; i++) {
-    const date = new Date(todayNormalized);
-    date.setDate(date.getDate() + i);
-
-    const isToday = i === 0;
-    const isFuture = i > 0;
-    const isBeforePost = date < postDateNormalized;
+    const isToday = dateStr === todayStr;
+    const isFuture = dateStr > todayStr;
+    const isBeforePost = dateStr < postDateStr;
 
     days.push({
       date,
-      day: date.getDate(),
-      month: MONTHS[date.getMonth()]!,
+      day: date.getUTCDate(),
+      month: MONTHS[date.getUTCMonth()] || '',
       isToday,
       isFuture,
       isBeforePost,
@@ -138,30 +116,27 @@ const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
   return days;
 };
 
-const PAST_MONTHS = 18;
-const FUTURE_MONTHS = 6;
-
 const generateMonths = (today: Date, postCreatedAt: Date): MonthData[] => {
   const months: MonthData[] = [];
-  const currentMonth = today.getMonth();
-  const currentYear = today.getFullYear();
-
-  const postDateNormalized = new Date(postCreatedAt);
-  postDateNormalized.setDate(1);
-  postDateNormalized.setHours(0, 0, 0, 0);
+  const currentMonth = today.getUTCMonth();
+  const currentYear = today.getUTCFullYear();
+  const postDateStr = toDateString(postCreatedAt);
+  const todayStr = toDateString(today);
 
   for (let i = -PAST_MONTHS; i <= FUTURE_MONTHS; i++) {
-    const date = new Date(currentYear, currentMonth + i, 1);
+    const date = new Date(Date.UTC(currentYear, currentMonth + i, 1));
+    const dateStr = toDateString(date);
 
     const isFuture =
-      date > today && (date.getMonth() !== currentMonth || date.getFullYear() !== currentYear);
+      dateStr > todayStr &&
+      (date.getUTCMonth() !== currentMonth || date.getUTCFullYear() !== currentYear);
     const isCurrentMonth = i === 0;
-    const isBeforePost = date < postDateNormalized;
+    const isBeforePost = dateStr < postDateStr;
 
     months.push({
       date,
-      month: MONTHS[date.getMonth()]!,
-      year: date.getFullYear(),
+      month: MONTHS[date.getUTCMonth()] || '',
+      year: date.getUTCFullYear(),
       isFuture,
       isCurrentMonth,
       isBeforePost,
@@ -171,25 +146,27 @@ const generateMonths = (today: Date, postCreatedAt: Date): MonthData[] => {
   return months;
 };
 
-const isSameDay = (date1: Date, date2: Date): boolean => {
-  return (
-    date1.getFullYear() === date2.getFullYear() &&
-    date1.getMonth() === date2.getMonth() &&
-    date1.getDate() === date2.getDate()
-  );
-};
-
-const isSameWeek = (week: WeekData, date: Date): boolean => {
-  return date >= week.startDate && date <= week.endDate;
-};
-
-const isSameMonth = (date1: Date, date2: Date): boolean => {
-  return date1.getFullYear() === date2.getFullYear() && date1.getMonth() === date2.getMonth();
-};
-
-const formatCountdown = (endDate: Date): string => {
+const formatCountdown = (): string => {
   const now = new Date();
-  const diff = endDate.getTime() - now.getTime();
+  const nowUTC = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    now.getUTCHours(),
+    now.getUTCMinutes(),
+    now.getUTCSeconds()
+  );
+
+  const midnightUTC = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1,
+    8,
+    1,
+    0
+  );
+
+  const diff = midnightUTC - nowUTC;
 
   if (diff <= 0) return 'Ended';
 
@@ -212,39 +189,23 @@ export const WeekPicker = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const postDate = useMemo(() => new Date(postCreatedAt), [postCreatedAt]);
+  const today = useMemo(() => new Date(), []);
 
-  const [weeks, setWeeks] = useState(() => generateWeeks(new Date(), postDate));
-  const [days, setDays] = useState(() => generateDays(new Date(), postDate));
-  const [months, setMonths] = useState(() => generateMonths(new Date(), postDate));
+  const [weeks, setWeeks] = useState(() => generateWeeks(today, postDate));
+  const [days, setDays] = useState(() => generateDays(today, postDate));
+  const [months, setMonths] = useState(() => generateMonths(today, postDate));
   const [countdown, setCountdown] = useState('');
 
   useEffect(() => {
-    setWeeks(generateWeeks(new Date(), postDate));
-    setDays(generateDays(new Date(), postDate));
-    setMonths(generateMonths(new Date(), postDate));
+    const currentToday = new Date();
+    setWeeks(generateWeeks(currentToday, postDate));
+    setDays(generateDays(currentToday, postDate));
+    setMonths(generateMonths(currentToday, postDate));
   }, [postDate]);
 
-  const votingEndDate = useMemo(() => {
-    const now = new Date();
-    if (launchPeriod === 'daily') {
-      const tomorrow = new Date(now);
-      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-      return new Date(
-        Date.UTC(tomorrow.getUTCFullYear(), tomorrow.getUTCMonth(), tomorrow.getUTCDate(), 8, 1, 0)
-      );
-    } else {
-      const startOfThisWeek = getStartOfWeek(now);
-      const nextMonday = new Date(startOfThisWeek);
-      nextMonday.setDate(nextMonday.getDate() + 7);
-      return new Date(
-        Date.UTC(nextMonday.getFullYear(), nextMonday.getMonth(), nextMonday.getDate(), 8, 1, 0)
-      );
-    }
-  }, [launchPeriod]);
-
   const updateCountdown = useCallback(() => {
-    setCountdown(formatCountdown(votingEndDate));
-  }, [votingEndDate]);
+    setCountdown(formatCountdown());
+  }, []);
 
   useEffect(() => {
     updateCountdown();
@@ -261,20 +222,31 @@ export const WeekPicker = () => {
 
   useEffect(() => {
     const scrollToSelected = () => {
-      if (scrollRef.current) {
-        const container = scrollRef.current;
-        const selectedElement = container.querySelector('[data-selected="true"]');
-        if (selectedElement) {
-          selectedElement.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest',
-            inline: 'center',
-          });
+      if (!scrollRef.current) return;
+
+      const container = scrollRef.current;
+      const selectedElement = container.querySelector('[data-selected="true"]');
+
+      if (selectedElement) {
+        const containerRect = container.getBoundingClientRect();
+        const elementRect = (selectedElement as HTMLElement).getBoundingClientRect();
+
+        const isVisible =
+          elementRect.left >= containerRect.left && elementRect.right <= containerRect.right;
+
+        if (!isVisible) {
+          const offset =
+            elementRect.left -
+            containerRect.left +
+            container.scrollLeft -
+            containerRect.width / 2 +
+            elementRect.width / 2;
+          container.scrollTo({ left: offset, behavior: 'smooth' });
         }
       }
     };
 
-    const timeout = setTimeout(scrollToSelected, 100);
+    const timeout = setTimeout(scrollToSelected, 150);
     return () => clearTimeout(timeout);
   }, [viewMode, selectedDate, weeks, days, months]);
 
@@ -293,72 +265,67 @@ export const WeekPicker = () => {
     setSelectedDate(month.date);
   };
 
-  const FULL_MONTHS = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
   const formatSelectedDate = () => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
+    const todayStr = toDateString(today);
+    const yesterday = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 1)
+    );
+    const yesterdayStr = toDateString(yesterday);
 
     switch (viewMode) {
       case 'daily': {
-        const selectedDateNormalized = new Date(selectedDate);
-        selectedDateNormalized.setHours(0, 0, 0, 0);
-
-        if (isSameDay(selectedDateNormalized, today)) {
-          return 'Launching Today';
-        } else if (isSameDay(selectedDateNormalized, yesterday)) {
-          return 'Launched Yesterday';
-        } else {
-          const month = MONTHS[selectedDate.getMonth()];
-          const day = selectedDate.getDate();
-          return `Launched on ${month} ${day}`;
-        }
+        const selectedStr = toDateString(selectedDate);
+        if (selectedStr === todayStr) return 'Launching Today';
+        if (selectedStr === yesterdayStr) return 'Launched Yesterday';
+        const month = MONTHS[selectedDate.getUTCMonth()];
+        const day = selectedDate.getUTCDate();
+        return `Launched on ${month} ${day}`;
       }
       case 'weekly': {
-        const thisWeekStart = getStartOfWeek(today);
-        const thisWeekEnd = new Date(thisWeekStart);
-        thisWeekEnd.setDate(thisWeekEnd.getDate() + 6);
+        const currentWeekStart = getWeekStart(today);
+        const lastWeekStart = new Date(
+          Date.UTC(
+            currentWeekStart.getUTCFullYear(),
+            currentWeekStart.getUTCMonth(),
+            currentWeekStart.getUTCDate() - 7
+          )
+        );
+        const lastWeekEnd = new Date(
+          Date.UTC(
+            lastWeekStart.getUTCFullYear(),
+            lastWeekStart.getUTCMonth(),
+            lastWeekStart.getUTCDate() + 6
+          )
+        );
 
-        const lastWeekStart = new Date(thisWeekStart);
-        lastWeekStart.setDate(lastWeekStart.getDate() - 7);
-        const lastWeekEnd = new Date(lastWeekStart);
-        lastWeekEnd.setDate(lastWeekEnd.getDate() + 6);
+        const selectedStr = toDateString(selectedDate);
+        const currentStartStr = toDateString(currentWeekStart);
+        const currentEndStr = toDateString(
+          new Date(
+            Date.UTC(
+              currentWeekStart.getUTCFullYear(),
+              currentWeekStart.getUTCMonth(),
+              currentWeekStart.getUTCDate() + 6
+            )
+          )
+        );
+        const lastStartStr = toDateString(lastWeekStart);
+        const lastEndStr = toDateString(lastWeekEnd);
 
-        if (selectedDate >= thisWeekStart && selectedDate <= thisWeekEnd) {
+        if (selectedStr >= currentStartStr && selectedStr <= currentEndStr)
           return 'Launching This Week';
-        } else if (selectedDate >= lastWeekStart && selectedDate <= lastWeekEnd) {
-          return 'Launched Last Week';
-        } else {
-          return `Launched at Week ${getWeekNumber(selectedDate)}`;
-        }
+        if (selectedStr >= lastStartStr && selectedStr <= lastEndStr) return 'Launched Last Week';
+        return `Launched at Week ${getWeekNumber(selectedDate)}`;
       }
       case 'monthly': {
-        const currentMonth = today.getMonth();
-        const currentYear = today.getFullYear();
-        const selectedMonth = selectedDate.getMonth();
-        const selectedYear = selectedDate.getFullYear();
+        const currentMonth = today.getUTCMonth();
+        const currentYear = today.getUTCFullYear();
+        const selectedMonth = selectedDate.getUTCMonth();
+        const selectedYear = selectedDate.getUTCFullYear();
 
-        if (selectedMonth === currentMonth && selectedYear === currentYear) {
+        if (selectedMonth === currentMonth && selectedYear === currentYear)
           return 'Launching This Month';
-        } else {
-          return `Launched in ${FULL_MONTHS[selectedMonth]} ${selectedYear}`;
-        }
+        return `Launched in ${FULL_MONTHS[selectedMonth]} ${selectedYear}`;
       }
       default:
         return 'Launching';
@@ -377,13 +344,14 @@ export const WeekPicker = () => {
     return options;
   }, [launchPeriod]);
 
+  const todayStr = toDateString(today);
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1 border-b border-border-secondary">
         <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 border-b border-border-secondary px-5 max-sm:px-3">
           <div className="flex items-center justify-start gap-2">
             <span className="text-base font-bold text-text-primary">{formatSelectedDate()}</span>
-
             <div className="text-sm text-text-secondary text-left sm:text-right">
               Voting {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
             </div>
@@ -453,6 +421,7 @@ export const WeekPicker = () => {
                             const isDisabled = day.isFuture || day.isBeforePost;
                             const isSelected = isSameDay(day.date, selectedDate) && !isDisabled;
                             const isCurrent = day.isToday && !isDisabled;
+                            const isPast = toDateString(day.date) < todayStr;
                             return (
                               <div
                                 key={`${day.month}-${day.day}-${index}`}
@@ -467,7 +436,7 @@ export const WeekPicker = () => {
                                       ? 'opacity-50 cursor-not-allowed text-text-muted'
                                       : isCurrent
                                         ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                                        : day.date < new Date(new Date().setHours(0, 0, 0, 0))
+                                        : isPast
                                           ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
                                           : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                                   } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
@@ -494,8 +463,10 @@ export const WeekPicker = () => {
             {viewMode === 'weekly' &&
               weeks.map((week) => {
                 const isDisabled = week.isFuture || week.isBeforePost;
-                const isSelected = isSameWeek(week, selectedDate) && !isDisabled;
+                const isSelected = isSameWeek(selectedDate, week.startDate) && !isDisabled;
                 const isCurrent = week.isCurrentWeek && !isDisabled;
+                const weekEndStr = toDateString(week.endDate);
+                const isPast = weekEndStr < todayStr;
                 return (
                   <div
                     key={week.weekNumber}
@@ -510,7 +481,7 @@ export const WeekPicker = () => {
                           ? 'bg-transparent cursor-not-allowed text-text-muted'
                           : isCurrent
                             ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                            : week.endDate < new Date()
+                            : isPast
                               ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
                               : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                       } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
@@ -535,6 +506,8 @@ export const WeekPicker = () => {
                 const isDisabled = month.isFuture || month.isBeforePost;
                 const isSelected = isSameMonth(month.date, selectedDate) && !isDisabled;
                 const isCurrent = month.isCurrentMonth && !isDisabled;
+                const monthStartStr = toDateString(month.date);
+                const isPast = monthStartStr < todayStr;
                 return (
                   <div
                     key={`${month.year}-${month.month}`}
@@ -549,8 +522,7 @@ export const WeekPicker = () => {
                           ? 'cursor-not-allowed text-text-muted'
                           : isCurrent
                             ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                            : month.date <
-                                new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+                            : isPast
                               ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
                               : 'text-text-primary hover:bg-bg-hover cursor-pointer'
                       } ${isSelected && !isCurrent ? 'font-bold' : ''}`}

@@ -9,6 +9,7 @@ import { Icon } from '../components/Icons';
 import { IoClose } from 'react-icons/io5';
 import { LaunchDatePicker } from '../components/LaunchDatePicker';
 import { ModProductCard, ActionButton, StatusBadge } from '../components/ModProductCard';
+import { localDateToUTCString, getTodayUTC } from '../utils/date';
 
 type AccountProps = {
   username: string;
@@ -43,7 +44,6 @@ export const Account = ({ username }: AccountProps) => {
           setProducts(data);
         }
       } catch (error) {
-        
       } finally {
         setLoading(false);
       }
@@ -61,9 +61,7 @@ export const Account = ({ username }: AccountProps) => {
             const data = await res.json();
             setProducts(data);
           }
-        } catch (error) {
-          
-        }
+        } catch (error) {}
       };
       void refetchProducts();
     });
@@ -110,8 +108,7 @@ export const Account = ({ username }: AccountProps) => {
     setRescheduleError(null);
 
     try {
-      // Format date as YYYY-MM-DD for API
-      const dateStr = `${rescheduleDate.getFullYear()}-${String(rescheduleDate.getMonth() + 1).padStart(2, '0')}-${String(rescheduleDate.getDate()).padStart(2, '0')}`;
+      const dateStr = localDateToUTCString(rescheduleDate);
 
       const res = await fetch(`/api/products/${selectedProduct.id}/reschedule`, {
         method: 'PUT',
@@ -336,7 +333,7 @@ export const Account = ({ username }: AccountProps) => {
                 value={rescheduleDate}
                 onChange={(date) => setRescheduleDate(date)}
                 isWeekly={isWeeklyMode}
-                minDate={new Date()}
+                minDate={getTodayUTC()}
                 label={isWeeklyMode ? 'Select Week' : 'Select Date'}
               />
 

@@ -1,6 +1,6 @@
 Community Launchpad provides a dedicated space within the subreddit for launching products and services relevant to the community. It also doubles as a go-to resource directory for the community. It helps reduce promption spam while still providing a venue to introduce relevant products and services that add real value for community members.
 
-![Community Launchpad - Hero Image.png](images/preview.png)
+![Community Launchpad - Hero Image.png](https://preview.redd.it/tzt27t16zhag1.png?width=2154&format=png&auto=webp&s=2daeab44fc1626651135e343baac395a7d41feb7)
 
 ### Why use Community Launchpad?
 

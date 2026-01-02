@@ -53,7 +53,6 @@ router.get('/api/post-settings', async (_req, res): Promise<void> => {
       postCreatedAt: settings.updatedAt,
     });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -104,7 +103,6 @@ router.put('/api/post-settings', async (req, res): Promise<void> => {
 
     res.json(settings);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -159,7 +157,6 @@ router.post('/api/post-settings/toggle-category', async (req, res): Promise<void
       allCategories: subredditSettingsData.categories,
     });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -208,7 +205,6 @@ router.post('/api/post-settings/toggle-tag', async (req, res): Promise<void> => 
       allTags: subredditSettingsData.tags,
     });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -251,7 +247,6 @@ router.post('/api/post-settings/add-category', async (req, res): Promise<void> =
       allCategories: subredditSettingsData.categories,
     });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -294,7 +289,6 @@ router.post('/api/post-settings/add-tag', async (req, res): Promise<void> => {
       allTags: subredditSettingsData.tags,
     });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -354,7 +348,6 @@ router.post('/api/settings/rename-category', async (req, res): Promise<void> => 
 
     res.json({ status: 'success', message: `Category renamed from "${oldName}" to "${newName}"` });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -411,7 +404,6 @@ router.post('/api/settings/delete-category', async (req, res): Promise<void> => 
 
     res.json({ status: 'success', message: `Category "${category}" deleted` });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -470,7 +462,6 @@ router.post('/api/settings/merge-category', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: `Category "${source}" merged into "${target}"` });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -531,7 +522,6 @@ router.post('/api/settings/rename-tag', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: `Tag renamed from "${oldName}" to "${newName}"` });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -587,7 +577,6 @@ router.post('/api/settings/delete-tag', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: `Tag "${tag}" deleted` });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -651,7 +640,6 @@ router.post('/api/settings/merge-tag', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: `Tag "${source}" merged into "${target}"` });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -671,7 +659,6 @@ router.get('/api/splash', async (req, res): Promise<void> => {
     const result = await getTopProductsForSplash(subreddit, 3);
     res.json(result);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -694,7 +681,7 @@ router.get('/api/products', async (req, res): Promise<void> => {
   }
 
   try {
-    let products = await getProductsBySubreddit(subreddit);
+    let products = await getProductsBySubreddit(subreddit, true);
 
     if (status) {
       products = products.filter((p) => p.status === status);
@@ -710,7 +697,6 @@ router.get('/api/products', async (req, res): Promise<void> => {
 
     res.json(products);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -729,7 +715,6 @@ router.get('/api/products/:id', async (req, res): Promise<void> => {
     }
     res.json(product);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -792,7 +777,6 @@ router.post('/api/products', async (req, res): Promise<void> => {
 
     res.json(product);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -825,7 +809,6 @@ router.post('/api/products/:id/upvote', async (req, res): Promise<void> => {
       upvotedBy: updatedProduct.upvotedBy,
     });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -855,7 +838,6 @@ router.delete('/api/products/:id/upvote', async (req, res): Promise<void> => {
       upvotedBy: updatedProduct.upvotedBy,
     });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -920,7 +902,6 @@ router.put('/api/products/:id', async (req, res): Promise<void> => {
     const updatedProduct = await updateProduct(productId, updates);
     res.json(updatedProduct);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -959,7 +940,6 @@ router.delete('/api/products/:id', async (req, res): Promise<void> => {
     await deleteProduct(productId);
     res.json({ status: 'success', message: 'Product deleted' });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1002,10 +982,10 @@ router.put('/api/products/:id/reschedule', async (req, res): Promise<void> => {
       return;
     }
 
-    const updatedProduct = await rescheduleProduct(productId, launchDate);
+    const launchDateUTC = launchDate + 'T00:00:00.000Z';
+    const updatedProduct = await rescheduleProduct(productId, launchDateUTC);
     res.json(updatedProduct);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1047,7 +1027,6 @@ router.post('/api/products/:id/report', async (req, res): Promise<void> => {
 
     res.json({ status: 'success', message: 'Report submitted' });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1062,7 +1041,6 @@ router.get('/api/users/:username/products', async (req, res): Promise<void> => {
     const products = await getProductsByUser(targetUsername);
     res.json(products);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1082,7 +1060,6 @@ router.get('/api/launch-counts', async (_req, res): Promise<void> => {
     const counts = await getLaunchCountsByDate(subredditName);
     res.json(counts);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -1104,7 +1081,6 @@ router.get('/api/products/count', async (req, res): Promise<void> => {
     const filteredProducts = status ? products.filter((p) => p.status === status) : products;
     res.json({ count: filteredProducts.length });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',

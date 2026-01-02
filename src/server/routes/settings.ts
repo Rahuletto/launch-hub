@@ -128,8 +128,21 @@ router.post('/api/admins', async (req, res): Promise<void> => {
     try {
       await reddit.modMail.createConversation({
         to: adminUsername,
-        subject: `You've been added as a Launchpad admin for r/${subredditName}`,
-        body: `You've been added as an administrator of 'Launchpad' app in r/${subredditName}. Access it here:/r/${subredditName}`,
+        subject: `You have been granted admin access to Community-Launchpad on r/${subredditName}`,
+        body: `Hi u/${adminUsername},
+
+You have been granted admin access to Community-Launchpad on r/${subredditName} by u/${username}
+
+As an admin, you can:
+- Review and approve submissions
+- Review and take action on reported items
+- Manage listings and launch queue 
+- Manage categories and tags 
+- Manage admins and rules
+
+Visit the post in subreddit and click on the menu icon (☰) in the app to start managing launchpad.
+
+- Community-Launchpad team`,
         isAuthorHidden: false,
         subredditName: subredditName,
       });
@@ -140,8 +153,21 @@ router.post('/api/admins', async (req, res): Promise<void> => {
       try {
         await reddit.sendPrivateMessage({
           to: adminUsername,
-          subject: `You've been added as a Launchpad admin for r/${subredditName}`,
-          text: `You've been added as an administrator of 'Launch-hub' app in r/${subredditName}. Access it here:/r/${subredditName}`,
+          subject: `You have been granted admin access to Community-Launchpad on r/${subredditName}`,
+          text: `Hi u/${adminUsername},
+
+You have been granted admin access to Community-Launchpad on r/${subredditName} by u/${username}
+
+As an admin, you can:
+- Review and approve submissions
+- Review and take action on reported items
+- Manage listings and launch queue 
+- Manage categories and tags 
+- Manage admins and rules
+
+Visit the post in subreddit and click on the menu icon (☰) in the app to start managing launchpad.
+
+- Community-Launchpad team`,
         });
       } catch (pmError) {}
     }

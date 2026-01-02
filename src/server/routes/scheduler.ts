@@ -6,20 +6,29 @@ import { ProductData } from '../../shared/types/api';
 
 const router = Router();
 
-const getTodayRange = (): { start: Date; end: Date } => {
+const PST_OFFSET = -8;
+
+const getPSTNow = (): Date => {
   const now = new Date();
-  const start = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0)
-  );
-  const end = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999)
-  );
+  const utc = now.getTime() - now.getTimezoneOffset() * 60000;
+  return new Date(utc + 3600000 * PST_OFFSET);
+};
+
+const getTodayRange = (): { start: Date; end: Date } => {
+  const now = getPSTNow();
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setHours(23, 59, 59, 999);
   return { start, end };
 };
 
 const isLaunchingToday = (product: ProductData): boolean => {
   const { start, end } = getTodayRange();
   const launchDate = new Date(product.launchDate);
+  launchDate.setHours(0, 0, 0, 0);
+  start.setHours(0, 0, 0, 0);
+  end.setHours(23, 59, 59, 999);
   return launchDate >= start && launchDate <= end;
 };
 

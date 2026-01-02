@@ -23,11 +23,22 @@ export const formatLaunchDate = (
     return `Week ${getWeekNumber(date)}, ${getISOWeekYear(date)}`;
   }
 
-  return date.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const month = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ][date.getUTCMonth()];
+
+  return `${month} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 };
 
 export const formatLaunchDateShort = (
@@ -40,9 +51,20 @@ export const formatLaunchDateShort = (
     return `W${getWeekNumber(date)} '${String(getISOWeekYear(date)).slice(2)}`;
   }
 
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const month = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][date.getUTCMonth()];
+
+  return `${month} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 };

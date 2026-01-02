@@ -18,7 +18,7 @@ type ExploreProps = {
 
 export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProps) => {
   const { products, loading, error } = useProducts();
-  const { effective: effectiveCategories } = useCategories();
+  const { effective: effectiveCategories, all: allCategories } = useCategories();
   const { effective: effectiveTags } = useTags();
 
   const hasInitialFilters = !!(initialCategory || initialTag);
@@ -30,6 +30,8 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   const [sort, setSort] = useState<'newest' | 'upvotes' | 'az'>('upvotes');
   const [displayMode, setDisplayMode] = useState<'list' | 'grid'>('list');
   const [displayCount, setDisplayCount] = useState(24);
+
+  const displayCategories = effectiveCategories.length > 0 ? effectiveCategories : allCategories;
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -46,8 +48,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   }, [initialCategory, initialTag]);
 
   const categoriesWithProducts = useMemo(() => {
-    // Show total counts for categories regardless of current search/tag filters
-    const known = effectiveCategories
+    const known = displayCategories
       .map((name) => {
         const items = products.filter((p) => p.genre?.toLowerCase() === name.toLowerCase());
         return { name, items };
@@ -56,7 +57,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
     const othersItems = products.filter(
       (p) =>
-        !p.genre || !effectiveCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
+        !p.genre || !displayCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
     );
 
     if (othersItems.length > 0) {
@@ -64,7 +65,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     }
 
     return known;
-  }, [effectiveCategories, products]);
+  }, [displayCategories, products]);
 
   const othersTagCount = useMemo(() => {
     return products.filter((p) =>
@@ -95,7 +96,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       if (categoryFilter !== 'all') {
         if (categoryFilter === 'Others') {
           const isKnown =
-            p.genre && effectiveCategories.some((c) => c.toLowerCase() === p.genre?.toLowerCase());
+            p.genre && displayCategories.some((c) => c.toLowerCase() === p.genre?.toLowerCase());
           if (isKnown) return false;
         } else if (p.genre?.toLowerCase() !== categoryFilter.toLowerCase()) {
           return false;
@@ -134,7 +135,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     }
 
     return list;
-  }, [products, search, categoryFilter, tagFilter, sort, effectiveCategories]);
+  }, [products, search, categoryFilter, tagFilter, sort, displayCategories]);
 
   // Displayed products (lazy loaded)
   const displayedProducts = useMemo(() => {
@@ -416,7 +417,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                           className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                         >
                           <option value="all">All Categories</option>
-                          {effectiveCategories.map((name) => (
+                          {displayCategories.map((name) => (
                             <option key={name} value={name}>
                               {name}
                             </option>
@@ -572,7 +573,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
                     >
                       <option value="all">All Categories</option>
-                      {effectiveCategories.map((name) => (
+                      {displayCategories.map((name) => (
                         <option key={name} value={name}>
                           {name}
                         </option>

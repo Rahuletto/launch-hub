@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "launchpad",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "license": "BSD-3-Clause",
   "type": "module",
   "scripts": {
@@ -29,7 +29,7 @@
     "@types/react-datepicker": "^7.0.0",
     "clsx": "2.1.1",
     "date-fns": "^4.1.0",
-    "devvit": "0.12.4",
+    "devvit": "^0.12.7",
     "express": "5.1.0",
     "react": "19.1.0",
     "react-datepicker": "^9.0.0",

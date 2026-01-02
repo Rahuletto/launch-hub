@@ -20,6 +20,26 @@ const generateReportId = (): string => {
   return `report_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 };
 
+const PST_OFFSET = -8;
+
+const getPSTNow = (): Date => {
+  const now = new Date();
+  const utcTime = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    now.getUTCHours(),
+    now.getUTCMinutes(),
+    now.getUTCSeconds(),
+    now.getUTCMilliseconds()
+  );
+  return new Date(utcTime + 3600000 * PST_OFFSET);
+};
+
+const toDateString = (date: Date): string => {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+};
+
 const isProductVisible = (product: ProductData): boolean => {
   if (
     product.status === 'removed' ||
@@ -30,21 +50,12 @@ const isProductVisible = (product: ProductData): boolean => {
   }
 
   if (product.status === 'scheduled' && product.launchDate) {
-    const now = new Date();
+    const now = getPSTNow();
     const launchDate = new Date(product.launchDate);
+    const launchDateStr = toDateString(launchDate);
+    const nowStr = toDateString(now);
 
-    const launchThreshold = new Date(
-      Date.UTC(
-        launchDate.getUTCFullYear(),
-        launchDate.getUTCMonth(),
-        launchDate.getUTCDate(),
-        8,
-        1,
-        0
-      )
-    );
-
-    return now >= launchThreshold;
+    return nowStr >= launchDateStr;
   }
 
   return product.status === 'launched';
@@ -55,25 +66,17 @@ const autoUpdateLaunchStatus = async (product: ProductData): Promise<ProductData
     return product;
   }
 
-  const now = new Date();
+  const now = getPSTNow();
   const launchDate = new Date(product.launchDate);
 
   if (Number.isNaN(launchDate.getTime())) {
     return product;
   }
 
-  const launchThreshold = new Date(
-    Date.UTC(
-      launchDate.getUTCFullYear(),
-      launchDate.getUTCMonth(),
-      launchDate.getUTCDate(),
-      8,
-      1,
-      0
-    )
-  );
+  const launchDateStr = toDateString(launchDate);
+  const nowStr = toDateString(now);
 
-  if (now < launchThreshold) {
+  if (nowStr < launchDateStr) {
     return product;
   }
 
@@ -385,6 +388,7 @@ type SplashProduct = {
   description: string;
   upvotes: number;
   genre: string;
+  tags?: string[];
 };
 
 export const getTopProductsForSplash = async (
@@ -402,6 +406,9 @@ export const getTopProductsForSplash = async (
   const launchedProducts: SplashProduct[] = [];
   let totalLaunched = 0;
 
+  const now = getPSTNow();
+  const todayStr = toDateString(now);
+
   for (const productId of productIds) {
     const productKey = getProductKey(productId);
     const productData = await redis.get(productKey);
@@ -409,16 +416,22 @@ export const getTopProductsForSplash = async (
     if (productData) {
       const product = JSON.parse(productData) as ProductData;
 
-      if (product.status === 'launched') {
-        totalLaunched++;
-        launchedProducts.push({
-          id: product.id,
-          logo: product.logo,
-          title: product.title,
-          description: product.description,
-          upvotes: product.upvotes,
-          genre: product.genre || 'General',
-        });
+      if (product.status === 'launched' && product.launchDate) {
+        const launchDate = new Date(product.launchDate);
+        const launchDateStr = toDateString(launchDate);
+
+        if (launchDateStr === todayStr) {
+          totalLaunched++;
+          launchedProducts.push({
+            id: product.id,
+            logo: product.logo,
+            title: product.title,
+            description: product.description,
+            upvotes: product.upvotes,
+            genre: product.genre || 'General',
+            tags: product.tags,
+          });
+        }
       }
     }
   }
