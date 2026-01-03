@@ -3,7 +3,14 @@ import { useNavigate } from '../../context/RouterContext';
 import { useOpenSubmitModal, useModal } from '../../context/ModalContext';
 import { useShowToast } from '../../utils/toast';
 import { useApp, useLaunchPeriod } from '../../context/AppContext';
-import { toDateString, getTodayString, localDateToUTCString, getTodayUTC } from '../../utils/date';
+import {
+  toDateString,
+  getTodayString,
+  localDateToUTCString,
+  getTodayUTC,
+  isFuture,
+  filterLaunchedProducts,
+} from '../../utils/date';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../../shared/types/api';
 import { HiRefresh, HiChevronDown, HiSortDescending } from 'react-icons/hi';
 import { FiCalendar } from 'react-icons/fi';
@@ -159,14 +166,8 @@ export const ModSettings = () => {
   }, [reviewProducts]);
 
   const scheduledProducts = useMemo(() => {
-    const nowStr = getTodayString();
-
     return allProducts
-      .filter((p) => {
-        if (!p.launchDate) return false;
-        const launchStr = toDateString(p.launchDate);
-        return launchStr > nowStr;
-      })
+      .filter((p) => p.launchDate && isFuture(p.launchDate))
       .filter((p) => p.title.toLowerCase().includes(queueFilter.toLowerCase()))
       .sort((a, b) => {
         if (queueSort === 'recently_added') {
@@ -181,15 +182,9 @@ export const ModSettings = () => {
   }, [allProducts, queueFilter, queueSort]);
 
   const othersTagCount = useMemo(() => {
-    const nowStr = getTodayString();
     const definedTags = settings?.tags || [];
 
-    return allProducts.filter((p) => {
-      if (p.status !== 'launched' && p.status !== 'scheduled') return false;
-      if (!p.launchDate) return false;
-      const launchStr = toDateString(p.launchDate);
-      if (launchStr > nowStr) return false;
-
+    return filterLaunchedProducts(allProducts).filter((p) => {
       return p.tags?.some((t) => !definedTags.some((dt) => dt.toLowerCase() === t.toLowerCase()));
     }).length;
   }, [allProducts, settings?.tags]);

@@ -4,35 +4,46 @@ import { ProductCard } from '../components/Product';
 import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { useProducts } from '../context/ProductContext';
 import { useDateRange } from '../context/DatePickerContext';
-import { toDateString, getTodayString } from '../utils/date';
+import { useLaunchPeriod } from '../context/AppContext';
+import { toDateString, getTodayString, getCurrentWeekStart, getWeekEnd } from '../utils/date';
 
 const ITEMS_PER_PAGE = 10;
 
 export const Home = () => {
   const { products, loading, error } = useProducts();
-  const { dateRange } = useDateRange();
+  const { dateRange, viewMode } = useDateRange();
+  const launchPeriod = useLaunchPeriod();
   const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
 
   const filteredProducts = useMemo(() => {
     const todayStr = getTodayString();
-    const rangeStartStr = toDateString(dateRange.start);
-    const rangeEndStr = toDateString(dateRange.end);
+    let rangeStartStr = toDateString(dateRange.start);
+    let rangeEndStr = toDateString(dateRange.end);
 
-    const effectiveEndStr = todayStr < rangeEndStr ? todayStr : rangeEndStr;
+    const shouldCapToToday = launchPeriod === 'daily' || viewMode === 'daily';
+
+    if (shouldCapToToday) {
+      rangeEndStr = todayStr < rangeEndStr ? todayStr : rangeEndStr;
+      rangeStartStr = todayStr < rangeStartStr ? todayStr : rangeStartStr;
+    } else if (viewMode === 'monthly') {
+      const currentWeekStart = getCurrentWeekStart();
+      const currentWeekEnd = getWeekEnd(currentWeekStart);
+      rangeEndStr = toDateString(currentWeekEnd);
+    }
 
     const filtered = products.filter((product) => {
       if (!product.launchDate) return false;
-      
-      const launchStr = toDateString(product.launchDate);
-      if (launchStr > effectiveEndStr) return false;
 
-      return launchStr >= rangeStartStr && launchStr <= effectiveEndStr;
+      const launchStr = toDateString(product.launchDate);
+      if (launchStr > rangeEndStr) return false;
+
+      return launchStr >= rangeStartStr && launchStr <= rangeEndStr;
     });
 
     filtered.sort((a, b) => b.upvotes - a.upvotes);
 
     return filtered;
-  }, [products, dateRange]);
+  }, [products, dateRange, viewMode, launchPeriod]);
 
   useEffect(() => {
     setDisplayCount(ITEMS_PER_PAGE);

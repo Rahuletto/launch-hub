@@ -164,6 +164,17 @@ export const isPast = (date: Date | string): boolean => {
   return toDateString(date) < getTodayString();
 };
 
+export const isLaunched = (product: { launchDate?: string | null }): boolean => {
+  if (!product.launchDate) return false;
+  return !isFuture(product.launchDate);
+};
+
+export const filterLaunchedProducts = <T extends { launchDate?: string | null }>(
+  products: T[]
+): T[] => {
+  return products.filter(isLaunched);
+};
+
 export const minDateString = (a: string, b: string): string => (a < b ? a : b);
 export const maxDateString = (a: string, b: string): string => (a > b ? a : b);
 

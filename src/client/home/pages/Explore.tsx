@@ -3,10 +3,11 @@ import { HiSortDescending, HiChevronDown } from 'react-icons/hi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { BsHash } from 'react-icons/bs';
 import { useProducts } from '../context/ProductContext';
-import { useCategories, useTags } from '../context/AppContext';
+import { useCategories, useTags, useLaunchPeriod } from '../context/AppContext';
 import { ProductCard, ProductGridCard } from '../components/Product';
 import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { Icon } from '../components/Icons';
+import { toDateString, getTodayString, getCurrentWeekStart, getWeekEnd } from '../utils/date';
 
 type ExploreTab = 'home' | 'categories' | 'launches';
 
@@ -14,6 +15,30 @@ type ExploreProps = {
   initialCategory?: string | undefined;
   initialTag?: string | undefined;
   initialTab?: 'home' | 'categories' | 'launches' | undefined;
+};
+
+const getExploreProducts = <T extends { launchDate?: string | null }>(
+  products: T[],
+  launchPeriod: string
+): T[] => {
+  const currentWeekStart = getCurrentWeekStart();
+  const currentWeekEnd = getWeekEnd(currentWeekStart);
+  const weekEndStr = toDateString(currentWeekEnd);
+
+  if (launchPeriod === 'daily') {
+    const todayStr = getTodayString();
+    return products.filter((p) => {
+      if (!p.launchDate) return false;
+      const launchStr = toDateString(p.launchDate);
+      return launchStr <= todayStr;
+    });
+  }
+
+  return products.filter((p) => {
+    if (!p.launchDate) return false;
+    const launchStr = toDateString(p.launchDate);
+    return launchStr <= weekEndStr;
+  });
 };
 
 export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProps) => {
@@ -47,15 +72,23 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     }
   }, [initialCategory, initialTag]);
 
+  const launchPeriod = useLaunchPeriod();
+  const currentWeekProducts = useMemo(
+    () => getExploreProducts(products, launchPeriod),
+    [products, launchPeriod]
+  );
+
   const categoriesWithProducts = useMemo(() => {
     const known = displayCategories
       .map((name) => {
-        const items = products.filter((p) => p.genre?.toLowerCase() === name.toLowerCase());
+        const items = currentWeekProducts.filter(
+          (p) => p.genre?.toLowerCase() === name.toLowerCase()
+        );
         return { name, items };
       })
       .filter((entry) => entry.items.length > 0);
 
-    const othersItems = products.filter(
+    const othersItems = currentWeekProducts.filter(
       (p) =>
         !p.genre || !displayCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
     );
@@ -65,24 +98,24 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     }
 
     return known;
-  }, [displayCategories, products]);
+  }, [displayCategories, currentWeekProducts]);
 
   const othersTagCount = useMemo(() => {
-    return products.filter((p) =>
+    return currentWeekProducts.filter((p) =>
       p.tags.some((t) => !effectiveTags.some((et) => et.toLowerCase() === t.toLowerCase()))
     ).length;
-  }, [products, effectiveTags]);
+  }, [currentWeekProducts, effectiveTags]);
 
   const effectiveTagsWithCounts = useMemo(() => {
     return effectiveTags
       .map((name) => {
-        const count = products.filter((p) =>
+        const count = currentWeekProducts.filter((p) =>
           p.tags.some((t) => t.toLowerCase() === name.toLowerCase())
         ).length;
         return { name, count };
       })
       .filter((t) => t.count > 0);
-  }, [products, effectiveTags]);
+  }, [currentWeekProducts, effectiveTags]);
 
   // Popular categories - sorted by items count
   const popularCategories = useMemo(() => {
@@ -92,7 +125,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    let list = products.filter((p) => {
+    let list = currentWeekProducts.filter((p) => {
       if (categoryFilter !== 'all') {
         if (categoryFilter === 'Others') {
           const isKnown =

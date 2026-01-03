@@ -13,8 +13,10 @@ import {
   getTodayString,
   getWeekStart,
   getWeekNumber,
+  getWeekEnd,
   formatDateRange,
   formatWeekLabel,
+  filterLaunchedProducts,
 } from '../home/utils/date';
 
 type SplashProduct = {
@@ -517,44 +519,25 @@ export const Splash = () => {
 
         if (productsRes.ok) {
           const allProducts: SplashProduct[] = await productsRes.json();
-          console.log('[Splash] Total products fetched:', allProducts.length);
-          console.log('[Splash] First product launchDate:', allProducts[0]?.launchDate);
           setTotalLaunches(allProducts.length);
 
-          const todayStr = getTodayString();
-          console.log('[Splash] Today string:', todayStr);
-
           const currentWeekStart = getWeekStart(new Date());
-          const weekEnd = new Date(currentWeekStart);
-          weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+          const currentWeekEnd = getWeekEnd(currentWeekStart);
           const weekStartStr = toDateString(currentWeekStart);
-          const weekEndStr = toDateString(weekEnd);
+          const weekEndStr = toDateString(currentWeekEnd);
 
-          const filtered = allProducts.filter((p: SplashProduct) => {
+          const filtered = filterLaunchedProducts(allProducts).filter((p: SplashProduct) => {
             if (!p.launchDate) return false;
             const launchStr = toDateString(p.launchDate);
 
             if (period === 'daily') {
-              const matches = launchStr === todayStr;
-              console.log(
-                '[Splash] Product:',
-                p.title,
-                'launchDate:',
-                launchStr,
-                'matches today:',
-                matches
-              );
-              return matches;
-            } else {
-              return launchStr >= weekStartStr && launchStr <= weekEndStr;
+              return launchStr === getTodayString();
             }
+            return launchStr >= weekStartStr && launchStr <= weekEndStr;
           });
 
-          console.log('[Splash] Filtered products:', filtered.length);
           filtered.sort((a: SplashProduct, b: SplashProduct) => b.upvotes - a.upvotes);
           setProducts(filtered.slice(0, 3));
-        } else {
-          console.log('[Splash] Products API failed:', productsRes.status);
         }
       } catch (error) {
       } finally {
