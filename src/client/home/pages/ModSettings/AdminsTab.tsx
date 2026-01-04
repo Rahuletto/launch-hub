@@ -74,24 +74,24 @@ export const AdminsTab = ({
             >
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">u/{admin}</span>
-                {isInstaller(admin) && (
-                  <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full">
-                    Installer
-                  </span>
-                )}
+
               </div>
-              <button
-                onClick={() => setAdminToRemove(admin)}
-                disabled={isInstaller(admin)}
-                className={`p-2 rounded-lg cursor-pointer ${
-                  isInstaller(admin)
+              {isInstaller(admin) ? (
+                <span className="inline-flex items-center px-2 py-0.5 bg-accent text-white text-xs font-medium rounded-full">
+                  Installer
+                </span>
+              ) :
+                <button
+                  onClick={() => setAdminToRemove(admin)}
+                  disabled={isInstaller(admin)}
+                  className={`p-2 rounded-lg cursor-pointer ${isInstaller(admin)
                     ? 'opacity-30 cursor-not-allowed'
                     : 'hover:bg-error/10 text-text-muted hover:text-error'
-                }`}
-                title={isInstaller(admin) ? 'Cannot remove the installer' : 'Remove admin'}
-              >
-                <Icon name="delete" variant="fill" className="w-4 h-4" />
-              </button>
+                    }`}
+                  title={isInstaller(admin) ? 'Cannot remove the installer' : 'Remove admin'}
+                >
+                  <Icon name="delete" variant="fill" className="w-4 h-4" />
+                </button>}
             </div>
           ))}
         </div>

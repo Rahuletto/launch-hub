@@ -8,7 +8,6 @@ import {
   getProductDateKey,
   getProductWeekKey,
   getProductMonthKey,
-  isFuture,
   getWeekKey,
   getMonthKey,
   getTodayPSTString,
@@ -23,41 +22,39 @@ export const Home = () => {
 
   const filteredProducts = useMemo(() => {
     const todayPSTStr = getTodayPSTString();
-    const todayWeekKey = getWeekKey(new Date());
-    const todayMonthKey = getMonthKey(new Date());
+    const currentWeekKey = getWeekKey(new Date());
+    const currentMonthKey = getMonthKey(new Date());
 
     const filtered = products.filter((product) => {
-      if (!product.launchDate) return false;
+      const launchDate = product.launchDate;
+      if (!launchDate) return false;
 
-      // Never show future (scheduled) products in the Home feed
-      if (isFuture(product.launchDate)) return false;
+      const productDateKey = getProductDateKey(launchDate)!;
 
       switch (viewMode) {
-        case 'daily': {
-          const productDateKey = getProductDateKey(product.launchDate);
-          // Special case: if user selects a future date in picker, show today
-          if (selectedDateKey > todayPSTStr) return productDateKey === todayPSTStr;
+        case 'daily':
           return productDateKey === selectedDateKey;
-        }
+
         case 'weekly': {
-          const productWeekKey = getProductWeekKey(product.launchDate);
-          // Special case: if user selects a future week, show this week
-          if (selectedWeekKey > todayWeekKey) return productWeekKey === todayWeekKey;
-          return productWeekKey === selectedWeekKey;
-        }
-        case 'monthly': {
-          const productMonthKey = getProductMonthKey(product.launchDate);
-          if (productMonthKey !== selectedMonthKey) return false;
-
-          // If looking at current month, cap to current week to avoid leaking the whole month
-          if (selectedMonthKey === todayMonthKey) {
-            const productWeekKey = getProductWeekKey(product.launchDate);
-            return productWeekKey !== null && productWeekKey <= todayWeekKey;
+          const productWeekKey = getProductWeekKey(launchDate);
+          if (productWeekKey !== selectedWeekKey) return false;
+          // CAP: If viewing NOW or FUTURE in aggregate, only show launched up to today
+          if (selectedWeekKey >= currentWeekKey) {
+            return productDateKey <= todayPSTStr;
           }
-
-          // FOR PAST MONTHS (like Dec 2025): Show everything in the month!
           return true;
         }
+
+        case 'monthly': {
+          const productMonthKey = getProductMonthKey(launchDate);
+          if (productMonthKey !== selectedMonthKey) return false;
+          // CAP: If viewing NOW or FUTURE in aggregate, only show launched up to today
+          if (selectedMonthKey >= currentMonthKey) {
+            return productDateKey <= todayPSTStr;
+          }
+          return true;
+        }
+
         default:
           return false;
       }

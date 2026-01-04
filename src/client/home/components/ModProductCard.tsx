@@ -3,8 +3,7 @@ import { navigateTo } from '@devvit/web/client';
 import { useOpenProductModal } from '../context/ModalContext';
 import { useLaunchPeriod, useCategories, useTags } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
-import { formatLaunchDate } from '../utils/formatLaunchDate';
-import { isFuture } from '../utils/pst';
+import { formatProductDate, isFuture } from '../utils/pst';
 import { ProductData } from '../../../shared/types/api';
 import { FiExternalLink, FiCalendar, FiTriangle } from 'react-icons/fi';
 import { HiOutlineUser } from 'react-icons/hi';
@@ -122,7 +121,7 @@ export const ModProductCard = ({
           <span className="flex items-center gap-1">
             <FiCalendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span className="text-xs sm:text-sm">
-              {formatLaunchDate(product.launchDate, launchPeriod)}
+              {formatProductDate(product.launchDate, launchPeriod)}
             </span>
           </span>
           {showAuthorLink && (

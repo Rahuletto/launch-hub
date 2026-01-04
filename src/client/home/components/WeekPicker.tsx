@@ -178,9 +178,23 @@ export const WeekPicker = () => {
 
   const today = useMemo(() => new Date(), []);
 
-  const weeks = useMemo(() => generateWeeks(today, earliestLaunchDate), [today, earliestLaunchDate]);
-  const days = useMemo(() => generateDays(today, earliestLaunchDate), [today, earliestLaunchDate]);
-  const months = useMemo(() => generateMonths(today, earliestLaunchDate), [today, earliestLaunchDate]);
+  const weeks = useMemo(() => {
+    const res = generateWeeks(today, earliestLaunchDate);
+    const currentWeekKey = getWeekKey(today);
+    return res.map(w => ({ ...w, isFuture: w.key > currentWeekKey }));
+  }, [today, earliestLaunchDate]);
+
+  const days = useMemo(() => {
+    const res = generateDays(today, earliestLaunchDate);
+    const todayKey = getTodayPSTString();
+    return res.map(d => ({ ...d, isFuture: d.key > todayKey }));
+  }, [today, earliestLaunchDate]);
+
+  const months = useMemo(() => {
+    const res = generateMonths(today, earliestLaunchDate);
+    const currentMonthKey = getMonthKey(today);
+    return res.map(m => ({ ...m, isFuture: m.key > currentMonthKey }));
+  }, [today, earliestLaunchDate]);
 
   const [countdown, setCountdown] = useState('');
 

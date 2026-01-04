@@ -256,10 +256,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       const genre =
         formData.genre === 'Other' && formData.otherGenre ? formData.otherGenre : formData.genre;
 
-      const launchDateISO = includeScheduleStep
-        ? formData.launchDate
-          ? formData.launchDate + 'T00:00:00.000Z'
-          : undefined
+      const launchDateISO = includeScheduleStep && formData.launchDate
+        ? parsePSTDate(formData.launchDate).toISOString()
         : undefined;
 
       const payload = {
