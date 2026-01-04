@@ -1,348 +1,237 @@
-import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useRef, useEffect, useMemo, useState } from 'react';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa6';
 import { useDatePicker } from '../context/DatePickerContext';
-import { useLaunchPeriod, usePostCreatedAt } from '../context/AppContext';
+import { useLaunchPeriod } from '../context/AppContext';
+import { useProducts } from '../context/ProductContext';
 import {
-  toDateString,
-  isSameDay,
   getPSTWeekStart,
-  getPSTWeekEnd,
   getWeekNumber,
-  formatWeekLabel,
   MONTHS,
   FULL_MONTHS,
+  getDateKey,
+  getWeekKey,
+  getMonthKey,
+  toPST,
+  getTodayPSTString,
 } from '../utils/pst';
+import { differenceInWeeks, differenceInDays, differenceInMonths, isValid } from 'date-fns';
 
 type ViewMode = 'daily' | 'weekly' | 'monthly';
 
 type WeekData = {
+  key: string;
   weekNumber: number;
   startDate: Date;
-  endDate: Date;
   label: string;
-  dateRange: string;
   isFuture: boolean;
   isCurrentWeek: boolean;
-  isBeforePost: boolean;
+  isBeforeFirstProduct: boolean;
 };
 
 type DayData = {
+  key: string;
   date: Date;
   day: number;
   month: string;
   isToday: boolean;
   isFuture: boolean;
-  isBeforePost: boolean;
+  isBeforeFirstProduct: boolean;
 };
 
 type MonthData = {
+  key: string;
   date: Date;
   month: string;
   year: number;
   isFuture: boolean;
   isCurrentMonth: boolean;
-  isBeforePost: boolean;
+  isBeforeFirstProduct: boolean;
 };
 
 const FUTURE_WEEKS = 10;
 const FUTURE_DAYS = 10;
-const PAST_DAYS = 30;
-const PAST_MONTHS = 18;
 const FUTURE_MONTHS = 6;
 
-const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
+const generateWeeks = (today: Date, earliestLaunchDate: Date | null): WeekData[] => {
   const weeks: WeekData[] = [];
+  const currentWeekKey = getWeekKey(today);
   const startOfCurrentWeek = getPSTWeekStart(today);
-  const startOfPostWeek = getPSTWeekStart(postCreatedAt);
+  const earliestWeekKey = (earliestLaunchDate && isValid(earliestLaunchDate)) ? getWeekKey(earliestLaunchDate) : null;
 
-  const msInWeek = 7 * 24 * 60 * 60 * 1000;
-  const weeksSincePost = Math.ceil((today.getTime() - startOfPostWeek.getTime()) / msInWeek);
-  const pastWeeksToShow = Math.max(weeksSincePost, 4);
-
-  for (let i = -pastWeeksToShow; i <= FUTURE_WEEKS; i++) {
-    const weekStart = new Date(startOfCurrentWeek);
-    weekStart.setUTCDate(weekStart.getUTCDate() + i * 7);
-
-    const weekEnd = new Date(weekStart);
-    weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
-    weekEnd.setUTCHours(23, 59, 59, 999);
-
-    const isCurrentWeek = i === 0;
-    const isFuture = i > 0;
-    const isBeforePost = weekStart < startOfPostWeek;
-
-    weeks.push({
-      weekNumber: getWeekNumber(weekStart),
-      startDate: weekStart,
-      endDate: weekEnd,
-      label: formatWeekLabel(weekStart),
-      dateRange: formatPSTDateRange(weekStart),
-      isFuture,
-      isCurrentWeek,
-      isBeforePost,
-    });
+  let pastWeeks = 12;
+  if (earliestWeekKey) {
+    const earliestStart = getPSTWeekStart(earliestLaunchDate!);
+    const diff = differenceInWeeks(startOfCurrentWeek, earliestStart);
+    pastWeeks = Math.max(12, diff + 2);
   }
 
+  for (let i = -pastWeeks; i <= FUTURE_WEEKS; i++) {
+    const weekStart = new Date(startOfCurrentWeek);
+    weekStart.setUTCDate(weekStart.getUTCDate() + i * 7);
+    const weekKey = getWeekKey(weekStart);
+    const weekNum = getWeekNumber(weekStart);
+    const isBeforeFirstProduct = earliestWeekKey ? (weekKey < earliestWeekKey) : false;
+
+    weeks.push({
+      key: weekKey,
+      weekNumber: weekNum,
+      startDate: weekStart,
+      label: `Week ${weekNum}`,
+      isFuture: weekKey > currentWeekKey,
+      isCurrentWeek: weekKey === currentWeekKey,
+      isBeforeFirstProduct,
+    });
+  }
   return weeks;
 };
 
-const generateDays = (today: Date, postCreatedAt: Date): DayData[] => {
+const generateDays = (today: Date, earliestLaunchDate: Date | null): DayData[] => {
   const days: DayData[] = [];
-  const todayStr = toDateString(today);
-  const postDateStr = toDateString(postCreatedAt);
+  const todayKey = getTodayPSTString();
+  const earliestDateKey = (earliestLaunchDate && isValid(earliestLaunchDate)) ? getDateKey(earliestLaunchDate) : null;
 
-  for (let i = -PAST_DAYS; i <= FUTURE_DAYS; i++) {
-    const date = new Date(
-      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + i)
-    );
-    const dateStr = toDateString(date);
-
-    const isToday = dateStr === todayStr;
-    const isFuture = dateStr > todayStr;
-    const isBeforePost = dateStr < postDateStr;
-
-    days.push({
-      date,
-      day: date.getUTCDate(),
-      month: MONTHS[date.getUTCMonth()] || '',
-      isToday,
-      isFuture,
-      isBeforePost,
-    });
+  let pastDays = 30;
+  if (earliestDateKey) {
+    const diff = differenceInDays(today, earliestLaunchDate!);
+    pastDays = Math.max(30, diff + 5);
   }
 
+  for (let i = -pastDays; i <= FUTURE_DAYS; i++) {
+    const date = new Date(today);
+    date.setUTCDate(date.getUTCDate() + i);
+    const dateKey = getDateKey(date);
+    const pst = toPST(date);
+    const isBeforeFirstProduct = earliestDateKey ? (dateKey < earliestDateKey) : false;
+
+    days.push({
+      key: dateKey,
+      date,
+      day: pst.getUTCDate(),
+      month: MONTHS[pst.getUTCMonth()] || '',
+      isToday: dateKey === todayKey,
+      isFuture: dateKey > todayKey,
+      isBeforeFirstProduct,
+    });
+  }
   return days;
 };
 
-const generateMonths = (today: Date, postCreatedAt: Date): MonthData[] => {
+const generateMonths = (today: Date, earliestLaunchDate: Date | null): MonthData[] => {
   const months: MonthData[] = [];
-  const currentMonth = today.getUTCMonth();
-  const currentYear = today.getUTCFullYear();
-  const postDateStr = toDateString(postCreatedAt);
-  const todayStr = toDateString(today);
+  const todayPST = toPST(today);
+  const currentMonthKey = getMonthKey(today);
+  const earliestMonthKey = (earliestLaunchDate && isValid(earliestLaunchDate)) ? getMonthKey(earliestLaunchDate) : null;
 
-  for (let i = -PAST_MONTHS; i <= FUTURE_MONTHS; i++) {
-    const date = new Date(Date.UTC(currentYear, currentMonth + i, 1));
-    const dateStr = toDateString(date);
-
-    const isFuture =
-      dateStr > todayStr &&
-      (date.getUTCMonth() !== currentMonth || date.getUTCFullYear() !== currentYear);
-    const isCurrentMonth = i === 0;
-    const isBeforePost = dateStr < postDateStr;
-
-    months.push({
-      date,
-      month: MONTHS[date.getUTCMonth()] || '',
-      year: date.getUTCFullYear(),
-      isFuture,
-      isCurrentMonth,
-      isBeforePost,
-    });
+  let pastMonths = 18;
+  if (earliestMonthKey) {
+    const diff = differenceInMonths(today, earliestLaunchDate!);
+    pastMonths = Math.max(18, diff + 2);
   }
 
+  for (let i = -pastMonths; i <= FUTURE_MONTHS; i++) {
+    const date = new Date(todayPST);
+    date.setUTCMonth(date.getUTCMonth() + i);
+    date.setUTCDate(1);
+    date.setUTCHours(12, 0, 0, 0);
+    const realMoment = new Date(date.getTime() + (8 * 3600000));
+    const monthKey = getMonthKey(realMoment);
+    const pst = toPST(realMoment);
+    const isBeforeFirstProduct = earliestMonthKey ? (monthKey < earliestMonthKey) : false;
+
+    months.push({
+      key: monthKey,
+      date: realMoment,
+      month: MONTHS[pst.getUTCMonth()] || '',
+      year: pst.getUTCFullYear(),
+      isFuture: monthKey > currentMonthKey,
+      isCurrentMonth: monthKey === currentMonthKey,
+      isBeforeFirstProduct,
+    });
+  }
   return months;
 };
 
 const formatCountdown = (): string => {
   const now = new Date();
-  const nowUTC = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-    now.getUTCHours(),
-    now.getUTCMinutes(),
-    now.getUTCSeconds()
-  );
-
-  const midnightUTC = Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate() + 1,
-    8,
-    1,
-    0
-  );
-
-  const diff = midnightUTC - nowUTC;
-
+  const nowUTC = now.getTime();
+  const todayStr = getTodayPSTString();
+  const [y, m, d] = (todayStr || '').split('-').map(Number);
+  if (!y || isNaN(y)) return '';
+  const midnightPST = new Date(Date.UTC(y, m! - 1, d! + 1, 8, 1, 0)).getTime();
+  const diff = midnightPST - nowUTC;
   if (diff <= 0) return 'Ended';
-
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-
+  const daysVal = Math.floor(diff / 86400000);
+  const hoursVal = Math.floor((diff % 86400000) / 3600000);
+  const minutesVal = Math.floor((diff % 3600000) / 60000);
   const parts: string[] = [];
-  if (days > 0) parts.push(`${days}d`);
-  if (hours > 0) parts.push(`${hours}h`);
-  if (minutes > 0 || parts.length === 0) parts.push(`${minutes}m`);
-
+  if (daysVal > 0) parts.push(`${daysVal}d`);
+  if (hoursVal > 0) parts.push(`${hoursVal}h`);
+  if (minutesVal > 0 || parts.length === 0) parts.push(`${minutesVal}m`);
   return parts.join(' ');
 };
 
 export const WeekPicker = () => {
   const { viewMode, setViewMode, selectedDate, setSelectedDate } = useDatePicker();
   const launchPeriod = useLaunchPeriod();
-  const postCreatedAt = usePostCreatedAt();
+  const { earliestLaunchDate } = useProducts();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const postDate = useMemo(() => new Date(postCreatedAt), [postCreatedAt]);
   const today = useMemo(() => new Date(), []);
 
-  const [weeks, setWeeks] = useState(() => generateWeeks(today, postDate));
-  const [days, setDays] = useState(() => generateDays(today, postDate));
-  const [months, setMonths] = useState(() => generateMonths(today, postDate));
+  const weeks = useMemo(() => generateWeeks(today, earliestLaunchDate), [today, earliestLaunchDate]);
+  const days = useMemo(() => generateDays(today, earliestLaunchDate), [today, earliestLaunchDate]);
+  const months = useMemo(() => generateMonths(today, earliestLaunchDate), [today, earliestLaunchDate]);
+
   const [countdown, setCountdown] = useState('');
 
   useEffect(() => {
-    const currentToday = new Date();
-    setWeeks(generateWeeks(currentToday, postDate));
-    setDays(generateDays(currentToday, postDate));
-    setMonths(generateMonths(currentToday, postDate));
-  }, [postDate]);
-
-  const updateCountdown = useCallback(() => {
-    setCountdown(formatCountdown());
+    const update = () => setCountdown(formatCountdown());
+    update();
+    const interval = setInterval(update, 60000);
+    return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 60000);
-    return () => clearInterval(interval);
-  }, [updateCountdown]);
-
   const scroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const scrollAmount = direction === 'left' ? -200 : 200;
-      scrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-    }
+    if (scrollRef.current) scrollRef.current.scrollBy({ left: direction === 'left' ? -200 : 200, behavior: 'smooth' });
   };
 
   useEffect(() => {
-    const scrollToSelected = () => {
+    const timer = setTimeout(() => {
       if (!scrollRef.current) return;
-
-      const container = scrollRef.current;
-      const selectedElement = container.querySelector('[data-selected="true"]');
-
-      if (selectedElement) {
-        const containerRect = container.getBoundingClientRect();
-        const elementRect = (selectedElement as HTMLElement).getBoundingClientRect();
-
-        const isVisible =
-          elementRect.left >= containerRect.left && elementRect.right <= containerRect.right;
-
-        if (!isVisible) {
-          const offset =
-            elementRect.left -
-            containerRect.left +
-            container.scrollLeft -
-            containerRect.width / 2 +
-            elementRect.width / 2;
-          container.scrollTo({ left: offset, behavior: 'smooth' });
-        }
-      }
-    };
-
-    const timeout = setTimeout(scrollToSelected, 150);
-    return () => clearTimeout(timeout);
+      const selected = scrollRef.current.querySelector('[data-selected="true"]');
+      if (selected) selected.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }, 150);
+    return () => clearTimeout(timer);
   }, [viewMode, selectedDate, weeks, days, months]);
 
-  const handleDayClick = (day: DayData) => {
-    if (day.isFuture || day.isBeforePost) return;
-    setSelectedDate(day.date);
-  };
-
-  const handleWeekClick = (week: WeekData) => {
-    if (week.isFuture || week.isBeforePost) return;
-    setSelectedDate(week.startDate);
-  };
-
-  const handleMonthClick = (month: MonthData) => {
-    if (month.isFuture || month.isBeforePost) return;
-    setSelectedDate(month.date);
-  };
-
   const formatSelectedDate = () => {
-    const todayStr = toDateString(today);
-    const yesterday = new Date(
-      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 1)
-    );
-    const yesterdayStr = toDateString(yesterday);
-
-    switch (viewMode) {
-      case 'daily': {
-        const selectedStr = toDateString(selectedDate);
-        if (selectedStr === todayStr) return 'Launching Today';
-        if (selectedStr === yesterdayStr) return 'Launched Yesterday';
-        const month = MONTHS[selectedDate.getUTCMonth()];
-        const day = selectedDate.getUTCDate();
-        return `Launched on ${month} ${day}`;
-      }
-      case 'weekly': {
-        const currentWeekStart = getPSTWeekStart(today);
-        const lastWeekStart = new Date(
-          Date.UTC(
-            currentWeekStart.getUTCFullYear(),
-            currentWeekStart.getUTCMonth(),
-            currentWeekStart.getUTCDate() - 7
-          )
-        );
-        const lastWeekEnd = new Date(
-          Date.UTC(
-            lastWeekStart.getUTCFullYear(),
-            lastWeekStart.getUTCMonth(),
-            lastWeekStart.getUTCDate() + 6
-          )
-        );
-
-        const selectedStr = toDateString(selectedDate);
-        const currentStartStr = toDateString(currentWeekStart);
-        const currentEndStr = toDateString(
-          new Date(
-            Date.UTC(
-              currentWeekStart.getUTCFullYear(),
-              currentWeekStart.getUTCMonth(),
-              currentWeekStart.getUTCDate() + 6
-            )
-          )
-        );
-        const lastStartStr = toDateString(lastWeekStart);
-        const lastEndStr = toDateString(lastWeekEnd);
-
-        if (selectedStr >= currentStartStr && selectedStr <= currentEndStr)
-          return 'Launching This Week';
-        if (selectedStr >= lastStartStr && selectedStr <= lastEndStr) return 'Launched Last Week';
-        return `Launched at Week ${getWeekNumber(selectedDate)}`;
-      }
-      case 'monthly': {
-        const currentMonth = today.getUTCMonth();
-        const currentYear = today.getUTCFullYear();
-        const selectedMonth = selectedDate.getUTCMonth();
-        const selectedYear = selectedDate.getUTCFullYear();
-
-        if (selectedMonth === currentMonth && selectedYear === currentYear)
-          return 'Launching This Month';
-        return `Launched in ${FULL_MONTHS[selectedMonth]} ${selectedYear}`;
-      }
-      default:
-        return 'Launching';
+    const selectedKey = getDateKey(selectedDate);
+    const todayKey = getTodayPSTString();
+    if (viewMode === 'daily') {
+      if (selectedKey === todayKey) return 'Launching Today';
+      const yesterday = new Date(today);
+      yesterday.setUTCDate(today.getUTCDate() - 1);
+      if (selectedKey === getDateKey(yesterday)) return 'Launched Yesterday';
+      const pst = toPST(selectedDate);
+      return `Launched on ${MONTHS[pst.getUTCMonth()]} ${pst.getUTCDate()}`;
+    } else if (viewMode === 'weekly') {
+      const selectedWeekKey = getWeekKey(selectedDate);
+      const currentWeekKey = getWeekKey(today);
+      if (selectedWeekKey === currentWeekKey) return 'Launching This Week';
+      return `Launched at Week ${getWeekNumber(selectedDate)}`;
+    } else {
+      const selectedMonthKey = getMonthKey(selectedDate);
+      const currentMonthKey = getMonthKey(today);
+      if (selectedMonthKey === currentMonthKey) return 'Launching This Month';
+      const pst = toPST(selectedDate);
+      return `Launched in ${FULL_MONTHS[pst.getUTCMonth()]} ${pst.getUTCFullYear()}`;
     }
   };
 
-  const viewModeOptions: { value: ViewMode; label: string }[] = useMemo(() => {
-    const options: { value: ViewMode; label: string }[] = [
-      { value: 'daily', label: 'Daily' },
-      { value: 'weekly', label: 'Weekly' },
-      { value: 'monthly', label: 'Monthly' },
-    ];
-    if (launchPeriod === 'weekly') {
-      return options.filter((opt) => opt.value !== 'daily');
-    }
-    return options;
+  const viewModeOptions = useMemo(() => {
+    const opts: { value: ViewMode; label: string }[] = [{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }];
+    return launchPeriod === 'weekly' ? opts.filter(o => o.value !== 'daily') : opts;
   }, [launchPeriod]);
-
-  const todayStr = toDateString(today);
 
   return (
     <div className="flex flex-col gap-2">
@@ -350,202 +239,53 @@ export const WeekPicker = () => {
         <div className="flex flex-col sm:flex-row sm:items-start pt-1 sm:justify-between gap-1 border-b border-border-secondary px-5 max-sm:px-3">
           <div className="flex items-center justify-start gap-2">
             <span className="text-base font-bold text-text-primary">{formatSelectedDate()}</span>
-            <div className="text-sm text-text-secondary text-left sm:text-right">
-              Voting {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}
-            </div>
+            <div className="text-sm text-text-secondary text-left sm:text-right">Voting {countdown === 'Ended' ? 'ended' : `ends in ${countdown}`}</div>
           </div>
           <div className="flex items-center gap-3 w-fit text-xs sm:text-sm">
-            {viewModeOptions.map((option) => (
-              <button
-                key={option.value}
-                onClick={() => setViewMode(option.value)}
-                className={`py-1 cursor-pointer transition-all duration-200 whitespace-nowrap flex-shrink-0 relative ${
-                  viewMode === option.value
-                    ? 'text-text-primary font-medium'
-                    : 'text-text-secondary'
-                }`}
-              >
-                {option.label}
-                {viewMode === option.value && (
-                  <div className="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-10 h-[3px] bg-text-primary rounded-full" />
-                )}
+            {viewModeOptions.map(opt => (
+              <button key={opt.value} onClick={() => setViewMode(opt.value)} className={`py-1 relative transition-all ${viewMode === opt.value ? 'text-text-primary font-medium' : 'text-text-secondary'}`}>
+                {opt.label}
+                {viewMode === opt.value && <div className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-10 h-[3px] bg-text-primary rounded-full" />}
               </button>
             ))}
           </div>
         </div>
 
         <div className="flex items-center gap-0.5 px-3 h-[32px]">
-          <button
-            onClick={() => scroll('left')}
-            className="p-1.5 max-sm:p-0 rounded-full -mt-1.5 hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
-            aria-label="Scroll left"
-          >
-            <FaChevronLeft className="w-3 h-3 text-text-primary/20" />
-          </button>
-
-          <div
-            ref={scrollRef}
-            className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth flex-1 snap-x snap-mandatory"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {viewMode === 'daily' &&
-              (() => {
-                const monthGroups: { month: string; days: typeof days; isBeforePost: boolean }[] =
-                  [];
-                let currentMonth = '';
-                days.forEach((day) => {
-                  if (day.month !== currentMonth) {
-                    currentMonth = day.month;
-                    monthGroups.push({
-                      month: day.month,
-                      days: [],
-                      isBeforePost: day.isBeforePost,
-                    });
-                  }
-                  monthGroups[monthGroups.length - 1]!.days.push(day);
-                });
-
-                return (
-                  <div className="flex items-center flex-shrink-0">
-                    {monthGroups.map((group) => (
-                      <div key={group.month} className="flex items-center">
-                        <div
-                          className={`sticky left-0 z-10 -mt-2 bg-bg-primary flex items-center pl-1 pr-2 py-1 font-bold text-sm ${group.days.some((day) => day.isToday) ? 'text-text-primary' : 'text-text-muted'}`}
-                        >
-                          {group.month}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          {group.days.map((day, index) => {
-                            const isDisabled = day.isFuture || day.isBeforePost;
-                            const isSelected = isSameDay(day.date, selectedDate) && !isDisabled;
-                            const isCurrent = day.isToday && !isDisabled;
-                            const isPast = toDateString(day.date) < todayStr;
-                            return (
-                              <div
-                                key={`${day.month}-${day.day}-${index}`}
-                                className="flex flex-col items-center justify-start snap-center"
-                              >
-                                <button
-                                  data-selected={isSelected}
-                                  disabled={isDisabled}
-                                  onClick={() => handleDayClick(day)}
-                                  className={`flex flex-col items-center justify-center w-6 h-6 rounded-lg transition-all duration-200 ${
-                                    isDisabled
-                                      ? 'opacity-50 cursor-not-allowed text-text-muted'
-                                      : isCurrent
-                                        ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                                        : isPast
-                                          ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
-                                          : 'text-text-primary hover:bg-bg-hover cursor-pointer'
-                                  } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
-                                >
-                                  <span
-                                    className={`text-sm ${isDisabled ? 'text-text-muted' : isCurrent ? 'text-accent font-medium' : isSelected ? 'text-text-primary font-bold' : 'text-text-primary'}`}
-                                  >
-                                    {day.day}
-                                  </span>
-                                </button>
-                                <span
-                                  className={`w-6 h-[3px] ${isSelected ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-1`}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-
-            {viewMode === 'weekly' &&
-              weeks.map((week) => {
-                const isDisabled = week.isFuture || week.isBeforePost;
-                const isSelected = isSameWeek(selectedDate, week.startDate) && !isDisabled;
-                const isCurrent = week.isCurrentWeek && !isDisabled;
-                const weekEndStr = toDateString(week.endDate);
-                const isPast = weekEndStr < todayStr;
-                return (
-                  <div
-                    key={week.weekNumber}
-                    className={`flex flex-col items-center justify-start snap-center ${isDisabled ? 'opacity-50' : ''}`}
-                  >
-                    <button
-                      data-selected={isSelected}
-                      disabled={isDisabled}
-                      onClick={() => handleWeekClick(week)}
-                      className={`flex flex-col items-center px-1 py-0.5 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
-                        isDisabled
-                          ? 'bg-transparent cursor-not-allowed text-text-muted'
-                          : isCurrent
-                            ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                            : isPast
-                              ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
-                              : 'text-text-primary hover:bg-bg-hover cursor-pointer'
-                      } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
-                    >
-                      <span
-                        className={`text-sm ${isDisabled ? 'text-text-muted' : isCurrent ? 'text-accent font-medium' : isSelected ? 'text-text-primary font-bold' : 'text-text-primary'}`}
-                      >
-                        {week.label}
-                      </span>
-                    </button>
-                    {isSelected && (
-                      <span
-                        className={`w-10 h-[3px] ${isSelected ? 'bg-text-primary' : 'bg-transparent'} rounded-full mt-1`}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-
-            {viewMode === 'monthly' &&
-              months.map((month) => {
-                const isDisabled = month.isFuture || month.isBeforePost;
-                const isSelected = isSameMonth(month.date, selectedDate) && !isDisabled;
-                const isCurrent = month.isCurrentMonth && !isDisabled;
-                const monthStartStr = toDateString(month.date);
-                const isPast = monthStartStr < todayStr;
-                return (
-                  <div
-                    key={`${month.year}-${month.month}`}
-                    className={`flex flex-col items-center justify-start snap-center ${isDisabled ? 'opacity-50' : ''}`}
-                  >
-                    <button
-                      data-selected={isSelected}
-                      disabled={isDisabled}
-                      onClick={() => handleMonthClick(month)}
-                      className={`flex flex-col items-center px-1 py-0.5 rounded-lg transition-all duration-200 flex-shrink-0 min-w-[100px] whitespace-nowrap ${
-                        isDisabled
-                          ? 'cursor-not-allowed text-text-muted'
-                          : isCurrent
-                            ? 'bg-accent/30 text-accent font-medium hover:bg-accent/40 cursor-pointer'
-                            : isPast
-                              ? 'text-text-tertiary opacity-70 hover:bg-bg-hover cursor-pointer'
-                              : 'text-text-primary hover:bg-bg-hover cursor-pointer'
-                      } ${isSelected && !isCurrent ? 'font-bold' : ''}`}
-                    >
-                      <span
-                        className={`text-sm ${isDisabled ? 'text-text-muted' : isCurrent ? 'text-accent font-medium' : isSelected ? 'font-bold' : ''}`}
-                      >
-                        {month.month} {month.year}
-                      </span>
-                    </button>
-                    {isSelected && (
-                      <span className="w-12 h-[3px] bg-text-primary rounded-full mt-1" />
-                    )}
-                  </div>
-                );
-              })}
+          <button onClick={() => scroll('left')} className="p-1.5 opacity-30 hover:opacity-100 transition-opacity"><FaChevronLeft className="w-3 h-3" /></button>
+          <div ref={scrollRef} className="flex gap-2 overflow-x-auto scrollbar-hide flex-1 snap-x snap-mandatory" style={{ scrollbarWidth: 'none' }}>
+            {viewMode === 'daily' && (() => {
+              const groups: { month: string; items: DayData[] }[] = [];
+              days.forEach(d => {
+                if (!groups.length || groups[groups.length - 1]!.month !== d.month) groups.push({ month: d.month, items: [] });
+                groups[groups.length - 1]!.items.push(d);
+              });
+              return groups.map(g => (
+                <div key={g.month} className="flex items-center">
+                  <div className="sticky left-0 z-10 bg-bg-primary px-2 py-1 font-bold text-sm text-text-muted">{g.month}</div>
+                  {g.items.map(d => (
+                    <div key={d.key} className="flex flex-col items-center snap-center">
+                      <button data-selected={getDateKey(selectedDate) === d.key} disabled={d.isFuture || d.isBeforeFirstProduct} onClick={() => setSelectedDate(d.date)} className={`w-8 h-8 rounded-lg text-sm transition-all ${d.isFuture || d.isBeforeFirstProduct ? 'opacity-30 cursor-not-allowed' : d.isToday ? 'bg-accent/20 text-accent font-bold' : getDateKey(selectedDate) === d.key ? 'text-text-primary font-bold' : 'text-text-primary hover:bg-bg-hover'}`}>{d.day}</button>
+                      {getDateKey(selectedDate) === d.key && <span className="w-6 h-[2px] bg-text-primary rounded-full mt-0.5" />}
+                    </div>
+                  ))}
+                </div>
+              ));
+            })()}
+            {viewMode === 'weekly' && weeks.map(w => (
+              <div key={w.key} className={`flex flex-col items-center snap-center ${w.isFuture || w.isBeforeFirstProduct ? 'opacity-30' : ''}`}>
+                <button data-selected={getWeekKey(selectedDate) === w.key} disabled={w.isFuture || w.isBeforeFirstProduct} onClick={() => setSelectedDate(w.startDate)} className={`min-w-[100px] px-2 py-1 rounded-lg text-sm transition-all ${w.isCurrentWeek ? 'bg-accent/20 text-accent font-bold' : getWeekKey(selectedDate) === w.key ? 'text-primary font-bold' : 'text-text-primary hover:bg-bg-hover'}`}>{w.label}</button>
+                {getWeekKey(selectedDate) === w.key && <span className="w-10 h-[2px] bg-text-primary rounded-full mt-0.5" />}
+              </div>
+            ))}
+            {viewMode === 'monthly' && months.map(m => (
+              <div key={m.key} className={`flex flex-col items-center snap-center ${m.isFuture || m.isBeforeFirstProduct ? 'opacity-30' : ''}`}>
+                <button data-selected={getMonthKey(selectedDate) === m.key} disabled={m.isFuture || m.isBeforeFirstProduct} onClick={() => setSelectedDate(m.date)} className={`min-w-[100px] px-2 py-1 rounded-lg text-sm transition-all ${m.isCurrentMonth ? 'bg-accent/20 text-accent font-bold' : getMonthKey(selectedDate) === m.key ? 'text-primary font-bold' : 'text-text-primary hover:bg-bg-hover'}`}>{m.month} {m.year}</button>
+                {getMonthKey(selectedDate) === m.key && <span className="w-10 h-[2px] bg-text-primary rounded-full mt-0.5" />}
+              </div>
+            ))}
           </div>
-
-          <button
-            onClick={() => scroll('right')}
-            className="p-1.5 max-sm:p-0 rounded-full -mt-1.5 hover:bg-bg-hover cursor-pointer transition-colors flex-shrink-0"
-            aria-label="Scroll right"
-          >
-            <FaChevronRight className="w-3 h-3 text-text-primary/20" />
-          </button>
+          <button onClick={() => scroll('right')} className="p-1.5 opacity-30 hover:opacity-100 transition-opacity"><FaChevronRight className="w-3 h-3" /></button>
         </div>
       </div>
     </div>

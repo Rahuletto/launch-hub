@@ -9,7 +9,7 @@ import { Icon } from '../components/Icons';
 import { IoClose } from 'react-icons/io5';
 import { LaunchDatePicker } from '../components/LaunchDatePicker';
 import { ModProductCard, ActionButton, StatusBadge } from '../components/ModProductCard';
-import { localDateToUTCString, getTodayUTC } from '../utils/pst';
+import { localDateToUTCString, getTodayUTC, isFuture } from '../utils/pst';
 
 type AccountProps = {
   username: string;
@@ -61,15 +61,16 @@ export const Account = ({ username }: AccountProps) => {
             const data = await res.json();
             setProducts(data);
           }
-        } catch (error) {}
+        } catch (error) { }
       };
       void refetchProducts();
     });
     return unsubscribe;
   }, [subscribeToProductUpdates, username]);
 
-  const launchedCount = products.filter((p) => p.status === 'launched').length;
-  const scheduledCount = products.filter((p) => p.status === 'scheduled').length;
+  // Derive scheduled/launched from launchDate, not from status field
+  const launchedCount = products.filter((p) => !isFuture(p.launchDate)).length;
+  const scheduledCount = products.filter((p) => p.launchDate && isFuture(p.launchDate)).length;
   const underReviewCount = products.filter(
     (p) => p.status === 'under_review' || p.status === 'action_required'
   ).length;
@@ -240,7 +241,7 @@ export const Account = ({ username }: AccountProps) => {
                         title="Edit"
                         icon={<Icon name="edit" variant="outline" className="w-4 h-4" />}
                       />
-                      {product.status === 'scheduled' && (
+                      {product.launchDate && isFuture(product.launchDate) && (
                         <ActionButton
                           onClick={() => openRescheduleModal(product)}
                           title="Reschedule"
@@ -257,7 +258,7 @@ export const Account = ({ username }: AccountProps) => {
                   ) : undefined
                 }
                 bottomRightContent={
-                  <StatusBadge status={product.status} reviewNotes={product.reviewNotes} />
+                  <StatusBadge status={product.status} launchDate={product.launchDate} reviewNotes={product.reviewNotes} />
                 }
               />
             ))}

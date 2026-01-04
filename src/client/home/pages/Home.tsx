@@ -3,55 +3,76 @@ import { WeekPicker } from '../components/WeekPicker';
 import { ProductCard } from '../components/Product';
 import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { useProducts } from '../context/ProductContext';
-import { useDateRange } from '../context/DatePickerContext';
-import { useLaunchPeriod } from '../context/AppContext';
-import { toDateString, getTodayPSTString, getCurrentWeekStart, getPSTWeekEnd } from '../utils/pst';
+import { useFilterKeys } from '../context/DatePickerContext';
+import {
+  getProductDateKey,
+  getProductWeekKey,
+  getProductMonthKey,
+  isFuture,
+  getWeekKey,
+  getMonthKey,
+  getTodayPSTString,
+} from '../utils/pst';
 
 const ITEMS_PER_PAGE = 10;
 
 export const Home = () => {
   const { products, loading, error } = useProducts();
-  const { dateRange, viewMode } = useDateRange();
-  const launchPeriod = useLaunchPeriod();
+  const { viewMode, selectedDateKey, selectedWeekKey, selectedMonthKey } = useFilterKeys();
   const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
 
   const filteredProducts = useMemo(() => {
-    const todayStr = getTodayPSTString();
-    let rangeStartStr = toDateString(dateRange.start);
-    let rangeEndStr = toDateString(dateRange.end);
-
-    const shouldCapToToday = launchPeriod === 'daily' || viewMode === 'daily';
-
-    if (shouldCapToToday) {
-      rangeEndStr = todayStr < rangeEndStr ? todayStr : rangeEndStr;
-      rangeStartStr = todayStr < rangeStartStr ? todayStr : rangeStartStr;
-    } else if (viewMode === 'monthly') {
-      const currentWeekStart = getCurrentWeekStart();
-      const currentWeekEnd = getPSTWeekEnd(currentWeekStart);
-      rangeEndStr = toDateString(currentWeekEnd);
-    }
+    const todayPSTStr = getTodayPSTString();
+    const todayWeekKey = getWeekKey(new Date());
+    const todayMonthKey = getMonthKey(new Date());
 
     const filtered = products.filter((product) => {
       if (!product.launchDate) return false;
 
-      const launchStr = toDateString(product.launchDate);
-      if (launchStr > rangeEndStr) return false;
+      // Never show future (scheduled) products in the Home feed
+      if (isFuture(product.launchDate)) return false;
 
-      return launchStr >= rangeStartStr && launchStr <= rangeEndStr;
+      switch (viewMode) {
+        case 'daily': {
+          const productDateKey = getProductDateKey(product.launchDate);
+          // Special case: if user selects a future date in picker, show today
+          if (selectedDateKey > todayPSTStr) return productDateKey === todayPSTStr;
+          return productDateKey === selectedDateKey;
+        }
+        case 'weekly': {
+          const productWeekKey = getProductWeekKey(product.launchDate);
+          // Special case: if user selects a future week, show this week
+          if (selectedWeekKey > todayWeekKey) return productWeekKey === todayWeekKey;
+          return productWeekKey === selectedWeekKey;
+        }
+        case 'monthly': {
+          const productMonthKey = getProductMonthKey(product.launchDate);
+          if (productMonthKey !== selectedMonthKey) return false;
+
+          // If looking at current month, cap to current week to avoid leaking the whole month
+          if (selectedMonthKey === todayMonthKey) {
+            const productWeekKey = getProductWeekKey(product.launchDate);
+            return productWeekKey !== null && productWeekKey <= todayWeekKey;
+          }
+
+          // FOR PAST MONTHS (like Dec 2025): Show everything in the month!
+          return true;
+        }
+        default:
+          return false;
+      }
     });
 
     filtered.sort((a, b) => b.upvotes - a.upvotes);
-
     return filtered;
-  }, [products, dateRange, viewMode, launchPeriod]);
+  }, [products, viewMode, selectedDateKey, selectedWeekKey, selectedMonthKey]);
 
   useEffect(() => {
     setDisplayCount(ITEMS_PER_PAGE);
-  }, [dateRange]);
+  }, [selectedDateKey, selectedWeekKey, selectedMonthKey, viewMode]);
 
   const displayedProducts = filteredProducts.slice(0, displayCount);
   const hasMore = displayCount < filteredProducts.length;
-
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const handleLoadMore = useCallback(() => {
@@ -61,22 +82,13 @@ export const Home = () => {
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && hasMore) {
-          handleLoadMore();
-        }
+        if (entries[0]?.isIntersecting && hasMore) handleLoadMore();
       },
       { threshold: 0.1, rootMargin: '100px' }
     );
-
     const currentRef = loadMoreRef.current;
-    if (currentRef) {
-      observer.observe(currentRef);
-    }
-    return () => {
-      if (currentRef) {
-        observer.unobserve(currentRef);
-      }
-    };
+    if (currentRef) observer.observe(currentRef);
+    return () => { if (currentRef) observer.unobserve(currentRef); };
   }, [hasMore, handleLoadMore]);
 
   if (loading) {

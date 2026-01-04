@@ -5,6 +5,34 @@ const PRODUCTS_KEY_PREFIX = 'product:';
 const SUBREDDIT_PRODUCTS_KEY_PREFIX = 'subreddit:products:';
 const USER_PRODUCTS_KEY_PREFIX = 'user:products:';
 
+/**
+ * Check if a launch date is in the future using PST timezone.
+ * Used to determine if a product should be 'scheduled' or 'launched'.
+ */
+export const isLaunchDateInFuture = (launchDate: string): boolean => {
+  const now = getPSTNow();
+  const launch = new Date(launchDate);
+
+  if (Number.isNaN(launch.getTime())) {
+    return false;
+  }
+
+  const launchDateStr = toDateString(launch);
+  const nowStr = toDateString(now);
+
+  return launchDateStr > nowStr;
+};
+
+/**
+ * Determine the correct status for a product based on its launch date.
+ */
+export const determineProductStatus = (launchDate: string | undefined): 'scheduled' | 'launched' => {
+  if (!launchDate) {
+    return 'launched';
+  }
+  return isLaunchDateInFuture(launchDate) ? 'scheduled' : 'launched';
+};
+
 const getProductKey = (id: string): string => `${PRODUCTS_KEY_PREFIX}${id}`;
 
 const getSubredditProductsKey = (subredditName: string): string =>

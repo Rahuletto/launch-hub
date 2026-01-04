@@ -2,18 +2,21 @@ import { useState, useEffect, useMemo } from 'react';
 import { HiPlus, HiChevronDown } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
 import { BsHash } from 'react-icons/bs';
-import { useApp, useTags, useSubreddit } from '../../context/AppContext';
+import { useApp, useTags } from '../../context/AppContext';
+import { useAllProducts, useProducts } from '../../context/ProductContext';
 import { useShowToast } from '../../utils/toast';
-import { ProductData } from '../../../../shared/types/api';
 import { Icon } from '../../components/Icons';
 import { TagsTabProps } from './types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const { refetchSettings } = useApp();
-  const subredditName = useSubreddit();
   const showToast = useShowToast();
   const { all: allTags } = useTags();
+  // Use unified ProductContext instead of separate fetch
+  const { allProducts, launchedProducts } = useAllProducts();
+  const { refresh } = useProducts();
+
   const [availableTags, setAvailableTags] = useState<string[]>(allTags);
   const [newTag, setNewTag] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
@@ -21,7 +24,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const [editValue, setEditValue] = useState('');
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
   const [mergeInto, setMergeInto] = useState('');
-  const [products, setProducts] = useState<ProductData[]>([]);
   const [deleteConfirmTag, setDeleteConfirmTag] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [editingSuggestion, setEditingSuggestion] = useState<string | null>(null);
@@ -34,26 +36,12 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     setAvailableTags(allTags);
   }, [allTags]);
 
-  useEffect(() => {
-    if (!subredditName) return;
-    const fetchProducts = async () => {
-      try {
-        const res = await fetch('/api/mod/products');
-        if (res.ok) {
-          const data = await res.json();
-          const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
-          setProducts(launchedOnly);
-        }
-      } catch (err) {}
-    };
-    void fetchProducts();
-  }, [subredditName]);
-
+  // Use ALL products (including scheduled) for suggestions - user might have set tags on future launches
   const otherSubtags = useMemo(() => {
     const officialSet = new Set(availableTags.map((t) => t.toLowerCase()));
     const suggestions = new Map<string, number>();
 
-    for (const product of products) {
+    for (const product of allProducts) {
       for (const tag of product.tags || []) {
         if (!officialSet.has(tag.toLowerCase())) {
           suggestions.set(tag, (suggestions.get(tag) || 0) + 1);
@@ -64,10 +52,11 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     return Array.from(suggestions.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
-  }, [products, availableTags]);
+  }, [allProducts, availableTags]);
 
+  // Use launched products for counting (visible items)
   const getTagCount = (tag: string) => {
-    return products.filter((p) => p.tags?.includes(tag)).length;
+    return launchedProducts.filter((p) => p.tags?.includes(tag)).length;
   };
 
   const handleAddTag = async () => {
@@ -239,7 +228,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
 
     try {
       const lowerSuggestion = editingSuggestion.toLowerCase();
-      const productsToUpdate = products.filter((p) =>
+      const productsToUpdate = allProducts.filter((p) =>
         p.tags?.some((t) => t.toLowerCase() === lowerSuggestion)
       );
       for (const product of productsToUpdate) {
@@ -253,13 +242,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
         });
       }
 
-      const res = await fetch('/api/mod/products');
-      if (res.ok) {
-        const data = await res.json();
-        const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
-        setProducts(launchedOnly);
-      }
-
+      await refresh();
       showToast('Subtag Renamed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename subtag');
@@ -273,7 +256,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const handleDeleteSubtag = async (subtag: string) => {
     setLoading(subtag);
     try {
-      const productsToUpdate = products.filter((p) => p.tags?.includes(subtag));
+      const productsToUpdate = allProducts.filter((p) => p.tags?.includes(subtag));
       for (const product of productsToUpdate) {
         const updatedTags = (product.tags || []).filter((t) => t !== subtag);
         await fetch(`/api/products/${product.id}`, {
@@ -283,13 +266,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
         });
       }
 
-      const res = await fetch('/api/mod/products');
-      if (res.ok) {
-        const data = await res.json();
-        const relevantProducts = data.filter((p: ProductData) => p.status === 'launched');
-        setProducts(relevantProducts);
-      }
-
+      await refresh();
       showToast('Subtag Removed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete subtag');
@@ -303,7 +280,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
 
     try {
       const lowerSuggestion = mergeSuggestion.toLowerCase();
-      const productsToUpdate = products.filter((p) =>
+      const productsToUpdate = allProducts.filter((p) =>
         p.tags?.some((t) => t.toLowerCase() === lowerSuggestion)
       );
       for (const product of productsToUpdate) {
@@ -320,13 +297,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
         });
       }
 
-      const res = await fetch('/api/mod/products');
-      if (res.ok) {
-        const data = await res.json();
-        const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
-        setProducts(launchedOnly);
-      }
-
+      await refresh();
       showToast('Subtag Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge subtag');
@@ -372,9 +343,8 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
             {availableTags.map((tag, index) => (
               <div
                 key={tag}
-                className={`flex items-center justify-between py-2 px-3 ${
-                  index !== availableTags.length - 1 ? 'border-b border-border-secondary' : ''
-                }`}
+                className={`flex items-center justify-between py-2 px-3 ${index !== availableTags.length - 1 ? 'border-b border-border-secondary' : ''
+                  }`}
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <BsHash className="w-4 h-4 text-text-tertiary flex-shrink-0" />
@@ -453,9 +423,8 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                   {otherSubtags.map((subtag, index) => (
                     <div
                       key={subtag.name}
-                      className={`flex items-center justify-between py-2 px-3 ${
-                        index !== otherSubtags.length - 1 ? 'border-b border-border-secondary' : ''
-                      } bg-bg-primary`}
+                      className={`flex items-center justify-between py-2 px-3 ${index !== otherSubtags.length - 1 ? 'border-b border-border-secondary' : ''
+                        } bg-bg-primary`}
                     >
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         <BsHash className="w-4 h-4 text-text-tertiary flex-shrink-0" />

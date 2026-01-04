@@ -4,6 +4,7 @@ import { useOpenProductModal } from '../context/ModalContext';
 import { useLaunchPeriod, useCategories, useTags } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { formatLaunchDate } from '../utils/formatLaunchDate';
+import { isFuture } from '../utils/pst';
 import { ProductData } from '../../../shared/types/api';
 import { FiExternalLink, FiCalendar, FiTriangle } from 'react-icons/fi';
 import { HiOutlineUser } from 'react-icons/hi';
@@ -154,11 +155,10 @@ export const ActionButton = ({ onClick, title, icon, variant = 'default' }: Acti
       e.stopPropagation();
       onClick();
     }}
-    className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
-      variant === 'danger'
-        ? 'text-text-tertiary hover:text-error hover:bg-error/10'
-        : 'text-text-tertiary hover:text-accent hover:bg-bg-hover'
-    }`}
+    className={`p-1.5 rounded-lg cursor-pointer transition-colors ${variant === 'danger'
+      ? 'text-text-tertiary hover:text-error hover:bg-error/10'
+      : 'text-text-tertiary hover:text-accent hover:bg-bg-hover'
+      }`}
     title={title}
   >
     {icon}
@@ -167,12 +167,17 @@ export const ActionButton = ({ onClick, title, icon, variant = 'default' }: Acti
 
 export const StatusBadge = ({
   status,
+  launchDate,
   reviewNotes,
 }: {
   status: ProductData['status'];
+  launchDate?: string;
   reviewNotes?: string;
 }) => {
-  if (status === 'scheduled') {
+  // Derive "Scheduled" from launch date being in the future, not from status field
+  const isScheduled = launchDate ? isFuture(launchDate) : false;
+
+  if (isScheduled) {
     return (
       <span className="inline-block px-2.5 py-0.5 bg-orange-100 text-orange-600 text-xs font-medium rounded-full">
         Scheduled

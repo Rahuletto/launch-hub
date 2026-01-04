@@ -1,18 +1,20 @@
 import { useState, useEffect, useMemo } from 'react';
 import { HiPlus, HiChevronDown } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
-import { useApp, useCategories, useSubreddit } from '../../context/AppContext';
+import { useApp, useCategories } from '../../context/AppContext';
+import { useAllProducts, useProducts } from '../../context/ProductContext';
 import { useShowToast } from '../../utils/toast';
-import { ProductData } from '../../../../shared/types/api';
 import { Icon } from '../../components/Icons';
 import { CategoriesTabProps } from './types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) => {
   const { refetchSettings } = useApp();
-  const subredditName = useSubreddit();
   const showToast = useShowToast();
   const { all: allCategories } = useCategories();
+  const { allProducts, launchedProducts } = useAllProducts();
+  const { refresh } = useProducts();
+
   const [availableCategories, setAvailableCategories] = useState<string[]>(allCategories);
   const [newCategory, setNewCategory] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
@@ -20,7 +22,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const [editValue, setEditValue] = useState('');
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
   const [mergeInto, setMergeInto] = useState('');
-  const [products, setProducts] = useState<ProductData[]>([]);
   const [deleteConfirmCategory, setDeleteConfirmCategory] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [editingSuggestion, setEditingSuggestion] = useState<string | null>(null);
@@ -33,26 +34,12 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     setAvailableCategories(allCategories);
   }, [allCategories]);
 
-  useEffect(() => {
-    if (!subredditName) return;
-    const fetchProducts = async () => {
-      try {
-        const res = await fetch('/api/mod/products');
-        if (res.ok) {
-          const data = await res.json();
-          const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
-          setProducts(launchedOnly);
-        }
-      } catch (err) {}
-    };
-    void fetchProducts();
-  }, [subredditName]);
-
+  // Use ALL products (including scheduled) for suggestions - user might have set categories on future launches
   const otherSubcategories = useMemo(() => {
     const officialSet = new Set(availableCategories.map((c) => c.toLowerCase()));
     const suggestions = new Map<string, number>();
 
-    for (const product of products) {
+    for (const product of allProducts) {
       if (product.genre && !officialSet.has(product.genre.toLowerCase())) {
         suggestions.set(product.genre, (suggestions.get(product.genre) || 0) + 1);
       }
@@ -61,10 +48,11 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     return Array.from(suggestions.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
-  }, [products, availableCategories]);
+  }, [allProducts, availableCategories]);
 
+  // Use launched products for counting (visible items)
   const getCategoryCount = (category: string) => {
-    return products.filter((p) => p.genre === category).length;
+    return launchedProducts.filter((p) => p.genre === category).length;
   };
 
   const handleAddCategory = async () => {
@@ -238,7 +226,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
 
     try {
       const lowerSuggestion = editingSuggestion.toLowerCase();
-      const productsToUpdate = products.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
+      const productsToUpdate = allProducts.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
       for (const product of productsToUpdate) {
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
@@ -247,12 +235,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         });
       }
 
-      const res = await fetch('/api/mod/products');
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data);
-      }
-
+      await refresh();
       showToast('Subcategory Renamed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename subcategory');
@@ -266,7 +249,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const handleDeleteSubcategory = async (subcategory: string) => {
     setLoading(subcategory);
     try {
-      const productsToUpdate = products.filter((p) => p.genre === subcategory);
+      const productsToUpdate = allProducts.filter((p) => p.genre === subcategory);
       for (const product of productsToUpdate) {
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
@@ -275,13 +258,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         });
       }
 
-      const res = await fetch('/api/mod/products');
-      if (res.ok) {
-        const data = await res.json();
-        const relevantProducts = data.filter((p: ProductData) => p.status === 'launched');
-        setProducts(relevantProducts);
-      }
-
+      await refresh();
       showToast('Subcategory Removed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete subcategory');
@@ -295,7 +272,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
 
     try {
       const lowerSuggestion = mergeSuggestion.toLowerCase();
-      const productsToUpdate = products.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
+      const productsToUpdate = allProducts.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
       for (const product of productsToUpdate) {
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
@@ -304,12 +281,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         });
       }
 
-      const res = await fetch('/api/mod/products');
-      if (res.ok) {
-        const data = await res.json();
-        setProducts(data);
-      }
-
+      await refresh();
       showToast('Subcategory Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge subcategory');
@@ -355,9 +327,8 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
             {availableCategories.map((cat, index) => (
               <div
                 key={cat}
-                className={`flex items-center justify-between py-2 px-3 ${
-                  index !== availableCategories.length - 1 ? 'border-b border-border-secondary' : ''
-                }`}
+                className={`flex items-center justify-between py-2 px-3 ${index !== availableCategories.length - 1 ? 'border-b border-border-secondary' : ''
+                  }`}
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <Icon
@@ -440,11 +411,10 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                   {otherSubcategories.map((subcategory, index) => (
                     <div
                       key={subcategory.name}
-                      className={`flex items-center justify-between py-2 px-3 ${
-                        index !== otherSubcategories.length - 1
-                          ? 'border-b border-border-secondary'
-                          : ''
-                      } bg-bg-primary`}
+                      className={`flex items-center justify-between py-2 px-3 ${index !== otherSubcategories.length - 1
+                        ? 'border-b border-border-secondary'
+                        : ''
+                        } bg-bg-primary`}
                     >
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         <Icon

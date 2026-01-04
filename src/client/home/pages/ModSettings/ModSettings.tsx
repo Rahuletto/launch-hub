@@ -112,7 +112,7 @@ export const ModSettings = () => {
   useEffect(() => {
     if (activeTab !== 'manage-listings') return;
 
-    const launchedCount = allProducts.filter((p) => p.status === 'launched').length;
+    const launchedCount = allProducts.filter((p) => p.launchDate && !isFuture(p.launchDate)).length;
     const hasMoreListings = listingDisplayCount < launchedCount;
     if (!hasMoreListings) return;
 
@@ -551,9 +551,9 @@ export const ModSettings = () => {
           .map((p) =>
             p.id === productId
               ? {
-                  ...p,
-                  reports: (p.reports ?? []).filter((r) => r.id !== reportId),
-                }
+                ...p,
+                reports: (p.reports ?? []).filter((r) => r.id !== reportId),
+              }
               : p
           )
           .filter((p) => (p.reports?.length ?? 0) > 0)
@@ -675,11 +675,10 @@ export const ModSettings = () => {
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-[3px] -mb-px ${
-                        activeTab === tab.id
+                      className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-[3px] -mb-px ${activeTab === tab.id
                           ? 'border-text-primary text-text-primary'
                           : 'border-transparent text-text-secondary hover:text-text-primary'
-                      }`}
+                        }`}
                     >
                       {tab.label}
                     </button>
