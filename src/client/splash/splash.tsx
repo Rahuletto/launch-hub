@@ -142,8 +142,19 @@ const SplashContent = () => {
 // Wrapper that waits for app data before showing DatePickerProvider
 const DatePickerWrapper = ({ children }: { children: React.ReactNode }) => {
   const launchPeriod = useLaunchPeriod();
+
+  // Use a key to force re-mount when launchPeriod changes from null to actual value
+  // This ensures the correct initial viewMode is set (daily if available, otherwise weekly)
   const initialViewMode = launchPeriod === 'daily' ? 'daily' : 'weekly';
-  return <DatePickerProvider initialViewMode={initialViewMode}>{children}</DatePickerProvider>;
+
+  // Key changes when launchPeriod becomes available, causing a re-mount with correct initialViewMode
+  const providerKey = launchPeriod ?? 'loading';
+
+  return (
+    <DatePickerProvider key={providerKey} initialViewMode={initialViewMode}>
+      {children}
+    </DatePickerProvider>
+  );
 };
 
 export const Splash = () => {

@@ -121,10 +121,12 @@ export const formatProductDate = (
   period: 'daily' | 'weekly'
 ): string => {
   if (period === 'weekly') {
-    const num = getWeekNumber(date);
-    const d = toPST(date);
-    const yr = d.getUTCFullYear();
-    return `Week ${num}, ${yr}`;
+    const weekKey = getWeekKey(date); // e.g., "2026-W01"
+    if (!weekKey) return '';
+    // Extract year and week from the key format "YYYY-WXX"
+    const [year, weekPart] = weekKey.split('-W');
+    const num = parseInt(weekPart || '0', 10);
+    return `Week ${num}, ${year}`;
   }
   return formatPSTDate(date);
 };

@@ -121,7 +121,7 @@ export const ModProductCard = ({
           <span className="flex items-center gap-1">
             <FiCalendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span className="text-xs sm:text-sm">
-              {formatProductDate(product.launchDate, launchPeriod)}
+              {formatProductDate(product.launchDate, launchPeriod ?? 'weekly')}
             </span>
           </span>
           {showAuthorLink && (

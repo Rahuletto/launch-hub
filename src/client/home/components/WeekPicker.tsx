@@ -56,7 +56,16 @@ const generateWeeks = (today: Date, earliestLaunchDate: Date | null): WeekData[]
   const weeks: WeekData[] = [];
   const currentWeekKey = getWeekKey(today);
   const startOfCurrentWeek = getPSTWeekStart(today);
-  const earliestWeekKey = (earliestLaunchDate && isValid(earliestLaunchDate)) ? getWeekKey(earliestLaunchDate) : null;
+
+  // Calculate padded earliest week key - allow 1 week before the earliest product
+  let paddedEarliestWeekKey: string | null = null;
+  if (earliestLaunchDate && isValid(earliestLaunchDate)) {
+    const earliestStart = getPSTWeekStart(earliestLaunchDate);
+    // Go back 1 week for padding
+    const paddedStart = new Date(earliestStart);
+    paddedStart.setUTCDate(paddedStart.getUTCDate() - 7);
+    paddedEarliestWeekKey = getWeekKey(paddedStart);
+  }
 
   // Calculate how many weeks to go back - use a safer calculation
   let pastWeeks = 12;
@@ -75,9 +84,9 @@ const generateWeeks = (today: Date, earliestLaunchDate: Date | null): WeekData[]
     const weekKey = getWeekKey(weekStart);
     const weekNum = getWeekNumber(weekStart);
 
-    // A week is "before first product" only if earliestWeekKey exists AND this week's key is strictly less
+    // A week is "before first product" if it's before the padded earliest week (1 week buffer)
     // Use string comparison which works correctly for YYYY-Www format
-    const isBeforeFirstProduct = earliestWeekKey ? (weekKey < earliestWeekKey) : false;
+    const isBeforeFirstProduct = paddedEarliestWeekKey ? (weekKey < paddedEarliestWeekKey) : false;
 
     weeks.push({
       key: weekKey,
@@ -253,6 +262,41 @@ export const WeekPicker = () => {
     const opts: { value: ViewMode; label: string }[] = [{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }];
     return launchPeriod === 'weekly' ? opts.filter(o => o.value !== 'daily') : opts;
   }, [launchPeriod]);
+
+  // Show skeleton while launchPeriod is loading
+  if (launchPeriod === null) {
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1 border-b border-border-secondary">
+          <div className="flex flex-col sm:flex-row sm:items-start py-1 sm:justify-between gap-1 border-b border-border-secondary px-5 max-sm:px-3">
+            <div className="flex items-center justify-start gap-2">
+              {/* Match "Launching This Week" text size */}
+              <span className="text-base font-bold text-transparent bg-bg-tertiary rounded animate-pulse">Launching This Week</span>
+              {/* Match "Voting ends in Xh Xm" text size */}
+              <div className="text-sm text-transparent bg-bg-tertiary rounded animate-pulse">Voting ends in 14h 2m</div>
+            </div>
+            <div className="flex items-center gap-3 w-fit text-xs sm:text-sm">
+              {/* Match viewMode buttons */}
+              <span className="py-1 text-transparent bg-bg-tertiary rounded animate-pulse">Weekly</span>
+              <span className="py-1 text-transparent bg-bg-tertiary rounded animate-pulse">Monthly</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-0.5 px-3 h-[32px]">
+            <div className="p-1.5 opacity-30"><FaChevronLeft className="w-3 h-3" /></div>
+            <div className="flex items-center gap-2 flex-1 h-full">
+              {/* Match week button sizes */}
+              <span className="min-w-[100px] px-2 py-1 text-sm text-transparent bg-bg-tertiary rounded-lg animate-pulse">Week 52</span>
+              <span className="min-w-[100px] px-2 py-1 text-sm text-transparent bg-bg-tertiary rounded-lg animate-pulse">Week 1</span>
+              <span className="min-w-[100px] px-2 py-1 text-sm text-transparent bg-bg-tertiary rounded-lg animate-pulse">Week 2</span>
+              <span className="min-w-[100px] px-2 py-1 text-sm text-transparent bg-bg-tertiary rounded-lg animate-pulse">Week 3</span>
+            </div>
+            <div className="p-1.5 opacity-30"><FaChevronRight className="w-3 h-3" /></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2">

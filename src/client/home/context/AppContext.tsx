@@ -142,23 +142,23 @@ export const AppProvider = ({ children }: AppProviderProps) => {
         setData((prev) =>
           prev
             ? {
-                ...prev,
-                launchPeriod: postSettings.launchPeriod,
-                postTitle: postSettings.title,
-                effectiveCategories: postSettings.effectiveCategories,
-                effectiveTags: postSettings.effectiveTags,
-                allCategories:
-                  postSettings.allCategories?.length > 0
-                    ? postSettings.allCategories
-                    : prev.allCategories,
-                allTags: postSettings.allTags?.length > 0 ? postSettings.allTags : prev.allTags,
-                enabledCategories: postSettings.enabledCategories,
-                enabledTags: postSettings.enabledTags,
-              }
+              ...prev,
+              launchPeriod: postSettings.launchPeriod,
+              postTitle: postSettings.title,
+              effectiveCategories: postSettings.effectiveCategories,
+              effectiveTags: postSettings.effectiveTags,
+              allCategories:
+                postSettings.allCategories?.length > 0
+                  ? postSettings.allCategories
+                  : prev.allCategories,
+              allTags: postSettings.allTags?.length > 0 ? postSettings.allTags : prev.allTags,
+              enabledCategories: postSettings.enabledCategories,
+              enabledTags: postSettings.enabledTags,
+            }
             : null
         );
       }
-    } catch (err) {}
+    } catch (err) { }
   };
 
   return (
@@ -189,9 +189,9 @@ export const useSubreddit = () => {
   return data?.subredditName ?? null;
 };
 
-export const useLaunchPeriod = () => {
+export const useLaunchPeriod = (): LaunchPeriod | null => {
   const { data } = useApp();
-  return data?.launchPeriod ?? 'weekly';
+  return data?.launchPeriod ?? null;
 };
 
 export const useCategories = () => {
