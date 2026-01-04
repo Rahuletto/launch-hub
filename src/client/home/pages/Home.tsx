@@ -5,7 +5,7 @@ import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { useProducts } from '../context/ProductContext';
 import { useDateRange } from '../context/DatePickerContext';
 import { useLaunchPeriod } from '../context/AppContext';
-import { toDateString, getTodayString, getCurrentWeekStart, getWeekEnd } from '../utils/date';
+import { toDateString, getTodayPSTString, getCurrentWeekStart, getPSTWeekEnd } from '../utils/pst';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -16,7 +16,7 @@ export const Home = () => {
   const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
 
   const filteredProducts = useMemo(() => {
-    const todayStr = getTodayString();
+    const todayStr = getTodayPSTString();
     let rangeStartStr = toDateString(dateRange.start);
     let rangeEndStr = toDateString(dateRange.end);
 
@@ -27,7 +27,7 @@ export const Home = () => {
       rangeStartStr = todayStr < rangeStartStr ? todayStr : rangeStartStr;
     } else if (viewMode === 'monthly') {
       const currentWeekStart = getCurrentWeekStart();
-      const currentWeekEnd = getWeekEnd(currentWeekStart);
+      const currentWeekEnd = getPSTWeekEnd(currentWeekStart);
       rangeEndStr = toDateString(currentWeekEnd);
     }
 

@@ -9,7 +9,7 @@ import { Icon } from '../components/Icons';
 import { IoClose } from 'react-icons/io5';
 import { LaunchDatePicker } from '../components/LaunchDatePicker';
 import { ModProductCard, ActionButton, StatusBadge } from '../components/ModProductCard';
-import { localDateToUTCString, getTodayUTC } from '../utils/date';
+import { localDateToUTCString, getTodayUTC } from '../utils/pst';
 
 type AccountProps = {
   username: string;

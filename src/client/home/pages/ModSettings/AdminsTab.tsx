@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 type AdminsTabProps = {
   admins: string[];
+  installer: string | null | undefined;
   newUsername: string;
   setNewUsername: (value: string) => void;
   adding: boolean;
@@ -13,6 +14,7 @@ type AdminsTabProps = {
 
 export const AdminsTab = ({
   admins,
+  installer,
   newUsername,
   setNewUsername,
   adding,
@@ -32,6 +34,8 @@ export const AdminsTab = ({
       setAdminToRemove(null);
     }
   };
+
+  const isInstaller = (admin: string) => installer?.toLowerCase() === admin.toLowerCase();
 
   return (
     <div className="flex flex-col gap-4">
@@ -68,10 +72,23 @@ export const AdminsTab = ({
               key={admin}
               className="flex items-center justify-between p-3 bg-bg-secondary rounded-lg"
             >
-              <span className="text-sm font-medium">u/{admin}</span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">u/{admin}</span>
+                {isInstaller(admin) && (
+                  <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full">
+                    Installer
+                  </span>
+                )}
+              </div>
               <button
                 onClick={() => setAdminToRemove(admin)}
-                className="p-2 hover:bg-error/10 rounded-lg cursor-pointer text-text-muted hover:text-error"
+                disabled={isInstaller(admin)}
+                className={`p-2 rounded-lg cursor-pointer ${
+                  isInstaller(admin)
+                    ? 'opacity-30 cursor-not-allowed'
+                    : 'hover:bg-error/10 text-text-muted hover:text-error'
+                }`}
+                title={isInstaller(admin) ? 'Cannot remove the installer' : 'Remove admin'}
               >
                 <Icon name="delete" variant="fill" className="w-4 h-4" />
               </button>

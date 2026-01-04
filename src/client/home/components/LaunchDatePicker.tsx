@@ -1,7 +1,13 @@
 import DatePicker from 'react-datepicker';
-import { startOfWeek, endOfWeek, getWeek, isSameWeek } from 'date-fns';
+import { getWeek, isSameWeek } from 'date-fns';
 import 'react-datepicker/dist/react-datepicker.css';
-import { formatDateRange, toDisplayDate } from '../utils/date';
+import {
+  getPSTWeekStart,
+  getPSTWeekEnd,
+  formatPSTDateRange,
+  formatPSTDate,
+  getTodayUTC,
+} from '../utils/pst';
 
 type LaunchDatePickerProps = {
   value: Date | null;
@@ -25,8 +31,8 @@ export const LaunchDatePicker = ({
     }
 
     if (isWeekly) {
-      const weekStart = startOfWeek(date, { weekStartsOn: 1 });
-      const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
+      const weekStart = getPSTWeekStart(date);
+      const weekEnd = getPSTWeekEnd(date);
       onChange(weekStart, weekStart, weekEnd);
     } else {
       onChange(date);
@@ -36,12 +42,9 @@ export const LaunchDatePicker = ({
   const getDisplayText = () => {
     if (!value) return '';
     if (isWeekly) {
-      const weekNum = getWeek(value, { weekStartsOn: 1 });
-      const weekStart = startOfWeek(value, { weekStartsOn: 1 });
-      const weekEnd = endOfWeek(value, { weekStartsOn: 1 });
-      return `Week ${weekNum} (${formatDateRange(weekStart, weekEnd)})`;
+      return `Week ${getWeek(value, { weekStartsOn: 1 })} (${formatPSTDateRange(value)})`;
     }
-    return toDisplayDate(value);
+    return formatPSTDate(value);
   };
 
   return (
@@ -54,7 +57,7 @@ export const LaunchDatePicker = ({
           showWeekPicker={isWeekly}
           showWeekNumbers={isWeekly}
           calendarStartDay={1}
-          minDate={minDate ?? new Date()}
+          minDate={minDate ?? getTodayUTC()}
           dayClassName={(date) => {
             if (!isWeekly || !value) return '';
             return isSameWeek(date, value, { weekStartsOn: 1 })
@@ -77,6 +80,9 @@ export const LaunchDatePicker = ({
         <div className="bg-accent/10 rounded-lg p-3">
           <p className="text-sm text-text-secondary">
             <span className="font-semibold">Scheduled launch:</span> {getDisplayText()}
+          </p>
+          <p className="text-xs text-text-muted mt-1">
+            The voting window starts at 12:01 AM PST and closes at 12:00 AM PST
           </p>
         </div>
       )}

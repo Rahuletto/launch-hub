@@ -80,6 +80,7 @@ export type SubredditSettings = {
   categories: string[];
   tags: string[];
   admins: string[];
+  installer: string | null;
   updatedAt: string;
 };
 

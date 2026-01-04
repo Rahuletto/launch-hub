@@ -10,8 +10,7 @@ import {
 } from '../context/AppContext';
 import { useProducts } from '../context/ProductContext';
 import { useShowToast } from '../utils/toast';
-import { parsePSTDate } from '../utils/pst';
-import { localDateToUTCString, getTodayUTC } from '../utils/date';
+import { parsePSTDate, localDateToUTCString, getTodayUTC } from '../utils/pst';
 import { HiChevronRight, HiChevronLeft, HiCheck, HiChevronDown } from 'react-icons/hi';
 import { DevvitImagePicker } from '../components/DevvitImagePicker';
 import { DevvitMultiImagePicker } from '../components/DevvitMultiimagePicker';

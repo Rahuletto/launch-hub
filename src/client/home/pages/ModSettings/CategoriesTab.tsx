@@ -43,9 +43,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
           const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
           setProducts(launchedOnly);
         }
-      } catch (err) {
-        
-      }
+      } catch (err) {}
     };
     void fetchProducts();
   }, [subredditName]);
@@ -479,7 +477,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                           </div>
                         ) : (
                           <span className="text-sm truncate text-text-primary">
-                            Other - {subcategory.name}
+                            Others - {subcategory.name}
                           </span>
                         )}
                       </div>

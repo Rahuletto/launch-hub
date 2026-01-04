@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { navigateTo } from '@devvit/web/client';
 import { useOpenProductModal } from '../context/ModalContext';
-import { useLaunchPeriod } from '../context/AppContext';
+import { useLaunchPeriod, useCategories, useTags } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { formatLaunchDate } from '../utils/formatLaunchDate';
 import { ProductData } from '../../../shared/types/api';
@@ -27,6 +27,25 @@ export const ModProductCard = ({
   const openProductModal = useOpenProductModal();
   const launchPeriod = useLaunchPeriod();
   const navigate = useNavigate();
+  const { effective: officialCategories } = useCategories();
+  const { effective: officialTags } = useTags();
+
+  const isKnownCategory = officialCategories.some(
+    (cat) => cat.toLowerCase() === product.genre?.toLowerCase()
+  );
+
+  const displayGenre = !product.genre
+    ? null
+    : isKnownCategory
+      ? product.genre
+      : `Others - ${product.genre}`;
+
+  const otherTags = (product.tags || []).filter(
+    (tag) => !officialTags.some((ot) => ot.toLowerCase() === tag.toLowerCase())
+  );
+  const officialTagsOnly = (product.tags || []).filter((tag) =>
+    officialTags.some((ot) => ot.toLowerCase() === tag.toLowerCase())
+  );
 
   return (
     <div
@@ -70,19 +89,24 @@ export const ModProductCard = ({
           <p className="text-sm text-text-secondary truncate">{product.description}</p>
 
           <div className="flex items-center gap-2 overflow-hidden whitespace-nowrap">
-            {product.genre && (
+            {displayGenre && (
               <span className="flex items-center gap-1 text-xs text-text-tertiary">
                 <Icon name="view-grid" variant="outline" className="w-3 h-3 flex-shrink-0" />
-                <span className="truncate max-w-[100px]">{product.genre}</span>
+                <span className="truncate max-w-[100px]">{displayGenre}</span>
               </span>
             )}
-            {product.tags?.slice(0, 3).map((tag) => (
+            {officialTagsOnly.slice(0, 3).map((tag) => (
               <span key={tag} className="text-xs text-text-tertiary">
                 #{tag}
               </span>
             ))}
-            {(product.tags?.length ?? 0) > 3 && (
-              <span className="text-xs text-text-muted">+{(product.tags?.length ?? 0) - 3}</span>
+            {(officialTagsOnly.length ?? 0) > 3 && (
+              <span className="text-xs text-text-muted">+{(officialTagsOnly.length ?? 0) - 3}</span>
+            )}
+            {otherTags.length > 0 && (
+              <span className="text-xs text-text-muted">
+                +{otherTags.length} other{otherTags.length > 1 ? 's' : ''}
+              </span>
             )}
           </div>
         </div>

@@ -10,14 +10,14 @@ import { HiMenu } from 'react-icons/hi';
 import {
   MONTHS,
   toDateString,
-  getTodayString,
-  getWeekStart,
+  getTodayPSTString,
+  getPSTWeekStart,
+  getPSTWeekEnd,
+  formatPSTDateRange,
   getWeekNumber,
-  getWeekEnd,
-  formatDateRange,
   formatWeekLabel,
   filterLaunchedProducts,
-} from '../home/utils/date';
+} from '../home/utils/pst';
 
 type SplashProduct = {
   id: string;
@@ -37,8 +37,8 @@ const PAST_WEEKS = 4;
 
 const generateWeeks = (today: Date, postCreatedAt: Date) => {
   const weeks = [];
-  const startOfCurrentWeek = getWeekStart(today);
-  const startOfPostWeek = getWeekStart(postCreatedAt);
+  const startOfCurrentWeek = getPSTWeekStart(today);
+  const startOfPostWeek = getPSTWeekStart(postCreatedAt);
 
   const msInWeek = 7 * 24 * 60 * 60 * 1000;
   const weeksSincePost = Math.ceil((today.getTime() - startOfPostWeek.getTime()) / msInWeek);
@@ -61,7 +61,7 @@ const generateWeeks = (today: Date, postCreatedAt: Date) => {
       startDate: weekStart,
       endDate: weekEnd,
       label: formatWeekLabel(weekStart),
-      dateRange: formatDateRange(weekStart, weekEnd),
+      dateRange: formatPSTDateRange(weekStart),
       isFuture,
       isCurrentWeek,
       isBeforePost,
@@ -254,7 +254,7 @@ const WeekPicker = ({
   const weeks = useMemo(() => generateWeeks(today, postDate), [today, postDate]);
   const days = useMemo(() => generateDays(today, postDate), [today, postDate]);
 
-  const todayStr = getTodayString();
+  const todayStr = getTodayPSTString();
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -271,7 +271,7 @@ const WeekPicker = ({
   }, [viewMode]);
 
   const formatSelectedDate = () => {
-    const currentWeekStart = getWeekStart(today);
+    const currentWeekStart = getPSTWeekStart(today);
     const lastWeekStart = new Date(
       Date.UTC(
         currentWeekStart.getUTCFullYear(),
@@ -521,8 +521,8 @@ export const Splash = () => {
           const allProducts: SplashProduct[] = await productsRes.json();
           setTotalLaunches(allProducts.length);
 
-          const currentWeekStart = getWeekStart(new Date());
-          const currentWeekEnd = getWeekEnd(currentWeekStart);
+          const currentWeekStart = getPSTWeekStart(new Date());
+          const currentWeekEnd = getPSTWeekEnd(currentWeekStart);
           const weekStartStr = toDateString(currentWeekStart);
           const weekEndStr = toDateString(currentWeekEnd);
 
@@ -531,7 +531,7 @@ export const Splash = () => {
             const launchStr = toDateString(p.launchDate);
 
             if (period === 'daily') {
-              return launchStr === getTodayString();
+              return launchStr === getTodayPSTString();
             }
             return launchStr >= weekStartStr && launchStr <= weekEndStr;
           });

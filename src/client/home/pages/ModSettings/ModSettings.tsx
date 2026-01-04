@@ -5,12 +5,12 @@ import { useShowToast } from '../../utils/toast';
 import { useApp, useLaunchPeriod } from '../../context/AppContext';
 import {
   toDateString,
-  getTodayString,
+  getTodayPSTString,
   localDateToUTCString,
   getTodayUTC,
   isFuture,
   filterLaunchedProducts,
-} from '../../utils/date';
+} from '../../utils/pst';
 import { SubredditSettings, ProductData, DEFAULT_RULES } from '../../../../shared/types/api';
 import { HiRefresh, HiChevronDown, HiSortDescending } from 'react-icons/hi';
 import { FiCalendar } from 'react-icons/fi';
@@ -190,7 +190,7 @@ export const ModSettings = () => {
   }, [allProducts, settings?.tags]);
 
   const launchedProducts = useMemo(() => {
-    const nowStr = getTodayString();
+    const nowStr = getTodayPSTString();
 
     return allProducts
       .filter((p) => {
@@ -744,6 +744,7 @@ export const ModSettings = () => {
         {activeTab === 'admins' && isMod && (
           <AdminsTab
             admins={settings?.admins ?? []}
+            installer={settings?.installer}
             newUsername={newAdminUsername}
             setNewUsername={setNewAdminUsername}
             adding={addingAdmin}

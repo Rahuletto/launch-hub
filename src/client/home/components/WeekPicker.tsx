@@ -5,15 +5,13 @@ import { useLaunchPeriod, usePostCreatedAt } from '../context/AppContext';
 import {
   toDateString,
   isSameDay,
-  isSameMonth,
-  isSameWeek,
+  getPSTWeekStart,
+  getPSTWeekEnd,
   getWeekNumber,
-  getWeekStart,
-  formatDateRange,
   formatWeekLabel,
   MONTHS,
   FULL_MONTHS,
-} from '../utils/date';
+} from '../utils/pst';
 
 type ViewMode = 'daily' | 'weekly' | 'monthly';
 
@@ -54,8 +52,8 @@ const FUTURE_MONTHS = 6;
 
 const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
   const weeks: WeekData[] = [];
-  const startOfCurrentWeek = getWeekStart(today);
-  const startOfPostWeek = getWeekStart(postCreatedAt);
+  const startOfCurrentWeek = getPSTWeekStart(today);
+  const startOfPostWeek = getPSTWeekStart(postCreatedAt);
 
   const msInWeek = 7 * 24 * 60 * 60 * 1000;
   const weeksSincePost = Math.ceil((today.getTime() - startOfPostWeek.getTime()) / msInWeek);
@@ -78,7 +76,7 @@ const generateWeeks = (today: Date, postCreatedAt: Date): WeekData[] => {
       startDate: weekStart,
       endDate: weekEnd,
       label: formatWeekLabel(weekStart),
-      dateRange: formatDateRange(weekStart, weekEnd),
+      dateRange: formatPSTDateRange(weekStart),
       isFuture,
       isCurrentWeek,
       isBeforePost,
@@ -282,7 +280,7 @@ export const WeekPicker = () => {
         return `Launched on ${month} ${day}`;
       }
       case 'weekly': {
-        const currentWeekStart = getWeekStart(today);
+        const currentWeekStart = getPSTWeekStart(today);
         const lastWeekStart = new Date(
           Date.UTC(
             currentWeekStart.getUTCFullYear(),

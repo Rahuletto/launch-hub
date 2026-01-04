@@ -7,7 +7,7 @@ import { useCategories, useTags, useLaunchPeriod } from '../context/AppContext';
 import { ProductCard, ProductGridCard } from '../components/Product';
 import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { Icon } from '../components/Icons';
-import { toDateString, getTodayString, getCurrentWeekStart, getWeekEnd } from '../utils/date';
+import { toDateString, getTodayPSTString, getCurrentWeekStart, getPSTWeekEnd } from '../utils/pst';
 
 type ExploreTab = 'home' | 'categories' | 'launches';
 
@@ -22,11 +22,11 @@ const getExploreProducts = <T extends { launchDate?: string | null }>(
   launchPeriod: string
 ): T[] => {
   const currentWeekStart = getCurrentWeekStart();
-  const currentWeekEnd = getWeekEnd(currentWeekStart);
+  const currentWeekEnd = getPSTWeekEnd(currentWeekStart);
   const weekEndStr = toDateString(currentWeekEnd);
 
   if (launchPeriod === 'daily') {
-    const todayStr = getTodayString();
+    const todayStr = getTodayPSTString();
     return products.filter((p) => {
       if (!p.launchDate) return false;
       const launchStr = toDateString(p.launchDate);

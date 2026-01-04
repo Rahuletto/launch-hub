@@ -5,22 +5,27 @@ const SETTINGS_KEY_PREFIX = 'settings:';
 
 const getSettingsKey = (subredditName: string): string => `${SETTINGS_KEY_PREFIX}${subredditName}`;
 
-const getDefaultSettings = (subredditName: string): SubredditSettings => ({
+const getDefaultSettings = (subredditName: string, installer?: string): SubredditSettings => ({
   subredditName,
   rules: null,
   categories: [],
   tags: [],
-  admins: [],
+  admins: installer ? [installer] : [],
+  installer: installer ?? null,
   updatedAt: new Date().toISOString(),
 });
 
-export const getSubredditSettings = async (subredditName: string): Promise<SubredditSettings> => {
+export const getSubredditSettings = async (
+  subredditName: string,
+  installer?: string
+): Promise<SubredditSettings> => {
   const settingsKey = getSettingsKey(subredditName);
   const settingsJson = await redis.get(settingsKey);
 
-  const defaults = getDefaultSettings(subredditName);
+  const defaults = getDefaultSettings(subredditName, installer);
 
   if (!settingsJson) {
+    await redis.set(settingsKey, JSON.stringify(defaults));
     return defaults;
   }
 
@@ -54,6 +59,7 @@ export const getSubredditSettings = async (subredditName: string): Promise<Subre
     categories: stored.categories ?? defaults.categories,
     tags: stored.tags ?? defaults.tags,
     admins: uniqueAdmins,
+    installer: stored.installer ?? defaults.installer,
     subredditName,
   };
 };
@@ -117,6 +123,10 @@ export const removeSubredditAdmin = async (
   username: string
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
+
+  if (settings.installer?.toLowerCase() === username.toLowerCase()) {
+    throw new Error('Cannot remove the installer from admins');
+  }
 
   const updatedAdmins = settings.admins.filter(
     (admin) => admin.toLowerCase() !== username.toLowerCase()

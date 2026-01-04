@@ -44,9 +44,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
           const launchedOnly = data.filter((p: ProductData) => p.status === 'launched');
           setProducts(launchedOnly);
         }
-      } catch (err) {
-        
-      }
+      } catch (err) {}
     };
     void fetchProducts();
   }, [subredditName]);
@@ -485,7 +483,9 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-sm truncate text-text-primary">#{subtag.name}</span>
+                          <span className="text-sm truncate text-text-primary">
+                            Others - #{subtag.name}
+                          </span>
                         )}
                       </div>
 

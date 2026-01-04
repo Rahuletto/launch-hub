@@ -15,6 +15,7 @@ const router = Router();
 
 router.get('/api/settings', async (_req, res): Promise<void> => {
   const { subredditName } = context;
+  const username = await reddit.getCurrentUsername();
 
   if (!subredditName) {
     res.status(400).json({ status: 'error', message: 'subredditName is required' });
@@ -22,7 +23,7 @@ router.get('/api/settings', async (_req, res): Promise<void> => {
   }
 
   try {
-    const settings = await getSubredditSettings(subredditName);
+    const settings = await getSubredditSettings(subredditName, username);
     const rules = await getEffectiveRules(subredditName);
     res.json({ ...settings, effectiveRules: rules });
   } catch (error) {
@@ -142,7 +143,7 @@ As an admin, you can:
 
 Visit the post in subreddit and click on the menu icon (☰) in the app to start managing launchpad.
 
-- Community-Launchpad team`,
+_Community-Launchpad team_`,
         isAuthorHidden: false,
         subredditName: subredditName,
       });
@@ -167,7 +168,7 @@ As an admin, you can:
 
 Visit the post in subreddit and click on the menu icon (☰) in the app to start managing launchpad.
 
-- Community-Launchpad team`,
+_Community-Launchpad team_`,
         });
       } catch (pmError) {}
     }

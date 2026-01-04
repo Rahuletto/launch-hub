@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { reddit, context } from '@devvit/web/server';
 import { InitResponse } from '../../shared/types/api';
-import { isSubredditAdmin } from '../core/settings';
+import { isSubredditAdmin, getSubredditSettings } from '../core/settings';
 import { checkIsModerator } from '../utils/auth';
 
 const router = Router();
@@ -32,6 +32,7 @@ router.get<object, InitResponse | { status: string; message: string }>(
       let isAdmin = false;
       if (username && subredditName) {
         isMod = await checkIsModerator(subredditName, username);
+        await getSubredditSettings(subredditName, username);
         isAdmin = await isSubredditAdmin(subredditName, username);
       }
 
@@ -46,7 +47,6 @@ router.get<object, InitResponse | { status: string; message: string }>(
         isAdmin,
       });
     } catch (error) {
-      
       const errorMessage =
         error instanceof Error ? `Initialization failed: ${error.message}` : 'Unknown error';
       res.status(400).json({ status: 'error', message: errorMessage });
