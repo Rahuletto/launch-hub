@@ -105,9 +105,8 @@ export const LaunchDatePicker = ({
           padding-top: 4px !important;
         }
 
-        ${
-          isWeekly
-            ? `
+        ${isWeekly
+          ? `
         .launch-datepicker-calendar .react-datepicker__week {
           display: flex;
           margin: 1px 0;
@@ -126,7 +125,7 @@ export const LaunchDatePicker = ({
           background: var(--color-bg-secondary) !important;
         }
         `
-            : ''
+          : ''
         }
 
         .launch-datepicker-calendar .react-datepicker__day-name {
@@ -157,13 +156,11 @@ export const LaunchDatePicker = ({
         .launch-datepicker-calendar .react-datepicker__day--selected,
         .launch-datepicker-calendar .react-datepicker__day--keyboard-selected {
           background: var(--color-accent) !important;
-          color: white !important;
-          font-weight: 700 !important;
+          color: var(--color-text-primary) !important;
         }
 
-        ${
-          isWeekly
-            ? `
+        ${isWeekly
+          ? `
           .launch-datepicker-calendar .react-datepicker__day {
             margin: 0 !important;
             border-radius: 0 !important;
@@ -183,7 +180,7 @@ export const LaunchDatePicker = ({
             font-weight: 600 !important;
           }
         `
-            : ''
+          : ''
         }
 
         .launch-datepicker-calendar .react-datepicker__day--disabled {
