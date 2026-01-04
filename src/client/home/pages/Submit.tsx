@@ -633,7 +633,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label htmlFor="otherTags" className="text-sm font-semibold">
-                  Other Tags (separated by commas)
+                  Other Tags <span className=" font-medium text-xs text-text-tertiary">(separated by commas)</span>
                 </label>
                 <span
                   className={`text-xs ${getCustomTagCount() >= 3 ? 'text-warning' : 'text-text-tertiary'

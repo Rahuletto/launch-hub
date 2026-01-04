@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 type AdminsTabProps = {
   admins: string[];
   currentPostInstaller: string | null | undefined;
+  subredditName: string;
   newUsername: string;
   setNewUsername: (value: string) => void;
   adding: boolean;
@@ -15,6 +16,7 @@ type AdminsTabProps = {
 export const AdminsTab = ({
   admins,
   currentPostInstaller,
+  subredditName,
   newUsername,
   setNewUsername,
   adding,
@@ -68,6 +70,10 @@ export const AdminsTab = ({
 
       {admins.length > 0 ? (
         <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between px-4 py-3 border border-accent bg-bg-secondary rounded-lg">
+            <span className="font-medium">r/{subredditName}</span>
+            <span className="text-white text-sm px-2 py-0.5 bg-accent text-white text-xs font-medium rounded-full">Subreddit Moderators</span>
+          </div>
           {admins.map((admin) => (
             <div
               key={admin}

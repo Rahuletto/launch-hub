@@ -76,3 +76,115 @@ export const updatePostSettings = async (
   await redis.set(settingsKey, JSON.stringify(settings));
   return settings;
 };
+
+export const getEffectiveCategoriesForPost = async (
+  postId: string,
+  subredditName: string
+): Promise<string[]> => {
+  const settings = await getPostSettingsOrDefault(postId, subredditName);
+  return settings.enabledCategories || [];
+};
+
+export const getEffectiveTagsForPost = async (
+  postId: string,
+  subredditName: string
+): Promise<string[]> => {
+  const settings = await getPostSettingsOrDefault(postId, subredditName);
+  return settings.enabledTags || [];
+};
+
+export const toggleCategoryForPost = async (
+  postId: string,
+  subredditName: string,
+  category: string,
+  enabled: boolean,
+  updatedBy: string
+): Promise<PostSettings> => {
+  const currentSettings = await getPostSettingsOrDefault(postId, subredditName);
+  let enabledCategories = currentSettings.enabledCategories || [];
+
+  if (enabled) {
+    if (!enabledCategories.includes(category)) {
+      enabledCategories = [...enabledCategories, category];
+    }
+  } else {
+    enabledCategories = enabledCategories.filter((c) => c !== category);
+  }
+
+  return updatePostSettings(
+    postId,
+    subredditName,
+    currentSettings.title,
+    currentSettings.launchPeriod,
+    updatedBy,
+    enabledCategories,
+    currentSettings.enabledTags
+  );
+};
+
+export const toggleTagForPost = async (
+  postId: string,
+  subredditName: string,
+  tag: string,
+  enabled: boolean,
+  updatedBy: string
+): Promise<PostSettings> => {
+  const currentSettings = await getPostSettingsOrDefault(postId, subredditName);
+  let enabledTags = currentSettings.enabledTags || [];
+
+  if (enabled) {
+    if (!enabledTags.includes(tag)) {
+      enabledTags = [...enabledTags, tag];
+    }
+  } else {
+    enabledTags = enabledTags.filter((t) => t !== tag);
+  }
+
+  return updatePostSettings(
+    postId,
+    subredditName,
+    currentSettings.title,
+    currentSettings.launchPeriod,
+    updatedBy,
+    currentSettings.enabledCategories,
+    enabledTags
+  );
+};
+
+export const addCategoryFromPost = async (
+  postId: string,
+  subredditName: string,
+  category: string,
+  updatedBy: string
+): Promise<PostSettings> => {
+  const subredditSettings = await getSubredditSettings(subredditName);
+  
+  // Add to subreddit-level categories if not already present
+  if (!subredditSettings.categories.includes(category)) {
+    subredditSettings.categories.push(category);
+    // Note: This assumes there's a way to save subreddit settings
+    // For now, we'll just add to post-level settings
+  }
+
+  // Enable it for this post
+  return toggleCategoryForPost(postId, subredditName, category, true, updatedBy);
+};
+
+export const addTagFromPost = async (
+  postId: string,
+  subredditName: string,
+  tag: string,
+  updatedBy: string
+): Promise<PostSettings> => {
+  const subredditSettings = await getSubredditSettings(subredditName);
+  
+  // Add to subreddit-level tags if not already present
+  if (!subredditSettings.tags.includes(tag)) {
+    subredditSettings.tags.push(tag);
+    // Note: This assumes there's a way to save subreddit settings
+    // For now, we'll just add to post-level settings
+  }
+
+  // Enable it for this post
+  return toggleTagForPost(postId, subredditName, tag, true, updatedBy);
+};

@@ -36,7 +36,7 @@ type DatePickerProviderProps = { children: ReactNode; initialViewMode?: ViewMode
 export const DatePickerProvider = ({ children, initialViewMode = 'weekly' }: DatePickerProviderProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
   const [displayMode, setDisplayMode] = useState<DisplayMode>('list');
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate(), 0, 0, 0, 0)));
+  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate(), 8, 0, 0, 0)));
 
   const dateRange = useMemo<DateRange>(() => {
     switch (viewMode) {

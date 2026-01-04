@@ -339,7 +339,7 @@ export const Splash = () => {
       <div onClick={handleStartVoting} className="absolute inset-0 flex flex-col justify-end items-center h-screen pointer-events-auto cursor-pointer" style={{ background: 'linear-gradient(to bottom, transparent 0%, transparent 10%, rgba(255,255,255,0.4) 30%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.95) 70%, white 100%)' }}>
         <div className="flex flex-col items-center gap-4 pb-8 px-6 w-full max-w-xl pointer-events-auto">
           <div className="flex flex-col items-center gap-1 text-center">
-            <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">{totalLaunches > 0 ? `${totalLaunches} New Launches` : 'Discover New Launches'}</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">Discover New Launches</h1>
             <p className="text-base text-text-secondary">{launchPeriod === 'weekly' ? "View and support this week's launches" : "View and support today's launches"}</p>
           </div>
           <div className="flex flex-col items-center gap-4 w-full">

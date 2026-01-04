@@ -267,20 +267,21 @@ export const WeekPicker = () => {
 
         <div className="flex items-center gap-0.5 px-3 h-[32px]">
           <button onClick={() => scroll('left')} className="p-1.5 opacity-30 hover:opacity-100 transition-opacity"><FaChevronLeft className="w-3 h-3" /></button>
-          <div ref={scrollRef} className="flex gap-2 overflow-x-auto scrollbar-hide flex-1 snap-x snap-mandatory" style={{ scrollbarWidth: 'none' }}>
+          <div ref={scrollRef} className="flex items-center gap-2 overflow-x-auto scrollbar-hide flex-1 h-full snap-x snap-mandatory" style={{ scrollbarWidth: 'none' }}>
             {viewMode === 'daily' && (() => {
               const groups: { month: string; items: DayData[] }[] = [];
               days.forEach(d => {
                 if (!groups.length || groups[groups.length - 1]!.month !== d.month) groups.push({ month: d.month, items: [] });
                 groups[groups.length - 1]!.items.push(d);
               });
+              const currentMonth = MONTHS[toPST(new Date()).getUTCMonth()];
               return groups.map(g => (
-                <div key={g.month} className="flex items-center">
-                  <div className="sticky left-0 z-10 bg-bg-primary px-2 py-1 font-bold text-sm text-text-muted">{g.month}</div>
+                <div key={g.month} className="flex items-center h-full">
+                  <div className={`sticky left-0 z-10 bg-bg-primary px-2 h-full flex items-center font-bold text-sm ${g.month === currentMonth ? 'text-text-primary' : 'text-text-muted'}`}>{g.month}</div>
                   {g.items.map(d => (
-                    <div key={d.key} className="flex flex-col items-center snap-center">
-                      <button data-selected={getDateKey(selectedDate) === d.key} disabled={d.isFuture || d.isBeforeFirstProduct} onClick={() => setSelectedDate(d.date)} className={`w-8 h-8 rounded-lg text-sm transition-all ${d.isFuture || d.isBeforeFirstProduct ? 'opacity-30 cursor-not-allowed' : d.isToday ? 'bg-accent/20 text-accent font-bold' : getDateKey(selectedDate) === d.key ? 'text-text-primary font-bold' : 'text-text-primary hover:bg-bg-hover'}`}>{d.day}</button>
-                      {getDateKey(selectedDate) === d.key && <span className="w-6 h-[2px] bg-text-primary rounded-full mt-0.5" />}
+                    <div key={d.key} className="flex flex-col items-center justify-center snap-center h-full">
+                      <button data-selected={getDateKey(selectedDate) === d.key} disabled={d.isFuture || d.isBeforeFirstProduct} onClick={() => setSelectedDate(d.date)} className={`w-6 h-6 rounded-lg text-sm transition-all ${d.isFuture || d.isBeforeFirstProduct ? 'opacity-30 cursor-not-allowed' : d.isToday ? 'bg-accent/20 text-accent font-bold' : getDateKey(selectedDate) === d.key ? 'text-text-primary font-bold' : 'text-text-primary hover:bg-bg-hover'}`}>{d.day}</button>
+                      {getDateKey(selectedDate) === d.key && <span className="w-6 h-[3px] mb-[-3px] bg-text-primary rounded-full mt-0.5" />}
                     </div>
                   ))}
                 </div>
@@ -289,13 +290,13 @@ export const WeekPicker = () => {
             {viewMode === 'weekly' && weeks.map(w => (
               <div key={w.key} className={`flex flex-col items-center snap-center ${w.isFuture || w.isBeforeFirstProduct ? 'opacity-30' : ''}`}>
                 <button data-selected={getWeekKey(selectedDate) === w.key} disabled={w.isFuture || w.isBeforeFirstProduct} onClick={() => setSelectedDate(w.startDate)} className={`min-w-[100px] px-2 py-1 rounded-lg text-sm transition-all ${w.isCurrentWeek ? 'bg-accent/20 text-accent font-bold' : getWeekKey(selectedDate) === w.key ? 'text-primary font-bold' : 'text-text-primary hover:bg-bg-hover'}`}>{w.label}</button>
-                {getWeekKey(selectedDate) === w.key && <span className="w-10 h-[2px] bg-text-primary rounded-full mt-0.5" />}
+                {getWeekKey(selectedDate) === w.key && <span className="w-10 h-[3px] bg-text-primary rounded-full mt-0.5" />}
               </div>
             ))}
             {viewMode === 'monthly' && months.map(m => (
               <div key={m.key} className={`flex flex-col items-center snap-center ${m.isFuture || m.isBeforeFirstProduct ? 'opacity-30' : ''}`}>
                 <button data-selected={getMonthKey(selectedDate) === m.key} disabled={m.isFuture || m.isBeforeFirstProduct} onClick={() => setSelectedDate(m.date)} className={`min-w-[100px] px-2 py-1 rounded-lg text-sm transition-all ${m.isCurrentMonth ? 'bg-accent/20 text-accent font-bold' : getMonthKey(selectedDate) === m.key ? 'text-primary font-bold' : 'text-text-primary hover:bg-bg-hover'}`}>{m.month} {m.year}</button>
-                {getMonthKey(selectedDate) === m.key && <span className="w-10 h-[2px] bg-text-primary rounded-full mt-0.5" />}
+                {getMonthKey(selectedDate) === m.key && <span className="w-10 h-[3px] bg-text-primary rounded-full mt-0.5" />}
               </div>
             ))}
           </div>

@@ -677,7 +677,7 @@ export const ModSettings = () => {
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-[3px] -mb-px ${activeTab === tab.id
+                      className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-[4px] -mb-px ${activeTab === tab.id
                         ? 'border-text-primary text-text-primary'
                         : 'border-transparent text-text-secondary hover:text-text-primary'
                         }`}
@@ -746,6 +746,7 @@ export const ModSettings = () => {
           <AdminsTab
             admins={settings?.admins ?? []}
             currentPostInstaller={currentPostInstaller}
+            subredditName={data?.subredditName ?? ''}
             newUsername={newAdminUsername}
             setNewUsername={setNewAdminUsername}
             adding={addingAdmin}
