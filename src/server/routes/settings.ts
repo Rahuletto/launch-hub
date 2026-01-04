@@ -23,9 +23,17 @@ router.get('/api/settings', async (_req, res): Promise<void> => {
   }
 
   try {
+    const { postId } = context;
     const settings = await getSubredditSettings(subredditName, username);
     const rules = await getEffectiveRules(subredditName);
-    res.json({ ...settings, effectiveRules: rules });
+    
+    let currentPostInstaller: string | null = null;
+    if (postId) {
+      const postSettings = await getPostSettingsOrDefault(postId, subredditName);
+      currentPostInstaller = postSettings.createdBy;
+    }
+    
+    res.json({ ...settings, effectiveRules: rules, currentPostInstaller });
   } catch (error) {
     res.status(500).json({
       status: 'error',

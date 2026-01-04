@@ -197,7 +197,7 @@ You can edit your product by visiting the Launchpad app on r/${subredditName} an
 
 If you have any questions, please reach out to the moderation team.
 
-— The r/${subredditName} Moderation Team`,
+_Community-Launchpad Team_`,
         });
       } catch (msgError) {
         
@@ -256,7 +256,7 @@ router.post('/api/mod/products/:id/message', async (req, res): Promise<void> => 
 
 ${message}
 
-— The r/${subredditName} Moderation Team`,
+_The Community-Launchpad Team_`,
     });
 
     res.json({ status: 'success', message: 'Message sent successfully' });

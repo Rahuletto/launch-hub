@@ -38,7 +38,7 @@ export const ModProductCard = ({
     ? null
     : isKnownCategory
       ? product.genre
-      : `Others - ${product.genre}`;
+      : `Others (${product.genre})`;
 
   const otherTags = (product.tags || []).filter(
     (tag) => !officialTags.some((ot) => ot.toLowerCase() === tag.toLowerCase())

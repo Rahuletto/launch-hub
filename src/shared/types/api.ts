@@ -106,6 +106,7 @@ export type PostSettings = {
   launchPeriod: LaunchPeriod;
   enabledCategories: string[] | null;
   enabledTags: string[] | null;
+  createdBy: string;
   updatedAt: string;
   updatedBy: string;
 };

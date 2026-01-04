@@ -5,19 +5,27 @@ const SETTINGS_KEY_PREFIX = 'settings:';
 
 const getSettingsKey = (subredditName: string): string => `${SETTINGS_KEY_PREFIX}${subredditName}`;
 
-const getDefaultSettings = (subredditName: string, installer?: string): SubredditSettings => ({
-  subredditName,
-  rules: null,
-  categories: [],
-  tags: [],
-  admins: installer ? [installer] : [],
-  installer: installer ?? null,
-  updatedAt: new Date().toISOString(),
-});
+const BOT_NAME = 'prodhunt';
+
+const getDefaultSettings = (subredditName: string, installer?: string): SubredditSettings => {
+  const cleanInstaller =
+    installer?.toLowerCase() === BOT_NAME.toLowerCase() ? null : installer ?? null;
+
+  return {
+    subredditName,
+    rules: null,
+    categories: [],
+    tags: [],
+    admins: cleanInstaller ? [cleanInstaller] : [],
+    installer: cleanInstaller,
+    updatedAt: new Date().toISOString(),
+  };
+};
 
 export const getSubredditSettings = async (
   subredditName: string,
-  installer?: string
+  installer?: string,
+  forceInstaller?: boolean
 ): Promise<SubredditSettings> => {
   const settingsKey = getSettingsKey(subredditName);
   const settingsJson = await redis.get(settingsKey);
@@ -31,6 +39,28 @@ export const getSubredditSettings = async (
 
   const stored = JSON.parse(settingsJson) as Partial<SubredditSettings>;
 
+  // If currently the bot is the installer, and we have a real human now, swap them.
+  const currentInstaller = stored.installer;
+  const isBotInstaller = currentInstaller?.toLowerCase() === BOT_NAME.toLowerCase();
+  const humanInstaller = installer?.toLowerCase() === BOT_NAME.toLowerCase() ? null : installer;
+
+  if ((isBotInstaller || !currentInstaller || forceInstaller) && humanInstaller) {
+    const adminsWithoutBot = (stored.admins ?? []).filter(
+      (a) => a.toLowerCase() !== BOT_NAME.toLowerCase()
+    );
+
+    const updatedSettings: SubredditSettings = {
+      ...defaults,
+      ...stored,
+      admins: Array.from(new Set([...adminsWithoutBot, humanInstaller])),
+      installer: humanInstaller,
+      subredditName,
+      updatedAt: new Date().toISOString(),
+    };
+    await redis.set(settingsKey, JSON.stringify(updatedSettings));
+    return updatedSettings;
+  }
+
   const admins = stored.admins ?? defaults.admins;
   const cleanedAdmins = admins.map((admin) => {
     if (admin.toLowerCase().startsWith('u/')) {
@@ -40,18 +70,6 @@ export const getSubredditSettings = async (
   });
 
   const uniqueAdmins = Array.from(new Set(cleanedAdmins));
-
-  if (JSON.stringify(admins) !== JSON.stringify(uniqueAdmins)) {
-    const cleanedSettings: SubredditSettings = {
-      ...defaults,
-      ...stored,
-      admins: uniqueAdmins,
-      subredditName,
-      updatedAt: new Date().toISOString(),
-    };
-    await redis.set(settingsKey, JSON.stringify(cleanedSettings));
-    return cleanedSettings;
-  }
 
   return {
     ...defaults,
@@ -124,10 +142,7 @@ export const removeSubredditAdmin = async (
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
 
-  if (settings.installer?.toLowerCase() === username.toLowerCase()) {
-    throw new Error('Cannot remove the installer from admins');
-  }
-
+  // Protection removed as per user request (allow removal of installers as admins)
   const updatedAdmins = settings.admins.filter(
     (admin) => admin.toLowerCase() !== username.toLowerCase()
   );

@@ -4,6 +4,7 @@ import { LaunchPeriod } from '../../shared/types/api';
 import { UIResponse } from '../types';
 import { createPost } from '../core/post';
 import { getPostSettingsOrDefault, updatePostSettings } from '../core/postSettings';
+import { getSubredditSettings } from '../core/settings';
 
 const router = Router();
 
@@ -97,11 +98,19 @@ router.post(
 
       const post = await createPost({ title });
 
+      // Force this user to be the installer in Subreddit Settings
+      if (username) {
+        await getSubredditSettings(subredditName, username, true);
+      }
+
       await updatePostSettings(
         post.id,
         subredditName,
         title,
         launchPeriodValue as LaunchPeriod,
+        username ?? 'anonymous',
+        undefined,
+        undefined,
         username ?? 'anonymous'
       );
 

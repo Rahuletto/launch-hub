@@ -48,6 +48,7 @@ export const ModSettings = () => {
   const [activeTab, setActiveTab] = useState<TabType>('rules');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [currentPostInstaller, setCurrentPostInstaller] = useState<string | null>(null);
 
   const [editedRules, setEditedRules] = useState<string[]>([]);
   const [editedCategories, setEditedCategories] = useState<string[]>([]);
@@ -253,6 +254,7 @@ export const ModSettings = () => {
           setEditedRules(data.rules ?? DEFAULT_RULES);
           setEditedCategories(data.categories);
           setEditedTags(data.tags);
+          setCurrentPostInstaller(data.currentPostInstaller);
         }
       } catch (err) {
       } finally {
@@ -676,8 +678,8 @@ export const ModSettings = () => {
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id)}
                       className={`py-2 text-sm font-medium cursor-pointer transition-colors whitespace-nowrap border-b-[3px] -mb-px ${activeTab === tab.id
-                          ? 'border-text-primary text-text-primary'
-                          : 'border-transparent text-text-secondary hover:text-text-primary'
+                        ? 'border-text-primary text-text-primary'
+                        : 'border-transparent text-text-secondary hover:text-text-primary'
                         }`}
                     >
                       {tab.label}
@@ -743,7 +745,7 @@ export const ModSettings = () => {
         {activeTab === 'admins' && isMod && (
           <AdminsTab
             admins={settings?.admins ?? []}
-            installer={settings?.installer}
+            currentPostInstaller={currentPostInstaller}
             newUsername={newAdminUsername}
             setNewUsername={setNewAdminUsername}
             adding={addingAdmin}

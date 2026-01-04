@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 type AdminsTabProps = {
   admins: string[];
-  installer: string | null | undefined;
+  currentPostInstaller: string | null | undefined;
   newUsername: string;
   setNewUsername: (value: string) => void;
   adding: boolean;
@@ -14,7 +14,7 @@ type AdminsTabProps = {
 
 export const AdminsTab = ({
   admins,
-  installer,
+  currentPostInstaller,
   newUsername,
   setNewUsername,
   adding,
@@ -35,7 +35,8 @@ export const AdminsTab = ({
     }
   };
 
-  const isInstaller = (admin: string) => installer?.toLowerCase() === admin.toLowerCase();
+  const isInstaller = (admin: string) =>
+    currentPostInstaller?.toLowerCase() === admin.toLowerCase();
 
   return (
     <div className="flex flex-col gap-4">
@@ -74,24 +75,23 @@ export const AdminsTab = ({
             >
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium">u/{admin}</span>
-
               </div>
-              {isInstaller(admin) ? (
-                <span className="inline-flex items-center px-2 py-0.5 bg-accent text-white text-xs font-medium rounded-full">
-                  Installer
-                </span>
-              ) :
+
+              <div className="flex items-center gap-2">
+                {isInstaller(admin) && (
+                  <span className="inline-flex items-center px-2 py-0.5 bg-accent text-white text-xs font-medium rounded-full">
+                    Installer
+                  </span>
+                )}
+
                 <button
                   onClick={() => setAdminToRemove(admin)}
-                  disabled={isInstaller(admin)}
-                  className={`p-2 rounded-lg cursor-pointer ${isInstaller(admin)
-                    ? 'opacity-30 cursor-not-allowed'
-                    : 'hover:bg-error/10 text-text-muted hover:text-error'
-                    }`}
-                  title={isInstaller(admin) ? 'Cannot remove the installer' : 'Remove admin'}
+                  className="p-2 rounded-lg cursor-pointer hover:bg-error/10 text-text-muted hover:text-error"
+                  title="Remove admin"
                 >
                   <Icon name="delete" variant="fill" className="w-4 h-4" />
-                </button>}
+                </button>
+              </div>
             </div>
           ))}
         </div>
