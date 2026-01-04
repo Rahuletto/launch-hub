@@ -14,7 +14,7 @@ import {
   toPST,
   getTodayPSTString,
 } from '../utils/pst';
-import { differenceInWeeks, differenceInDays, differenceInMonths, isValid } from 'date-fns';
+import { differenceInDays, differenceInMonths, isValid } from 'date-fns';
 
 type ViewMode = 'daily' | 'weekly' | 'monthly';
 
@@ -58,11 +58,15 @@ const generateWeeks = (today: Date, earliestLaunchDate: Date | null): WeekData[]
   const startOfCurrentWeek = getPSTWeekStart(today);
   const earliestWeekKey = (earliestLaunchDate && isValid(earliestLaunchDate)) ? getWeekKey(earliestLaunchDate) : null;
 
+  // Calculate how many weeks to go back - use a safer calculation
   let pastWeeks = 12;
-  if (earliestWeekKey) {
-    const earliestStart = getPSTWeekStart(earliestLaunchDate!);
-    const diff = differenceInWeeks(startOfCurrentWeek, earliestStart);
-    pastWeeks = Math.max(12, diff + 2);
+  if (earliestLaunchDate && isValid(earliestLaunchDate)) {
+    const earliestStart = getPSTWeekStart(earliestLaunchDate);
+    // Calculate difference in milliseconds and convert to weeks
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+    const diffMs = startOfCurrentWeek.getTime() - earliestStart.getTime();
+    const diffWeeks = Math.ceil(diffMs / msPerWeek);
+    pastWeeks = Math.max(12, diffWeeks + 2);
   }
 
   for (let i = -pastWeeks; i <= FUTURE_WEEKS; i++) {
@@ -70,6 +74,9 @@ const generateWeeks = (today: Date, earliestLaunchDate: Date | null): WeekData[]
     weekStart.setUTCDate(weekStart.getUTCDate() + i * 7);
     const weekKey = getWeekKey(weekStart);
     const weekNum = getWeekNumber(weekStart);
+
+    // A week is "before first product" only if earliestWeekKey exists AND this week's key is strictly less
+    // Use string comparison which works correctly for YYYY-Www format
     const isBeforeFirstProduct = earliestWeekKey ? (weekKey < earliestWeekKey) : false;
 
     weeks.push({
