@@ -1295,14 +1295,11 @@ export const ModSettings = () => {
                   className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                 >
                   <option value="all">All Categories</option>
-                  <option value="General">General</option>
-                  {settings?.categories
-                    .filter((c) => c.toLowerCase() !== 'general')
-                    .map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
+                  {settings?.categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
                   <option value="Others">Others</option>
                 </select>
                 <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />

@@ -14,9 +14,7 @@ export const getCategoryDisplay = (
 ): CategoryDisplayResult | null => {
   if (!genre) return null;
 
-  const isKnown =
-    genre.toLowerCase() === 'general' ||
-    officialCategories.some((c) => c.toLowerCase() === genre.toLowerCase());
+  const isKnown = officialCategories.some((c) => c.toLowerCase() === genre.toLowerCase());
 
   if (isKnown) {
     return {
@@ -39,8 +37,13 @@ export const isKnownCategory = (
   officialCategories: string[]
 ): boolean => {
   if (!genre) return false;
-  return (
-    genre.toLowerCase() === 'general' ||
-    officialCategories.some((c) => c.toLowerCase() === genre.toLowerCase())
-  );
+  return officialCategories.some((c) => c.toLowerCase() === genre.toLowerCase());
+};
+
+/**
+ * Checks if a category is the protected "General" category.
+ * General is a special category that cannot be deleted from suggestions.
+ */
+export const isGeneralCategory = (category: string): boolean => {
+  return category.toLowerCase() === 'general';
 };

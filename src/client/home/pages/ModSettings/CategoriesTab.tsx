@@ -7,6 +7,7 @@ import { useShowToast } from '../../utils/toast';
 import { Icon } from '../../components/Icons';
 import { CategoriesTabProps } from './types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { isGeneralCategory } from '../../utils/categoryUtils';
 
 export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) => {
   const { refetchSettings } = useApp();
@@ -51,21 +52,12 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   };
 
   useEffect(() => {
-    // Ensure "General" is always present as the first category
-    const hasGeneral = allCategories.some((c) => c.toLowerCase() === 'general');
-    if (hasGeneral) {
-      // Move General to the front if it exists
-      const sorted = ['General', ...allCategories.filter((c) => c.toLowerCase() !== 'general')];
-      setAvailableCategories(sorted);
-    } else {
-      setAvailableCategories(['General', ...allCategories]);
-    }
+    // Just use the official categories as-is (no forced General injection)
+    setAvailableCategories(allCategories);
   }, [allCategories]);
 
   const otherSubcategories = useMemo(() => {
     const officialSet = new Set(availableCategories.map((c) => c.toLowerCase()));
-    // Also exclude "General" from appearing as a suggestion
-    officialSet.add('general');
     const suggestions = new Map<string, number>();
 
     for (const product of allProducts) {
@@ -74,9 +66,18 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       }
     }
 
-    return Array.from(suggestions.entries())
+    // Convert to array and sort - General always at the top if present
+    const result = Array.from(suggestions.entries())
       .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
+      .sort((a, b) => {
+        // General always first
+        if (isGeneralCategory(a.name)) return -1;
+        if (isGeneralCategory(b.name)) return 1;
+        // Then sort by count descending
+        return b.count - a.count;
+      });
+
+    return result;
   }, [allProducts, availableCategories]);
 
   
@@ -134,11 +135,11 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     
     setDeleting(true);
     try {
-      // Don't reassign - products will move to Others with their category as subcategory
+      // Reassign products to "General" before deleting the category
       const res = await fetch('/api/settings/delete-category', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category }),
+        body: JSON.stringify({ category, reassignTo: 'General' }),
       });
 
       if (!res.ok) {
@@ -184,10 +185,14 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         throw new Error(err.message || 'Failed to rename category');
       }
 
+      // Wait for both settings and products to update BEFORE updating local state
+      // This prevents the race condition where old name briefly appears in suggestions
+      await Promise.all([refetchSettings(), refresh()]);
+      
+      // Now update local state (this will cause otherSubcategories to recalculate)
       setAvailableCategories((prev) =>
         prev.map((c) => (c === editingCategory ? editValue.trim() : c))
       );
-      await refetchSettings();
       showToast('Changes Saved', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename category');
@@ -398,19 +403,32 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                         type="text"
                         value={editValue}
                         onChange={(e) => setEditValue(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit()}
-                        className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none"
+                        onKeyDown={(e) => e.key === 'Enter' && !loading && handleSaveEdit()}
+                        className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none disabled:opacity-50"
                         autoFocus
+                        disabled={loading === cat}
                       />
                       <button
                         onClick={handleSaveEdit}
-                        className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer"
+                        disabled={loading === cat}
+                        className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer disabled:opacity-70 flex items-center gap-1"
                       >
-                        Save
+                        {loading === cat ? (
+                          <>
+                            <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                            </svg>
+                            Saving
+                          </>
+                        ) : (
+                          'Save'
+                        )}
                       </button>
                       <button
                         onClick={() => setEditingCategory(null)}
-                        className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer"
+                        disabled={loading === cat}
+                        className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer disabled:opacity-50"
                       >
                         Cancel
                       </button>
@@ -457,7 +475,15 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
               </div>
             ))}
 
-            {otherSubcategories.length > 0 && (
+            {/* Show spinner during loading, suggestions only when idle */}
+            {loading ? (
+              <div className="mt-6 flex items-center justify-center py-8">
+                <svg className="animate-spin h-5 w-5 text-accent" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+              </div>
+            ) : otherSubcategories.length > 0 && (
               <div className="mt-6">
                 <div className="mb-3">
                   <h3 className="text-base font-semibold">Suggestion</h3>
@@ -506,39 +532,49 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                             </button>
                           </div>
                         ) : (
-                          <span className="text-sm truncate text-text-primary">
+                          <span className="text-sm truncate text-text-primary flex items-center gap-2">
                             Others - {subcategory.name}
+                            {isGeneralCategory(subcategory.name) && (
+                              <span className="text-xs bg-accent/10 text-accent px-1.5 py-0.5 rounded">
+                                Default
+                              </span>
+                            )}
                           </span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-0.5">
-                        <button
-                          onClick={() => handleAddSubcategoryAsOfficial(subcategory.name)}
-                          disabled={loading === subcategory.name}
-                          className="p-1.5 hover:bg-accent/10 rounded cursor-pointer text-text-muted hover:text-accent disabled:opacity-50"
-                          title="Add as Official Category"
-                        >
-                          <HiPlus className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            setMergeSuggestion(subcategory.name);
-                            setMergeSuggestionInto('');
-                          }}
-                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
-                          title="Merge into Official"
-                        >
-                          <BiGitMerge className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteSubcategory(subcategory.name)}
-                          disabled={loading === subcategory.name}
-                          className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
-                          title="Delete"
-                        >
-                          <Icon name="delete" variant="outline" className="w-4 h-4" />
-                        </button>
+                        {/* Hide all action buttons for General - it must stay in Others as fallback */}
+                        {!isGeneralCategory(subcategory.name) && (
+                          <>
+                            <button
+                              onClick={() => handleAddSubcategoryAsOfficial(subcategory.name)}
+                              disabled={loading === subcategory.name}
+                              className="p-1.5 hover:bg-accent/10 rounded cursor-pointer text-text-muted hover:text-accent disabled:opacity-50"
+                              title="Add as Official Category"
+                            >
+                              <HiPlus className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setMergeSuggestion(subcategory.name);
+                                setMergeSuggestionInto('');
+                              }}
+                              className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                              title="Merge into Official"
+                            >
+                              <BiGitMerge className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteSubcategory(subcategory.name)}
+                              disabled={loading === subcategory.name}
+                              className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
+                              title="Delete"
+                            >
+                              <Icon name="delete" variant="outline" className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -662,8 +698,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
               Are you sure you want to delete <strong>"{deleteConfirmCategory}"</strong>?
             </p>
             <p className="text-text-tertiary text-xs">
-              Launches using this category will be moved to "Others" with "{deleteConfirmCategory}"
-              as their subcategory.
+              Launches using this category will be moved to "Others - General".
             </p>
             <div className="bg-warning/10 border border-warning/30 rounded-lg p-3 text-warning text-xs">
               <strong>Tip:</strong> Consider using "Merge Into..." instead to reassign launches to

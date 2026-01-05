@@ -169,8 +169,12 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
         throw new Error(err.message || 'Failed to rename tag');
       }
 
+      // Wait for both settings and products to update BEFORE updating local state
+      // This prevents the race condition where old name briefly appears in suggestions
+      await Promise.all([refetchSettings(), refresh()]);
+      
+      // Now update local state
       setAvailableTags((prev) => prev.map((t) => (t === editingTag ? editValue.trim() : t)));
-      await refetchSettings();
       showToast('Changes Saved', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename tag');
@@ -390,19 +394,32 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                         type="text"
                         value={editValue}
                         onChange={(e) => setEditValue(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit()}
-                        className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none"
+                        onKeyDown={(e) => e.key === 'Enter' && !loading && handleSaveEdit()}
+                        className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none disabled:opacity-50"
                         autoFocus
+                        disabled={loading === tag}
                       />
                       <button
                         onClick={handleSaveEdit}
-                        className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer"
+                        disabled={loading === tag}
+                        className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer disabled:opacity-70 flex items-center gap-1"
                       >
-                        Save
+                        {loading === tag ? (
+                          <>
+                            <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                            </svg>
+                            Saving
+                          </>
+                        ) : (
+                          'Save'
+                        )}
                       </button>
                       <button
                         onClick={() => setEditingTag(null)}
-                        className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer"
+                        disabled={loading === tag}
+                        className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer disabled:opacity-50"
                       >
                         Cancel
                       </button>
@@ -445,7 +462,15 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
               </div>
             ))}
 
-            {otherSubtags.length > 0 && (
+            {/* Show spinner during loading, suggestions only when idle */}
+            {loading ? (
+              <div className="mt-6 flex items-center justify-center py-8">
+                <svg className="animate-spin h-5 w-5 text-accent" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                </svg>
+              </div>
+            ) : otherSubtags.length > 0 && (
               <div className="mt-6">
                 <div className="mb-3">
                   <h3 className="text-base font-semibold">Suggestion</h3>

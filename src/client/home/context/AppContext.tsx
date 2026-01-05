@@ -196,24 +196,9 @@ export const useLaunchPeriod = (): LaunchPeriod | null => {
 
 export const useCategories = () => {
   const { data } = useApp();
-  const rawAll = data?.allCategories ?? [];
-  const rawEffective = data?.effectiveCategories ?? [];
-
-  // Ensure "General" is always included and at the front for 'all'
-  const hasGeneralAll = rawAll.some((c) => c.toLowerCase() === 'general');
-  const allWithGeneral = hasGeneralAll
-    ? ['General', ...rawAll.filter((c) => c.toLowerCase() !== 'general')]
-    : ['General', ...rawAll];
-
-  // Ensure "General" is always included in 'effective'
-  const hasGeneralEffective = rawEffective.some((c) => c.toLowerCase() === 'general');
-  const effectiveWithGeneral = hasGeneralEffective
-    ? ['General', ...rawEffective.filter((c) => c.toLowerCase() !== 'general')]
-    : ['General', ...rawEffective];
-
   return {
-    effective: effectiveWithGeneral,
-    all: allWithGeneral,
+    effective: data?.effectiveCategories ?? [],
+    all: data?.allCategories ?? [],
     enabled: data?.enabledCategories,
   };
 };
