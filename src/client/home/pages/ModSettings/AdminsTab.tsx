@@ -68,42 +68,39 @@ export const AdminsTab = ({
         </button>
       </div>
 
-      {admins.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between px-4 py-3 border border-accent bg-bg-secondary rounded-lg">
-            <span className="font-medium">r/{subredditName}</span>
-            <span className="text-white text-sm px-2 py-0.5 bg-accent text-white text-xs font-medium rounded-full">Subreddit Moderators</span>
-          </div>
-          {admins.map((admin) => (
-            <div
-              key={admin}
-              className="flex items-center justify-between p-3 bg-bg-secondary rounded-lg"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">u/{admin}</span>
-              </div>
 
-              <div className="flex items-center gap-2">
-                {isInstaller(admin) && (
-                  <span className="inline-flex items-center px-2 py-0.5 bg-accent text-white text-xs font-medium rounded-full">
-                    Installer
-                  </span>
-                )}
-
-                <button
-                  onClick={() => setAdminToRemove(admin)}
-                  className="p-2 rounded-lg cursor-pointer hover:bg-error/10 text-text-muted hover:text-error"
-                  title="Remove admin"
-                >
-                  <Icon name="delete" variant="fill" className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          ))}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between px-4 py-3 border border-accent bg-bg-secondary rounded-lg">
+          <span className="font-medium">r/{subredditName}</span>
+          <span className="text-white text-sm px-2 py-0.5 bg-accent text-white text-xs font-medium rounded-full">Subreddit Moderators</span>
         </div>
-      ) : (
-        <p className="text-sm text-text-tertiary text-center py-4">No admins added yet</p>
-      )}
+        {admins.length > 0 && admins.map((admin) => (
+          <div
+            key={admin}
+            className="flex items-center justify-between p-3 bg-bg-secondary rounded-lg"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">u/{admin}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {isInstaller(admin) && (
+                <span className="inline-flex items-center px-2 py-0.5 bg-accent text-white text-xs font-medium rounded-full">
+                  Installer
+                </span>
+              )}
+
+              <button
+                onClick={() => setAdminToRemove(admin)}
+                className="p-2 rounded-lg cursor-pointer hover:bg-error/10 text-text-muted hover:text-error"
+                title="Remove admin"
+              >
+                <Icon name="delete" variant="fill" className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <ConfirmDialog
         isOpen={adminToRemove !== null}

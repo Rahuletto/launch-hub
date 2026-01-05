@@ -3,7 +3,11 @@ import { useProduct, useProducts } from '../context/ProductContext';
 import { useUser, useCategories } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { Product as ProductClass } from '../../../shared/types/Product';
-import { ProductData, REPORT_REASONS, ReportReason } from '../../../shared/types/api';
+import {
+  ProductData,
+  REPORT_REASONS,
+  ReportReason,
+} from '../../../shared/types/api';
 import { navigateTo } from '@devvit/web/client';
 import { FiArrowUpRight, FiTriangle } from 'react-icons/fi';
 import { HiUser } from 'react-icons/hi';
@@ -22,7 +26,9 @@ export const Product = ({ id }: ProductProps) => {
   const user = useUser();
   const navigate = useNavigate();
   const { all: allCategories } = useCategories();
-  const [product, setProduct] = useState<ProductClass | null>(productFromContext);
+  const [product, setProduct] = useState<ProductClass | null>(
+    productFromContext
+  );
   const [loading, setLoading] = useState(!productFromContext);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState<ReportReason | ''>('');
@@ -60,7 +66,10 @@ export const Product = ({ id }: ProductProps) => {
       void fetchProduct();
     } else if (productFromContext && !product) {
       // Create a new instance with combined update handler
-      const productInstance = new ProductClass(productFromContext.toJSON(), handleProductUpdate);
+      const productInstance = new ProductClass(
+        productFromContext.toJSON(),
+        handleProductUpdate
+      );
       setProduct(productInstance);
       setLoading(false);
     }
@@ -97,7 +106,9 @@ export const Product = ({ id }: ProductProps) => {
         setReportNotes('');
       }, 2000);
     } catch (err) {
-      setReportError(err instanceof Error ? err.message : 'Failed to submit report');
+      setReportError(
+        err instanceof Error ? err.message : 'Failed to submit report'
+      );
     } finally {
       setIsReporting(false);
     }
@@ -155,10 +166,12 @@ export const Product = ({ id }: ProductProps) => {
     );
   }
 
-  const displayCategory =
-    product.genre && allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase())
-      ? product.genre.split(',')[0]!
-      : 'Others';
+  const isKnownCategory =
+    product.genre &&
+    allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
+  const displayCategory = isKnownCategory
+    ? product.genre.split(',')[0]!
+    : `Others (${product.genre})`;
 
   // Show all tags - both known and "other" tags
   const displayTags = product.tags;
@@ -176,27 +189,30 @@ export const Product = ({ id }: ProductProps) => {
           />
 
           {/* Title */}
-          <h1 className="text-lg sm:text-xl font-bold text-text-primary">{product.title}</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-text-primary">
+            {product.title}
+          </h1>
 
           {/* Tagline/Description */}
-          <p className="text-text-tertiary text-sm max-w-lg">{product.description}</p>
+          <p className="text-text-tertiary text-sm max-w-lg">
+            {product.description}
+          </p>
 
           {/* Category and Tags */}
           <div className="flex flex-wrap items-center justify-center gap-2 text-text-muted text-xs">
             <button
               onClick={() => {
-                const isKnownCategory =
-                  product.genre &&
-                  allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
                 if (isKnownCategory) {
-                  navigate(`/explore?category=${encodeURIComponent(product.genre.split(',')[0]!)}`);
+                  navigate(
+                    `/explore?category=${encodeURIComponent(product.genre.split(',')[0]!)}`
+                  );
                 } else {
                   navigate('/explore?category=Others');
                 }
               }}
               className="flex items-center gap-1 hover:text-accent cursor-pointer transition-colors"
             >
-              <Icon name="view-grid" variant="outline" className="w-4 h-4" />
+              <Icon name="view-grid" variant="outline" className="w-3 h-3" />
               {displayCategory}
             </button>
 
@@ -205,7 +221,9 @@ export const Product = ({ id }: ProductProps) => {
                 {displayTags.map((tag) => (
                   <button
                     key={tag}
-                    onClick={() => navigate(`/explore?tag=${encodeURIComponent(tag)}`)}
+                    onClick={() =>
+                      navigate(`/explore?tag=${encodeURIComponent(tag)}`)
+                    }
                     className="flex items-center gap-0.5 hover:text-accent cursor-pointer transition-colors"
                   >
                     #{tag}
@@ -216,7 +234,7 @@ export const Product = ({ id }: ProductProps) => {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 mt-3">
             {product.link && (
               <button
                 onClick={() => navigateTo(product.link)}
@@ -228,11 +246,10 @@ export const Product = ({ id }: ProductProps) => {
             <button
               onClick={handleUpvote}
               disabled={!user}
-              className={`flex items-center gap-2 px-5 py-2 border rounded-lg font-medium text-sm transition-all duration-150 active:scale-95 ${
-                isUpvoted
-                  ? 'bg-accent border-accent text-white hover:bg-accent/90'
-                  : 'border-border-primary hover:bg-bg-hover'
-              } ${!user ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+              className={`flex items-center gap-2 px-5 py-2 border rounded-lg font-medium text-sm transition-all duration-150 active:scale-95 ${isUpvoted
+                ? 'bg-accent border-accent text-white hover:bg-accent/90'
+                : 'border-border-primary hover:bg-bg-hover'
+                } ${!user ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
               {isUpvoted ? (
                 <BsFillTriangleFill className="w-3.5 h-3.5" />
@@ -240,7 +257,9 @@ export const Product = ({ id }: ProductProps) => {
                 <FiTriangle className="w-3.5 h-3.5" />
               )}
               {isUpvoted ? 'Upvoted' : 'Upvote'}
-              <span className={`w-px h-4 ${isUpvoted ? 'bg-white/30' : 'bg-border-primary'}`} />
+              <span
+                className={`w-px h-4 ${isUpvoted ? 'bg-white/30' : 'bg-border-primary'}`}
+              />
               {product.upvotes}
             </button>
           </div>
@@ -301,11 +320,10 @@ export const Product = ({ id }: ProductProps) => {
                   <button
                     key={index}
                     onClick={() => setCurrentImageIndex(index)}
-                    className={`w-2 h-2 rounded-full transition-all cursor-pointer ${
-                      index === currentImageIndex
-                        ? 'bg-accent w-6'
-                        : 'bg-bg-tertiary hover:bg-bg-hover'
-                    }`}
+                    className={`w-2 h-2 rounded-full transition-all cursor-pointer ${index === currentImageIndex
+                      ? 'bg-accent w-6'
+                      : 'bg-bg-tertiary hover:bg-bg-hover'
+                      }`}
                     aria-label={`Go to image ${index + 1}`}
                   />
                 ))}
@@ -319,7 +337,9 @@ export const Product = ({ id }: ProductProps) => {
       {product.readme && (
         <div className="px-4 sm:px-6 py-2">
           <div className="max-w-2xl mx-auto">
-            <p className="text-text-secondary text-sm whitespace-pre-wrap">{product.readme}</p>
+            <p className="text-text-secondary text-sm whitespace-pre-wrap">
+              {product.readme}
+            </p>
           </div>
         </div>
       )}
@@ -341,7 +361,8 @@ export const Product = ({ id }: ProductProps) => {
             disabled={!user}
             className="text-xs sm:text-sm text-text-tertiary sm:px-3 sm:py-1 rounded-lg hover:bg-bg-hover flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Icon name="report" variant="outline" className="w-4 h-4" /> Report Issues
+            <Icon name="report" variant="outline" className="w-4 h-4" /> Report
+            Issues
           </button>
         </div>
       </div>
@@ -383,7 +404,9 @@ export const Product = ({ id }: ProductProps) => {
                       />
                     </svg>
                   </div>
-                  <p className="text-text-primary font-medium">Report submitted successfully</p>
+                  <p className="text-text-primary font-medium">
+                    Report submitted successfully
+                  </p>
                   <p className="text-sm text-text-tertiary mt-1">
                     Thank you for helping keep our community safe.
                   </p>
@@ -391,10 +414,14 @@ export const Product = ({ id }: ProductProps) => {
               ) : (
                 <>
                   <div>
-                    <label className="block text-sm font-semibold mb-2">Select a reason *</label>
+                    <label className="block text-sm font-semibold mb-2">
+                      Select a reason *
+                    </label>
                     <select
                       value={reportReason}
-                      onChange={(e) => setReportReason(e.target.value as ReportReason)}
+                      onChange={(e) =>
+                        setReportReason(e.target.value as ReportReason)
+                      }
                       className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer bg-bg-primary"
                     >
                       <option value="">Choose a reason</option>
@@ -407,10 +434,14 @@ export const Product = ({ id }: ProductProps) => {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold mb-2">Additional notes</label>
+                    <label className="block text-sm font-semibold mb-2">
+                      Additional notes
+                    </label>
                     <textarea
                       value={reportNotes}
-                      onChange={(e) => setReportNotes(e.target.value.slice(0, 300))}
+                      onChange={(e) =>
+                        setReportNotes(e.target.value.slice(0, 300))
+                      }
                       rows={3}
                       maxLength={300}
                       className="w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary"
@@ -421,7 +452,9 @@ export const Product = ({ id }: ProductProps) => {
                     </div>
                   </div>
 
-                  {reportError && <p className="text-sm text-error">{reportError}</p>}
+                  {reportError && (
+                    <p className="text-sm text-error">{reportError}</p>
+                  )}
 
                   <div className="flex gap-3 pt-2">
                     <button

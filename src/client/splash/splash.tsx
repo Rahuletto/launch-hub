@@ -113,7 +113,7 @@ const SplashContent = () => {
           <div className="flex flex-col items-center gap-1 text-center">
             <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">Discover New Launches</h1>
             <p className="text-base text-text-secondary">
-              {launchPeriod === 'weekly' ? "View and support this week's launches" : "View and support today's launches"}
+              Explore the latest launches in your niche and support the best ones with upvotes
             </p>
           </div>
           <div className="flex flex-col items-center gap-4 w-full">

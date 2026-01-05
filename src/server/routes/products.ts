@@ -982,7 +982,8 @@ router.put('/api/products/:id/reschedule', async (req, res): Promise<void> => {
       return;
     }
 
-    const launchDateUTC = launchDate + 'T00:00:00.000Z';
+    // Handle both date-only (YYYY-MM-DD) and full ISO strings
+    const launchDateUTC = launchDate.includes('T') ? launchDate : launchDate + 'T08:00:00.000Z'; // 08:00 UTC = 12:00AM PST
     const updatedProduct = await rescheduleProduct(productId, launchDateUTC);
     res.json(updatedProduct);
   } catch (error) {

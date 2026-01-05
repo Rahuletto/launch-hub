@@ -7,6 +7,8 @@ import {
   formatPSTDateRange,
   formatPSTDate,
   getTodayUTC,
+  toPST,
+  MONTHS,
 } from '../utils/pst';
 
 type LaunchDatePickerProps = {
@@ -30,12 +32,22 @@ export const LaunchDatePicker = ({
       return;
     }
 
+    // First normalize the date to PST midnight (08:00 UTC)
+    // The date picker returns local time, so we extract the local date parts
+    // and create a UTC date at 08:00 (which is 12:00AM PST)
+    const normalizedDate = new Date(Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      8, 0, 0, 0
+    ));
+
     if (isWeekly) {
-      const weekStart = getPSTWeekStart(date);
-      const weekEnd = getPSTWeekEnd(date);
+      const weekStart = getPSTWeekStart(normalizedDate);
+      const weekEnd = getPSTWeekEnd(normalizedDate);
       onChange(weekStart, weekStart, weekEnd);
     } else {
-      onChange(date);
+      onChange(normalizedDate);
     }
   };
 
@@ -82,7 +94,23 @@ export const LaunchDatePicker = ({
             <span className="font-semibold">Scheduled launch:</span> {getDisplayText()}
           </p>
           <p className="text-xs text-text-muted mt-1">
-            The voting window starts at 12:01 AM PST and closes at 12:00 AM PST
+            {(() => {
+              const pst = toPST(value);
+              const startMonth = MONTHS[pst.getUTCMonth()];
+              const startDay = pst.getUTCDate();
+              const startYear = pst.getUTCFullYear();
+
+              if (isWeekly) {
+                const weekEnd = getPSTWeekEnd(value);
+                const endPst = toPST(weekEnd);
+                const endMonth = MONTHS[endPst.getUTCMonth()];
+                const endDay = endPst.getUTCDate();
+                const endYear = endPst.getUTCFullYear();
+                return `Voting window starts at ${startMonth} ${startDay}, ${startYear} 12:00AM PST and ends at ${endMonth} ${endDay}, ${endYear} 11:59PM PST`;
+              } else {
+                return `Voting window starts at ${startMonth} ${startDay}, ${startYear} 12:00AM PST and ends at ${startMonth} ${startDay}, ${startYear} 11:59PM PST`;
+              }
+            })()}
           </p>
         </div>
       )}

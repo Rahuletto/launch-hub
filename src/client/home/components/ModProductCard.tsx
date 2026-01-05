@@ -52,7 +52,7 @@ export const ModProductCard = ({
       className={`bg-bg-elevated p-3 relative ${noBorder ? '' : 'border border-border-secondary rounded-xl'}`}
     >
       {actions && (
-        <div className="absolute top-2 right-2 flex items-center gap-0.5 bg-bg-elevated/80 backdrop-blur-sm rounded-lg p-0.5">
+        <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex items-center gap-0.5 bg-bg-elevated/80 backdrop-blur-sm rounded-lg p-0.5">
           {actions}
         </div>
       )}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useUser, useLaunchPeriod } from '../context/AppContext';
 import { useOpenSubmitModal, useModal } from '../context/ModalContext';
+import { useProducts } from '../context/ProductContext';
 import { useShowToast } from '../utils/toast';
 import { ProductData } from '../../../shared/types/api';
 import { FiCalendar, FiExternalLink } from 'react-icons/fi';
@@ -20,6 +21,7 @@ export const Account = ({ username }: AccountProps) => {
   const currentUser = useUser();
   const launchPeriod = useLaunchPeriod();
   const showToast = useShowToast();
+  const { removeProduct: removeFromContext, updateProductData } = useProducts();
   const isWeeklyMode = launchPeriod === 'weekly';
   const [products, setProducts] = useState<ProductData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,6 +94,7 @@ export const Account = ({ username }: AccountProps) => {
       }
 
       setProducts((prev) => prev.filter((p) => p.id !== selectedProduct.id));
+      removeFromContext(selectedProduct.id);
       setShowDeleteModal(false);
       setSelectedProduct(null);
       showToast('Item Deleted', 'success');
@@ -124,6 +127,7 @@ export const Account = ({ username }: AccountProps) => {
 
       const updated = await res.json();
       setProducts((prev) => prev.map((p) => (p.id === selectedProduct.id ? updated : p)));
+      updateProductData(updated);
       setShowRescheduleModal(false);
       setSelectedProduct(null);
       setRescheduleDate(null);

@@ -35,7 +35,6 @@ router.get('/api/mod/products', async (_req, res): Promise<void> => {
     const products = await getProductsBySubreddit(subredditName, true);
     res.json(products);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -57,7 +56,10 @@ router.post('/api/mod/products/:id/dismiss-reports', async (req, res): Promise<v
   const isAdmin = await isSubredditAdmin(subredditName, username);
 
   if (!isMod && !isAdmin) {
-    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    res.status(403).json({
+      status: 'error',
+      message: 'Moderator or admin access required',
+    });
     return;
   }
 
@@ -70,7 +72,6 @@ router.post('/api/mod/products/:id/dismiss-reports', async (req, res): Promise<v
 
     res.json(updatedProduct);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -92,7 +93,10 @@ router.delete('/api/mod/products/:id/reports/:reportId', async (req, res): Promi
   const isAdmin = await isSubredditAdmin(subredditName, username);
 
   if (!isMod && !isAdmin) {
-    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    res.status(403).json({
+      status: 'error',
+      message: 'Moderator or admin access required',
+    });
     return;
   }
 
@@ -105,7 +109,6 @@ router.delete('/api/mod/products/:id/reports/:reportId', async (req, res): Promi
 
     res.json(updatedProduct);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -134,7 +137,6 @@ router.get('/api/mod/reviews', async (_req, res): Promise<void> => {
     const products = await getProductsUnderReview(subredditName);
     res.json(products);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -199,14 +201,11 @@ If you have any questions, please reach out to the moderation team.
 
 _Community-Launchpad Team_`,
         });
-      } catch (msgError) {
-        
-      }
+      } catch (msgError) {}
     }
 
     res.json(updatedProduct);
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Unknown error',
@@ -228,12 +227,18 @@ router.post('/api/mod/products/:id/message', async (req, res): Promise<void> => 
   const isAdmin = await isSubredditAdmin(subredditName, username);
 
   if (!isMod && !isAdmin) {
-    res.status(403).json({ status: 'error', message: 'Moderator or admin access required' });
+    res.status(403).json({
+      status: 'error',
+      message: 'Moderator or admin access required',
+    });
     return;
   }
 
   try {
-    const { subject, message } = req.body as { subject: string; message: string };
+    const { subject, message } = req.body as {
+      subject: string;
+      message: string;
+    };
 
     if (!message) {
       res.status(400).json({ status: 'error', message: 'Message is required' });
@@ -247,7 +252,7 @@ router.post('/api/mod/products/:id/message', async (req, res): Promise<void> => 
     }
 
     const productTitle = product.title || 'Your product';
-    const actualSubject = subject || `Message regarding "${productTitle}" on r/${subredditName}`;
+    const actualSubject = subject || `Message regarding "${productTitle}" in r/${subredditName}`;
 
     await reddit.sendPrivateMessage({
       to: product.authorName,
@@ -256,12 +261,11 @@ router.post('/api/mod/products/:id/message', async (req, res): Promise<void> => 
 
 ${message}
 
-_The Community-Launchpad Team_`,
+_Community-Launchpad Team_`,
     });
 
     res.json({ status: 'success', message: 'Message sent successfully' });
   } catch (error) {
-    
     res.status(500).json({
       status: 'error',
       message: error instanceof Error ? error.message : 'Failed to send message',
