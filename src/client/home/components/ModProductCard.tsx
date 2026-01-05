@@ -4,6 +4,7 @@ import { useOpenProductModal } from '../context/ModalContext';
 import { useLaunchPeriod, useCategories, useTags } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { formatProductDate, isFuture } from '../utils/pst';
+import { isKnownCategory } from '../utils/categoryUtils';
 import { ProductData } from '../../../shared/types/api';
 import { FiExternalLink, FiCalendar, FiTriangle } from 'react-icons/fi';
 import { HiOutlineUser } from 'react-icons/hi';
@@ -30,13 +31,11 @@ export const ModProductCard = ({
   const { effective: officialCategories } = useCategories();
   const { effective: officialTags } = useTags();
 
-  const isKnownCategory = officialCategories.some(
-    (cat) => cat.toLowerCase() === product.genre?.toLowerCase()
-  );
+  const isKnown = isKnownCategory(product.genre, officialCategories);
 
   const displayGenre = !product.genre
     ? null
-    : isKnownCategory
+    : isKnown
       ? product.genre
       : `Others (${product.genre})`;
 

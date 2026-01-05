@@ -17,6 +17,7 @@ import {
   ProductData,
   DEFAULT_RULES,
 } from '../../../../shared/types/api';
+import { isKnownCategory } from '../../utils/categoryUtils';
 import { HiRefresh, HiChevronDown, HiSortDescending } from 'react-icons/hi';
 import { FiCalendar } from 'react-icons/fi';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
@@ -229,12 +230,7 @@ export const ModSettings = () => {
       .filter((p) => {
         if (listingCategoryFilter === 'all') return true;
         if (listingCategoryFilter === 'Others') {
-          return (
-            !p.genre ||
-            !settings?.categories.some(
-              (c) => c.toLowerCase() === p.genre?.toLowerCase()
-            )
-          );
+          return !isKnownCategory(p.genre, settings?.categories || []);
         }
         return p.genre?.toLowerCase() === listingCategoryFilter.toLowerCase();
       })
@@ -1299,11 +1295,14 @@ export const ModSettings = () => {
                   className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                 >
                   <option value="all">All Categories</option>
-                  {settings?.categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
+                  <option value="General">General</option>
+                  {settings?.categories
+                    .filter((c) => c.toLowerCase() !== 'general')
+                    .map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
                   <option value="Others">Others</option>
                 </select>
                 <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />

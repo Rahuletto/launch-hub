@@ -3,6 +3,7 @@ import { useProduct, useProducts } from '../context/ProductContext';
 import { useUser, useCategories } from '../context/AppContext';
 import { useNavigate } from '../context/RouterContext';
 import { Product as ProductClass } from '../../../shared/types/Product';
+import { isKnownCategory } from '../utils/categoryUtils';
 import {
   ProductData,
   REPORT_REASONS,
@@ -166,10 +167,8 @@ export const Product = ({ id }: ProductProps) => {
     );
   }
 
-  const isKnownCategory =
-    product.genre &&
-    allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
-  const displayCategory = isKnownCategory
+  const isKnown = isKnownCategory(product.genre, allCategories);
+  const displayCategory = isKnown
     ? product.genre.split(',')[0]!
     : `Others (${product.genre})`;
 
@@ -199,7 +198,7 @@ export const Product = ({ id }: ProductProps) => {
           <div className="flex flex-wrap items-center justify-center gap-2 text-text-muted text-xs">
             <button
               onClick={() => {
-                if (isKnownCategory) {
+                if (isKnown) {
                   navigate(
                     `/explore?category=${encodeURIComponent(product.genre.split(',')[0]!)}`
                   );

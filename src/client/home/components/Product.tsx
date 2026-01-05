@@ -7,6 +7,7 @@ import { CategoryBadge } from './Badges';
 import { Icon } from './Icons';
 import { FiTriangle } from 'react-icons/fi';
 import { BsFillTriangleFill } from 'react-icons/bs';
+import { isKnownCategory } from '../utils/categoryUtils';
 
 type ProductCardProps = {
   product: Product;
@@ -25,16 +26,15 @@ export const ProductCard = ({ product }: ProductCardProps) => {
     void product.toggleUpvote(user.userId);
   };
 
-  const isKnownCategory =
-    product.genre && allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
-  const displayGenre = isKnownCategory ? product.genre : `Others (${product.genre})`;
-  const genreTooltip = isKnownCategory ? undefined : `Others (${product.genre})`;
+  const isKnown = isKnownCategory(product.genre, allCategories);
+  const displayGenre = isKnown ? product.genre : `Others (${product.genre})`;
+  const genreTooltip = isKnown ? undefined : `Others (${product.genre})`;
 
   const handleCategoryClick = (e: MouseEvent) => {
     if (!product.genre) return;
 
     e.stopPropagation();
-    if (!isKnownCategory) {
+    if (!isKnown) {
       navigate('/explore?category=Others');
     } else {
       navigate(`/explore?category=${product.genre}`);
@@ -139,16 +139,15 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
     void product.toggleUpvote(user.userId);
   };
 
-  const isKnownCategory =
-    product.genre && allCategories.some((c) => c.toLowerCase() === product.genre?.toLowerCase());
-  const displayGenre = isKnownCategory ? product.genre : 'Others';
-  const genreTooltip = isKnownCategory ? undefined : `Others (${product.genre})`;
+  const isKnown = isKnownCategory(product.genre, allCategories);
+  const displayGenre = isKnown ? product.genre : 'Others';
+  const genreTooltip = isKnown ? undefined : `Others (${product.genre})`;
 
   const handleCategoryClick = (e: MouseEvent) => {
     if (!product.genre) return;
 
     e.stopPropagation();
-    if (!isKnownCategory) {
+    if (!isKnown) {
       navigate('/explore?category=Others');
     }
   };
@@ -194,7 +193,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              if (!isKnownCategory) {
+              if (!isKnown) {
                 handleCategoryClick(e);
               } else {
                 navigate(`/explore?category=${encodeURIComponent(product.genre!.split(',')[0]!)}`);

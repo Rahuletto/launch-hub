@@ -8,6 +8,7 @@ import { ProductCard, ProductGridCard } from '../components/Product';
 import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { Icon } from '../components/Icons';
 import { toDateString, getTodayPSTString, getCurrentWeekStart, getPSTWeekEnd } from '../utils/pst';
+import { isKnownCategory } from '../utils/categoryUtils';
 
 type ExploreTab = 'home' | 'categories' | 'launches';
 
@@ -43,8 +44,8 @@ const getExploreProducts = <T extends { launchDate?: string | null }>(
 
 export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProps) => {
   const { products, loading, error } = useProducts();
-  const { effective: effectiveCategories, all: allCategories } = useCategories();
-  const { effective: effectiveTags } = useTags();
+  const { all: allCategories } = useCategories();
+  const { all: allTags } = useTags();
 
   const hasInitialFilters = !!(initialCategory || initialTag);
   const defaultTab = initialTab || (hasInitialFilters ? 'launches' : 'home');
@@ -56,7 +57,8 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   const [displayMode, setDisplayMode] = useState<'list' | 'grid'>('list');
   const [displayCount, setDisplayCount] = useState(24);
 
-  const displayCategories = effectiveCategories.length > 0 ? effectiveCategories : allCategories;
+  const displayCategories = allCategories;
+  const displayTags = allTags;
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -89,8 +91,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       .filter((entry) => entry.items.length > 0);
 
     const othersItems = currentWeekProducts.filter(
-      (p) =>
-        !p.genre || !displayCategories.some((cat) => cat.toLowerCase() === p.genre?.toLowerCase())
+      (p) => !isKnownCategory(p.genre, displayCategories)
     );
 
     if (othersItems.length > 0) {
@@ -102,20 +103,11 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
   const othersTagCount = useMemo(() => {
     return currentWeekProducts.filter((p) =>
-      p.tags.some((t) => !effectiveTags.some((et) => et.toLowerCase() === t.toLowerCase()))
+      p.tags.some((t) => !allTags.some((at) => at.toLowerCase() === t.toLowerCase()))
     ).length;
-  }, [currentWeekProducts, effectiveTags]);
+  }, [currentWeekProducts, allTags]);
 
-  const effectiveTagsWithCounts = useMemo(() => {
-    return effectiveTags
-      .map((name) => {
-        const count = currentWeekProducts.filter((p) =>
-          p.tags.some((t) => t.toLowerCase() === name.toLowerCase())
-        ).length;
-        return { name, count };
-      })
-      .filter((t) => t.count > 0);
-  }, [currentWeekProducts, effectiveTags]);
+
 
   
   const popularCategories = useMemo(() => {
@@ -128,9 +120,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     let list = currentWeekProducts.filter((p) => {
       if (categoryFilter !== 'all') {
         if (categoryFilter === 'Others') {
-          const isKnown =
-            p.genre && displayCategories.some((c) => c.toLowerCase() === p.genre?.toLowerCase());
-          if (isKnown) return false;
+          if (isKnownCategory(p.genre, displayCategories)) return false;
         } else if (p.genre?.toLowerCase() !== categoryFilter.toLowerCase()) {
           return false;
         }
@@ -139,7 +129,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       if (tagFilter !== 'all') {
         if (tagFilter === 'Others') {
           const hasOtherTag = p.tags.some(
-            (t) => !effectiveTags.some((et) => et.toLowerCase() === t.toLowerCase())
+            (t) => !allTags.some((at) => at.toLowerCase() === t.toLowerCase())
           );
           if (!hasOtherTag) return false;
         } else if (!p.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())) {
@@ -461,25 +451,23 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       </div>
 
                       {/* Tag Filter */}
-                      {(effectiveTagsWithCounts.length > 0 || othersTagCount > 0) && (
-                        <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
-                          <BsHash className="w-4 h-4 text-text-tertiary" />
-                          <select
-                            value={tagFilter}
-                            onChange={(e) => setTagFilter(e.target.value)}
-                            className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
-                          >
-                            <option value="all">All Tags</option>
-                            {effectiveTagsWithCounts.map((tag) => (
-                              <option key={tag.name} value={tag.name}>
-                                {tag.name}
-                              </option>
-                            ))}
-                            {othersTagCount > 0 && <option value="Others">Others</option>}
-                          </select>
-                          <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
-                        </div>
-                      )}
+                      <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
+                        <BsHash className="w-4 h-4 text-text-tertiary" />
+                        <select
+                          value={tagFilter}
+                          onChange={(e) => setTagFilter(e.target.value)}
+                          className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
+                        >
+                          <option value="all">All Tags</option>
+                          {allTags.map((tag) => (
+                            <option key={tag} value={tag}>
+                              {tag}
+                            </option>
+                          ))}
+                          {othersTagCount > 0 && <option value="Others">Others</option>}
+                        </select>
+                        <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
+                      </div>
 
                       {}
                       <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
@@ -616,24 +604,23 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   </div>
 
                   {}
-                  {(effectiveTagsWithCounts.length > 0 || othersTagCount > 0) && (
-                    <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
-                      <BsHash className="w-4 h-4 text-text-tertiary" />
-                      <select
-                        value={tagFilter}
-                        onChange={(e) => setTagFilter(e.target.value)}
-                        className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
-                      >
-                        <option value="all">All Tags</option>
-                        {effectiveTagsWithCounts.map((tag) => (
-                          <option key={tag.name} value={tag.name}>
-                            {tag.name}
-                          </option>
-                        ))}
-                        {othersTagCount > 0 && <option value="Others">Others</option>}
-                      </select>
-                    </div>
-                  )}
+                  {/* Tag Filter */}
+                  <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
+                    <BsHash className="w-4 h-4 text-text-tertiary" />
+                    <select
+                      value={tagFilter}
+                      onChange={(e) => setTagFilter(e.target.value)}
+                      className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
+                    >
+                      <option value="all">All Tags</option>
+                      {allTags.map((tag) => (
+                        <option key={tag} value={tag}>
+                          {tag}
+                        </option>
+                      ))}
+                      {othersTagCount > 0 && <option value="Others">Others</option>}
+                    </select>
+                  </div>
 
                   {}
                   <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
