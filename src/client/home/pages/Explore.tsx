@@ -74,7 +74,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
   const launchPeriod = useLaunchPeriod();
   const currentWeekProducts = useMemo(
-    () => getExploreProducts(products, launchPeriod),
+    () => getExploreProducts(products, launchPeriod!),
     [products, launchPeriod]
   );
 
@@ -117,7 +117,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
       .filter((t) => t.count > 0);
   }, [currentWeekProducts, effectiveTags]);
 
-  // Popular categories - sorted by items count
+  
   const popularCategories = useMemo(() => {
     return [...categoriesWithProducts].sort((a, b) => b.items.length - a.items.length);
   }, [categoriesWithProducts]);
@@ -170,7 +170,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     return list;
   }, [products, search, categoryFilter, tagFilter, sort, displayCategories]);
 
-  // Displayed products (lazy loaded)
+  
   const displayedProducts = useMemo(() => {
     return filteredProducts.slice(0, displayCount);
   }, [filteredProducts, displayCount]);
@@ -214,9 +214,9 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
   const scrollCarousel = (direction: 'left' | 'right') => {
     if (carouselRef.current) {
-      // Get the first card's width + gap for proper alignment
+      
       const firstCard = carouselRef.current.querySelector('[data-category-card]') as HTMLElement;
-      const cardWidth = firstCard ? firstCard.offsetWidth + 12 : 350; // 12 = gap-3
+      const cardWidth = firstCard ? firstCard.offsetWidth + 12 : 350; 
       const scrollAmount = direction === 'left' ? -cardWidth * 2 : cardWidth * 2;
       carouselRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
     }
@@ -242,7 +242,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
               key={product.id}
               src={product.logo}
               alt={product.title}
-              className={`w-8 h-8 rounded-md object-cover border border-border-secondary bg-border-secondary ${idx > 0 ? '-ml-2' : ''}`}
+              className={`w-8 h-8 rounded-md object-cover border border-border-secondary ${idx > 0 ? '-ml-2' : ''}`}
             />
           ))}
           {remaining > 0 && (
@@ -293,7 +293,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
         {loading ? (
           <div className="flex flex-col gap-4 px-3">
-            {/* Skeleton for category cards */}
+            {}
             <div className="flex flex-col gap-3">
               <div className="animate-pulse h-6 w-40 bg-bg-tertiary rounded" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -373,7 +373,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         </div>
                       </div>
 
-                      {/* Right Arrow */}
+                      {}
                       <button
                         onClick={() => scrollCarousel('right')}
                         className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-bg-elevated hover:bg-bg-hover rounded-full shadow-lg border border-border-secondary cursor-pointer transition-colors"
@@ -385,7 +385,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   </section>
                 )}
 
-                {/* Top Launches */}
+                {}
                 <div className="border-t border-border-secondary" />
                 <section className="flex flex-col gap-2">
                   {/* Header Row - Title, Grid/List Toggle, Search */}
@@ -435,9 +435,9 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       </div>
                     </div>
 
-                    {/* Filters Row */}
+                    {}
                     <div className="flex w-full gap-2">
-                      {/* Category Filter */}
+                      {}
                       <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
                         <Icon
                           name="view-grid"
@@ -481,7 +481,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                         </div>
                       )}
 
-                      {/* Sort */}
+                      {}
                       <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full relative">
                         <HiSortDescending className="w-4 h-4 text-text-tertiary" />
                         <select
@@ -537,10 +537,10 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
               </section>
             )}
 
-            {/* LAUNCHES TAB */}
+            {}
             {activeTab === 'launches' && (
               <section className="flex flex-col gap-3 px-5 max-sm:px-3">
-                {/* Header with Grid/List Toggle and Search */}
+                {}
                 <div className="flex items-center justify-between gap-3 -mt-0.5">
                   <h2 className="text-base font-bold">
                     {categoryFilter !== 'all' ? `Launches / ${categoryFilter}` : 'Launches'}
@@ -549,7 +549,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                     </span>
                   </h2>
                   <div className="flex items-center gap-2">
-                    {/* Grid/List Toggle - Hidden on mobile */}
+                    {}
                     <div className="hidden sm:flex items-center gap-2">
                       <button
                         onClick={() => setDisplayMode('grid')}
@@ -591,9 +591,9 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                   </div>
                 </div>
 
-                {/* Filters */}
+                {}
                 <div className="flex gap-2">
-                  {/* Category Filter */}
+                  {}
                   <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
                     <Icon
                       name="view-grid"
@@ -615,7 +615,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                     </select>
                   </div>
 
-                  {/* Tag Filter */}
+                  {}
                   {(effectiveTagsWithCounts.length > 0 || othersTagCount > 0) && (
                     <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
                       <BsHash className="w-4 h-4 text-text-tertiary" />
@@ -635,7 +635,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                     </div>
                   )}
 
-                  {/* Sort */}
+                  {}
                   <div className="flex items-center gap-2 px-3 py-2 border border-border-secondary rounded-lg bg-bg-elevated w-full">
                     <HiSortDescending className="w-4 h-4 text-text-tertiary" />
                     <select

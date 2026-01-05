@@ -70,7 +70,7 @@ export const Account = ({ username }: AccountProps) => {
     return unsubscribe;
   }, [subscribeToProductUpdates, username]);
 
-  // Derive scheduled/launched from launchDate, not from status field
+  
   const launchedCount = products.filter((p) => !isFuture(p.launchDate)).length;
   const scheduledCount = products.filter((p) => p.launchDate && isFuture(p.launchDate)).length;
   const underReviewCount = products.filter(
@@ -156,7 +156,7 @@ export const Account = ({ username }: AccountProps) => {
     return (
       <div className="flex flex-col min-h-screen px-4 sm:px-6 py-6 sm:py-8">
         <div className="max-w-4xl mx-auto w-full">
-          {/* Header Skeleton */}
+          {}
           <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
             <div className="w-12 h-12 sm:w-16 sm:h-16 bg-bg-tertiary rounded-full animate-pulse" />
             <div className="flex-1">
@@ -173,11 +173,11 @@ export const Account = ({ username }: AccountProps) => {
                   {/* Logo skeleton */}
                   <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-bg-tertiary animate-pulse flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    {/* Title skeleton */}
+                    {}
                     <div className="h-5 w-3/4 bg-bg-tertiary rounded animate-pulse mb-2" />
                     {/* Description skeleton */}
                     <div className="h-4 w-full bg-bg-tertiary rounded animate-pulse mb-2" />
-                    {/* Tags skeleton */}
+                    {}
                     <div className="flex items-center gap-2 mb-2">
                       <div className="h-3 w-16 bg-bg-tertiary rounded animate-pulse" />
                       <div className="h-3 w-12 bg-bg-tertiary rounded animate-pulse" />
@@ -200,7 +200,7 @@ export const Account = ({ username }: AccountProps) => {
   return (
     <div className="flex flex-col min-h-screen px-4 sm:px-6 py-6 sm:py-8">
       <div className="max-w-4xl mx-auto w-full">
-        {/* Header */}
+        {}
         <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div className="w-12 h-12 sm:w-16 sm:h-16 bg-accent/20 rounded-full flex items-center justify-center flex-shrink-0">
             <span className="text-xl sm:text-2xl font-bold text-accent">
@@ -225,7 +225,7 @@ export const Account = ({ username }: AccountProps) => {
           </div>
         </div>
 
-        {/* Products list */}
+        {}
         {products.length === 0 ? (
           <div className="text-center py-10 sm:py-12 text-text-tertiary text-sm sm:text-base">
             <p>No launches found</p>
@@ -312,7 +312,7 @@ export const Account = ({ username }: AccountProps) => {
         </div>
       )}
 
-      {/* Reschedule Modal */}
+      {}
       {showRescheduleModal && selectedProduct && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-bg-elevated rounded-xl shadow-2xl w-full max-w-md">

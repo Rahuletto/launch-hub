@@ -61,21 +61,21 @@ const generateWeeks = (
   const currentWeekKey = getWeekKey(today);
   const startOfCurrentWeek = getPSTWeekStart(today);
 
-  // Calculate padded earliest week key - allow 1 week before the earliest product
+  
   let paddedEarliestWeekKey: string | null = null;
   if (earliestLaunchDate && isValid(earliestLaunchDate)) {
     const earliestStart = getPSTWeekStart(earliestLaunchDate);
-    // Go back 1 week for padding
+    
     const paddedStart = new Date(earliestStart);
     paddedStart.setUTCDate(paddedStart.getUTCDate() - 7);
     paddedEarliestWeekKey = getWeekKey(paddedStart);
   }
 
-  // Calculate how many weeks to go back - use a safer calculation
+  
   let pastWeeks = 12;
   if (earliestLaunchDate && isValid(earliestLaunchDate)) {
     const earliestStart = getPSTWeekStart(earliestLaunchDate);
-    // Calculate difference in milliseconds and convert to weeks
+    
     const msPerWeek = 7 * 24 * 60 * 60 * 1000;
     const diffMs = startOfCurrentWeek.getTime() - earliestStart.getTime();
     const diffWeeks = Math.ceil(diffMs / msPerWeek);
@@ -88,8 +88,6 @@ const generateWeeks = (
     const weekKey = getWeekKey(weekStart);
     const weekNum = getWeekNumber(weekStart);
 
-    // A week is "before first product" if it's before the padded earliest week (1 week buffer)
-    // Use string comparison which works correctly for YYYY-Www format
     const isBeforeFirstProduct = paddedEarliestWeekKey
       ? weekKey < paddedEarliestWeekKey
       : false;
@@ -315,24 +313,23 @@ export const WeekPicker = () => {
       : opts;
   }, [launchPeriod]);
 
-  // Show skeleton while launchPeriod is loading
+  
   if (launchPeriod === null) {
     return (
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-1 border-b border-border-secondary">
           <div className="flex flex-col sm:flex-row sm:items-start py-1 sm:justify-between gap-1 border-b border-border-secondary px-5 max-sm:px-3">
             <div className="flex items-center justify-start gap-2">
-              {/* Match "Launching This Week" text size */}
+              {}
               <span className="text-base font-bold text-transparent bg-bg-tertiary rounded animate-pulse">
                 Launching This Week
               </span>
-              {/* Match "Voting ends in Xh Xm" text size */}
               <div className="text-sm text-transparent bg-bg-tertiary rounded animate-pulse">
                 Voting ends in 14h 2m
               </div>
             </div>
             <div className="flex items-center gap-3 w-fit text-xs sm:text-sm">
-              {/* Match viewMode buttons */}
+
               <span className="py-1 text-transparent bg-bg-tertiary rounded animate-pulse">
                 Weekly
               </span>

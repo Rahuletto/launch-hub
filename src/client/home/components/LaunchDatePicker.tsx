@@ -32,9 +32,9 @@ export const LaunchDatePicker = ({
       return;
     }
 
-    // First normalize the date to PST midnight (08:00 UTC)
-    // The date picker returns local time, so we extract the local date parts
-    // and create a UTC date at 08:00 (which is 12:00AM PST)
+    
+    
+    
     const normalizedDate = new Date(Date.UTC(
       date.getFullYear(),
       date.getMonth(),

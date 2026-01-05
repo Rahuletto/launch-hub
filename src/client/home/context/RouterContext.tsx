@@ -40,7 +40,7 @@ const parseHash = (): Route => {
     return { page: 'submit' };
   }
 
-  // Handle /explore with optional query params
+  
   if (hash.startsWith('/explore')) {
     const exploreRoute: Route = { page: 'explore' };
     const queryStart = hash.indexOf('?');

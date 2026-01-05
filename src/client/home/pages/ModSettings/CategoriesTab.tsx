@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { HiPlus, HiChevronDown } from 'react-icons/hi';
+import { HiPlus, HiChevronDown, HiRefresh } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
 import { useApp, useCategories } from '../../context/AppContext';
 import { useAllProducts, useProducts } from '../../context/ProductContext';
@@ -29,14 +29,43 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const [mergeSuggestion, setMergeSuggestion] = useState<string | null>(null);
   const [mergeSuggestionInto, setMergeSuggestionInto] = useState('');
   const [merging, setMerging] = useState(false);
+  const [isReloading, setIsReloading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   useEffect(() => {
-    setAvailableCategories(allCategories);
+    const timer = setTimeout(() => setInitialLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleReload = async () => {
+    setIsReloading(true);
+    try {
+      await refetchSettings();
+      await refresh();
+      showToast('Categories Refreshed', 'success');
+    } catch (err) {
+      setError('Failed to refresh categories');
+    } finally {
+      setIsReloading(false);
+    }
+  };
+
+  useEffect(() => {
+    // Ensure "General" is always present as the first category
+    const hasGeneral = allCategories.some((c) => c.toLowerCase() === 'general');
+    if (hasGeneral) {
+      // Move General to the front if it exists
+      const sorted = ['General', ...allCategories.filter((c) => c.toLowerCase() !== 'general')];
+      setAvailableCategories(sorted);
+    } else {
+      setAvailableCategories(['General', ...allCategories]);
+    }
   }, [allCategories]);
 
-  // Use ALL products (including scheduled) for suggestions - user might have set categories on future launches
   const otherSubcategories = useMemo(() => {
     const officialSet = new Set(availableCategories.map((c) => c.toLowerCase()));
+    // Also exclude "General" from appearing as a suggestion
+    officialSet.add('general');
     const suggestions = new Map<string, number>();
 
     for (const product of allProducts) {
@@ -50,7 +79,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       .sort((a, b) => b.count - a.count);
   }, [allProducts, availableCategories]);
 
-  // Use launched products for counting (visible items)
+  
   const getCategoryCount = (category: string) => {
     return launchedProducts.filter((p) => p.genre === category).length;
   };
@@ -95,8 +124,17 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
   const handleDelete = async () => {
     if (!deleteConfirmCategory) return;
     const category = deleteConfirmCategory;
+    
+    // Prevent deleting "General"
+    if (category.toLowerCase() === 'general') {
+      setError('"General" cannot be deleted as it is the default category');
+      setDeleteConfirmCategory(null);
+      return;
+    }
+    
     setDeleting(true);
     try {
+      // Don't reassign - products will move to Others with their category as subcategory
       const res = await fetch('/api/settings/delete-category', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -110,6 +148,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
 
       setAvailableCategories((prev) => prev.filter((c) => c !== category));
       await refetchSettings();
+      await refresh();
       showToast('Category Deleted', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete category');
@@ -182,6 +221,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
 
       setAvailableCategories((prev) => prev.filter((c) => c !== mergeTarget));
       await refetchSettings();
+      await refresh();
       showToast('Category Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge category');
@@ -254,7 +294,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ genre: availableCategories[0] || 'General' }),
+          body: JSON.stringify({ genre: 'General' }),
         });
       }
 
@@ -292,10 +332,26 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     }
   };
 
+  if (initialLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Categories</h2>
+        <button
+          onClick={handleReload}
+          disabled={isReloading}
+          className="p-2 hover:bg-bg-hover rounded-lg cursor-pointer"
+          title="Refresh categories"
+        >
+          <HiRefresh className={`w-5 h-5 ${isReloading ? 'animate-spin' : ''}`} />
+        </button>
       </div>
 
       <div className="flex gap-2">
@@ -372,27 +428,31 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                 </button>
 
                 <div className="flex items-center gap-0.5">
-                  <button
-                    onClick={() => handleStartEdit(cat)}
-                    className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-accent"
-                    title="Edit"
-                  >
-                    <Icon name="edit" variant="outline" className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleStartMerge(cat)}
-                    className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
-                    title="Merge"
-                  >
-                    <BiGitMerge className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteClick(cat)}
-                    className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error"
-                    title="Delete"
-                  >
-                    <Icon name="delete" variant="outline" className="w-4 h-4" />
-                  </button>
+                  {cat.toLowerCase() !== 'general' && (
+                    <>
+                      <button
+                        onClick={() => handleStartEdit(cat)}
+                        className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-accent"
+                        title="Edit"
+                      >
+                        <Icon name="edit" variant="outline" className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleStartMerge(cat)}
+                        className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                        title="Merge"
+                      >
+                        <BiGitMerge className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteClick(cat)}
+                        className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error"
+                        title="Delete"
+                      >
+                        <Icon name="delete" variant="outline" className="w-4 h-4" />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
@@ -451,13 +511,6 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                           </span>
                         )}
                       </div>
-
-                      <button
-                        onClick={() => onViewListings(subcategory.name)}
-                        className="px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap"
-                      >
-                        {subcategory.count} {subcategory.count === 1 ? 'Listing' : 'Listings'}
-                      </button>
 
                       <div className="flex items-center gap-0.5">
                         <button

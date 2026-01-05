@@ -5,10 +5,7 @@ const PRODUCTS_KEY_PREFIX = 'product:';
 const SUBREDDIT_PRODUCTS_KEY_PREFIX = 'subreddit:products:';
 const USER_PRODUCTS_KEY_PREFIX = 'user:products:';
 
-/**
- * Check if a launch date is in the future using PST timezone.
- * Used to determine if a product should be 'scheduled' or 'launched'.
- */
+
 export const isLaunchDateInFuture = (launchDate: string): boolean => {
   const now = getPSTNow();
   const launch = new Date(launchDate);
@@ -23,9 +20,7 @@ export const isLaunchDateInFuture = (launchDate: string): boolean => {
   return launchDateStr > nowStr;
 };
 
-/**
- * Determine the correct status for a product based on its launch date.
- */
+
 export const determineProductStatus = (launchDate: string | undefined): 'scheduled' | 'launched' => {
   if (!launchDate) {
     return 'launched';

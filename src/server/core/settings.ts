@@ -39,7 +39,7 @@ export const getSubredditSettings = async (
 
   const stored = JSON.parse(settingsJson) as Partial<SubredditSettings>;
 
-  // If currently the bot is the installer, and we have a real human now, swap them.
+  
   const currentInstaller = stored.installer;
   const isBotInstaller = currentInstaller?.toLowerCase() === BOT_NAME.toLowerCase();
   const humanInstaller = installer?.toLowerCase() === BOT_NAME.toLowerCase() ? null : installer;
@@ -142,7 +142,7 @@ export const removeSubredditAdmin = async (
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
 
-  // Protection removed as per user request (allow removal of installers as admins)
+  
   const updatedAdmins = settings.admins.filter(
     (admin) => admin.toLowerCase() !== username.toLowerCase()
   );

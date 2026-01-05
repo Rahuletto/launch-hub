@@ -1,6 +1,6 @@
 import { redis } from '@devvit/web/server';
 import { PostSettings, LaunchPeriod } from '../../shared/types/api';
-import { getSubredditSettings } from './settings';
+import { getSubredditSettings, updateSubredditSettings } from './settings';
 
 const POST_SETTINGS_PREFIX = 'post_settings:';
 
@@ -11,11 +11,10 @@ export const getPostSettings = async (postId: string): Promise<PostSettings | nu
   if (!settingsJson) return null;
 
   const parsed = JSON.parse(settingsJson);
-  
-  // Migration: ensure createdBy exists
+
   if (!parsed.createdBy) {
-      parsed.createdBy = parsed.updatedBy || 'system';
-      await redis.set(settingsKey, JSON.stringify(parsed));
+    parsed.createdBy = parsed.updatedBy || 'system';
+    await redis.set(settingsKey, JSON.stringify(parsed));
   }
 
   return parsed as PostSettings;
@@ -37,7 +36,7 @@ export const getPostSettingsOrDefault = async (
     launchPeriod: 'weekly',
     enabledCategories: [...subredditSettings.categories],
     enabledTags: [...subredditSettings.tags],
-    createdBy: 'system', // Should be overwritten by creation logic
+    createdBy: 'system',
     updatedAt: new Date().toISOString(),
     updatedBy: 'system',
   };
@@ -66,7 +65,8 @@ export const updatePostSettings = async (
     subredditName,
     title,
     launchPeriod,
-    enabledCategories: enabledCategories !== undefined ? enabledCategories : currentSettings.enabledCategories,
+    enabledCategories:
+      enabledCategories !== undefined ? enabledCategories : currentSettings.enabledCategories,
     enabledTags: enabledTags !== undefined ? enabledTags : currentSettings.enabledTags,
     createdBy: createdBy || currentSettings.createdBy || updatedBy,
     updatedAt: new Date().toISOString(),
@@ -158,15 +158,14 @@ export const addCategoryFromPost = async (
   updatedBy: string
 ): Promise<PostSettings> => {
   const subredditSettings = await getSubredditSettings(subredditName);
-  
-  // Add to subreddit-level categories if not already present
+
+  // Add to subreddit settings if not already present
   if (!subredditSettings.categories.includes(category)) {
-    subredditSettings.categories.push(category);
-    // Note: This assumes there's a way to save subreddit settings
-    // For now, we'll just add to post-level settings
+    const updatedCategories = [...subredditSettings.categories, category];
+    await updateSubredditSettings(subredditName, { categories: updatedCategories });
   }
 
-  // Enable it for this post
+  // Also toggle it on for this post
   return toggleCategoryForPost(postId, subredditName, category, true, updatedBy);
 };
 
@@ -177,14 +176,13 @@ export const addTagFromPost = async (
   updatedBy: string
 ): Promise<PostSettings> => {
   const subredditSettings = await getSubredditSettings(subredditName);
-  
-  // Add to subreddit-level tags if not already present
+
+  // Add to subreddit settings if not already present
   if (!subredditSettings.tags.includes(tag)) {
-    subredditSettings.tags.push(tag);
-    // Note: This assumes there's a way to save subreddit settings
-    // For now, we'll just add to post-level settings
+    const updatedTags = [...subredditSettings.tags, tag];
+    await updateSubredditSettings(subredditName, { tags: updatedTags });
   }
 
-  // Enable it for this post
+  // Also toggle it on for this post
   return toggleTagForPost(postId, subredditName, tag, true, updatedBy);
 };

@@ -95,7 +95,7 @@ export const ModSettings = () => {
   const [deleting, setDeleting] = useState(false);
   const [listingDisplayCount, setListingDisplayCount] = useState(24);
 
-  // Message owner modal state
+  
   const [showMessageModal, setShowMessageModal] = useState(false);
   const [selectedProductForMessage, setSelectedProductForMessage] =
     useState<ProductData | null>(null);
@@ -103,7 +103,7 @@ export const ModSettings = () => {
   const [messageBody, setMessageBody] = useState('');
   const [sendingMessage, setSendingMessage] = useState(false);
 
-  // Review delete confirmation state
+  
   const [reviewDeleteConfirmProduct, setReviewDeleteConfirmProduct] = useState<{
     product: ProductData;
     reason?: string;

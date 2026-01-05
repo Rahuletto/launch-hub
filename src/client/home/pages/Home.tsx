@@ -38,7 +38,7 @@ export const Home = () => {
         case 'weekly': {
           const productWeekKey = getProductWeekKey(launchDate);
           if (productWeekKey !== selectedWeekKey) return false;
-          // CAP: If viewing NOW or FUTURE in aggregate, only show launched up to today
+          
           if (selectedWeekKey >= currentWeekKey) {
             return productDateKey <= todayPSTStr;
           }
@@ -48,7 +48,7 @@ export const Home = () => {
         case 'monthly': {
           const productMonthKey = getProductMonthKey(launchDate);
           if (productMonthKey !== selectedMonthKey) return false;
-          // CAP: If viewing NOW or FUTURE in aggregate, only show launched up to today
+          
           if (selectedMonthKey >= currentMonthKey) {
             return productDateKey <= todayPSTStr;
           }

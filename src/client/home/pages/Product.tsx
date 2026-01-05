@@ -65,7 +65,7 @@ export const Product = ({ id }: ProductProps) => {
       };
       void fetchProduct();
     } else if (productFromContext && !product) {
-      // Create a new instance with combined update handler
+      
       const productInstance = new ProductClass(
         productFromContext.toJSON(),
         handleProductUpdate
@@ -117,16 +117,16 @@ export const Product = ({ id }: ProductProps) => {
   if (loading || !product) {
     return (
       <div className="flex flex-col animate-slide-up min-h-screen">
-        {/* Main Content Skeleton */}
+        {}
         <div className="px-4 sm:px-6 pt-4 pb-2">
           <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-2">
-            {/* Logo skeleton */}
+            {}
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-bg-tertiary animate-pulse" />
 
             {/* Title skeleton */}
             <div className="h-6 w-48 bg-bg-tertiary rounded animate-pulse" />
 
-            {/* Description skeleton */}
+            {}
             <div className="flex flex-col items-center gap-2 w-full max-w-lg">
               <div className="h-4 w-full bg-bg-tertiary rounded animate-pulse" />
               <div className="h-4 w-3/4 bg-bg-tertiary rounded animate-pulse" />
@@ -173,22 +173,19 @@ export const Product = ({ id }: ProductProps) => {
     ? product.genre.split(',')[0]!
     : `Others (${product.genre})`;
 
-  // Show all tags - both known and "other" tags
   const displayTags = product.tags;
 
   return (
     <div className="flex flex-col animate-slide-up min-h-screen">
-      {/* Main Content - Centered Layout */}
       <div className="px-4 sm:px-6 py-3">
         <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-1.5">
-          {/* Logo */}
           <img
             src={product.logo}
             alt={product.title}
             className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-border-secondary"
           />
 
-          {/* Title */}
+          {}
           <h1 className="text-lg sm:text-xl font-bold text-text-primary">
             {product.title}
           </h1>
@@ -233,7 +230,7 @@ export const Product = ({ id }: ProductProps) => {
             )}
           </div>
 
-          {/* Action Buttons */}
+          {}
           <div className="flex items-center gap-2 mt-3">
             {product.link && (
               <button
@@ -277,7 +274,7 @@ export const Product = ({ id }: ProductProps) => {
                 className="w-full h-full object-cover"
               />
 
-              {/* Navigation Arrows */}
+              {}
               {product.images.length > 1 && (
                 <>
                   <button

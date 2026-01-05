@@ -15,9 +15,9 @@ import { isFuture, parsePSTDate } from '../utils/pst';
 import { isValid } from 'date-fns';
 
 type ProductContextValue = {
-  // All products (including scheduled, under_review, etc.)
+  
   allProducts: ProductData[];
-  // Product instances for voting functionality (visible products only)
+  
   products: Product[];
   loading: boolean;
   error: string | null;
@@ -26,11 +26,11 @@ type ProductContextValue = {
   updateProductData: (productData: ProductData) => void;
   removeProduct: (productId: string) => void;
   isRefreshing: boolean;
-  // Derived data
+  
   launchedProducts: ProductData[];
   scheduledProducts: ProductData[];
   userProducts: (username: string) => ProductData[];
-  // Categories and tags extracted from all products
+  
   allUsedCategories: string[];
   allUsedTags: string[];
   earliestLaunchDate: Date | null;
@@ -58,7 +58,7 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
 
   const updateProduct = useCallback((updatedProduct: Product) => {
     setProducts((prev) => prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p)));
-    // Also update allProducts
+    
     setAllProducts((prev) =>
       prev.map((p) => (p.id === updatedProduct.id ? updatedProduct.toJSON() : p))
     );
@@ -69,7 +69,7 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
     setProducts((prev) =>
       prev.map((p) => {
         if (p.id === productData.id) {
-          // Update the Product instance's data
+          
           return new Product(productData, updateProduct);
         }
         return p;
@@ -98,7 +98,7 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
       }
       setError(null);
 
-      // Fetch ALL products if user can manage, otherwise just visible ones
+      
       const endpoint = canManage
         ? '/api/mod/products'
         : `/api/products?subreddit=${encodeURIComponent(subredditName)}`;
@@ -113,9 +113,9 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
       const data: ProductData[] = await res.json();
       setAllProducts(data);
 
-      // Create Product instances for visible products (for voting functionality)
+      
       const visibleProducts = data.filter((p) => {
-        // Filter out removed/under_review/action_required for non-mods
+        
         if (!canManage) {
           if (p.status === 'removed' || p.status === 'under_review' || p.status === 'action_required') {
             return false;
@@ -145,17 +145,17 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
     void fetchProducts();
   }, [fetchProducts]);
 
-  // Derived: launched products (date not in future)
+  
   const launchedProducts = useMemo(() => {
     return allProducts.filter((p) => p.launchDate && !isFuture(p.launchDate));
   }, [allProducts]);
 
-  // Derived: scheduled products (date in future)
+  
   const scheduledProducts = useMemo(() => {
     return allProducts.filter((p) => p.launchDate && isFuture(p.launchDate));
   }, [allProducts]);
 
-  // Derived: user's products
+  
   const userProducts = useCallback(
     (username: string) => {
       return allProducts.filter((p) => p.authorName === username);
@@ -163,7 +163,7 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
     [allProducts]
   );
 
-  // Extract all unique categories from all products
+  
   const allUsedCategories = useMemo(() => {
     const categories = new Set<string>();
     for (const product of allProducts) {
@@ -174,7 +174,7 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
     return Array.from(categories).sort();
   }, [allProducts]);
 
-  // Extract all unique tags from all products
+  
   const allUsedTags = useMemo(() => {
     const tags = new Set<string>();
     for (const product of allProducts) {
@@ -185,12 +185,12 @@ export const ProductProvider = ({ children }: ProductProviderProps) => {
     return Array.from(tags).sort();
   }, [allProducts]);
 
-  // Find the earliest launch date among all products
+  
   const earliestLaunchDate = useMemo(() => {
     let earliest = '';
     for (const p of allProducts) {
       if (p.status === 'removed' || !p.launchDate) continue;
-      // Get only the date part YYYY-MM-DD for stable comparison
+      
       const launchDateStr = p.launchDate.split('T')[0] || '';
       if (launchDateStr && (earliest === '' || launchDateStr < earliest)) {
         earliest = launchDateStr;

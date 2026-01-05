@@ -66,13 +66,13 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
   const skipRulesStep = isEdit;
 
-  // For new submission: step 0 = rules, step 1 = product info, step 2 = category, step 3 = schedule
+  
   const totalSteps = includeScheduleStep ? 4 : 2;
   const lastStepIndex = totalSteps - 1;
 
   const getLogicalStep = (uiStep: number): number => {
     if (skipRulesStep) {
-      return uiStep + 1; // Skip rules, so UI step 0 -> logical step 1
+      return uiStep + 1; 
     }
     return uiStep;
   };
@@ -86,7 +86,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           const predefinedCategories = new Set(effectiveCategories.map((c) => c.toLowerCase()));
           const predefinedTags = new Set(effectiveTags.map((t) => t.toLowerCase()));
 
-          // Extract unique custom genres
+          
           const customGenres = new Set<string>();
           const customTags = new Set<string>();
 
@@ -118,13 +118,13 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
         if (res.ok) {
           const product = await res.json();
 
-          // Determine if genre is predefined or custom
+          
           const predefinedCategoryNames = new Set(
             categories.filter((c) => c !== 'Other').map((c) => c.toLowerCase())
           );
           const isPredefinedGenre = predefinedCategoryNames.has(product.genre?.toLowerCase());
 
-          // Determine predefined vs custom tags
+          
           const predefinedTagNames = new Set(availableTags.map((t) => t.toLowerCase()));
           const officialTags: string[] = [];
           const customTags: string[] = [];
@@ -154,7 +154,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           setFormData(data);
           setInitialData(data);
 
-          // When editing, all users skip rules (they already accepted when initially submitting)
+          
           setStep(0);
           setRulesAccepted(true);
         }
@@ -182,35 +182,35 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       if (isSelected) {
         return { ...prev, tags: prev.tags.filter((t) => t !== tag) };
       }
-      // No limit on official tags
+      
       return { ...prev, tags: [...prev.tags, tag] };
     });
   };
 
   const handleOtherTagsChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    // Limit Other Tags to 3
+    
     const maxOtherTags = 3;
 
-    // Split by comma and process
+    
     const parts = value.split(',');
 
-    // Limit to max allowed other tags
+    
     const limitedParts = parts.slice(0, Math.max(maxOtherTags, 1));
 
-    // If we're at the limit and user tries to add a comma for a new tag, prevent it
+    
     if (parts.length > maxOtherTags && maxOtherTags > 0) {
-      // Check if the last part is empty (user just typed a comma)
+      
       const lastPart = parts[parts.length - 1] ?? '';
       if (lastPart.trim() === '') {
-        // User is trying to add another tag, limit to maxOtherTags
+        
         const validatedParts = parts.slice(0, maxOtherTags).map((part) => part.slice(0, 20));
         setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
         return;
       }
     }
 
-    // Limit each tag to 20 chars
+    
     const validatedParts = limitedParts.map((part) => part.slice(0, 20));
     setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
   };
@@ -230,7 +230,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    // Only allow submission on the last step
+    
     if (step !== lastStepIndex) {
       return;
     }
@@ -313,7 +313,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   };
 
   const isValidUrl = (url: string): boolean => {
-    if (!url.trim()) return false; // Required field, empty is invalid
+    if (!url.trim()) return false; 
     const urlPattern = /^https?:\/\/[\w-]+(\.[\w-]+)+(\/[\w-./?%&=]*)?$/i;
     return urlPattern.test(url);
   };
@@ -465,7 +465,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
               />
               {formData.link && !productLinkValid && (
                 <p className="text-xs text-error mt-1">
-                  Please enter a valid URL starting with http:// or https://
+                  Please enter a valid URL starting with http:
                 </p>
               )}
             </div>
@@ -559,7 +559,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                   placeholder="Enter category"
                   autoComplete="off"
                 />
-                {/* Autocomplete dropdown */}
+                {}
                 {formData.otherGenre.trim() && customCategorySuggestions.length > 0 && (
                   <div className="absolute z-10 w-full mt-1 bg-bg-elevated border border-border-primary rounded-lg shadow-lg max-h-48 overflow-y-auto">
                     {customCategorySuggestions
@@ -758,7 +758,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           {editProductId ? 'Edit Launch' : 'Submit a Launch'}
         </h1>
 
-        {/* Progress indicator */}
+        {}
         <div className="flex items-center gap-1 sm:gap-2 mb-4 sm:mb-6">
           {Array.from({ length: totalSteps }).map((_, i) => (
             <div

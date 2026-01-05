@@ -3,21 +3,15 @@ import { format, startOfWeek, getWeek, isValid } from 'date-fns';
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-// Global PST Offset: -8 hours
+
 const PST_OFFSET_MS = 8 * 3600000;
 
-/**
- * toPST always shifts a moment in time to its PST calendar representation.
- * It is used for both "Now" and stored timestamps.
- * 
- * To ensure a specific date (e.g. 2026-01-04) is always that date after shifting:
- * it must be stored as 2026-01-04T08:00:00.000Z.
- */
+
 export const toPST = (date: Date | string | number | null | undefined): Date => {
   if (!date) return new Date(NaN);
   const d = new Date(date);
   if (!isValid(d)) return d;
-  // Shift UTC timestamp to PST calendar timestamp
+  
   return new Date(d.getTime() - PST_OFFSET_MS);
 };
 
@@ -49,7 +43,7 @@ export const getPSTWeekStart = (date: Date | string | number | null | undefined)
   if (!isValid(d)) return new Date(NaN);
   const utcNumbersAsLocal = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   const sw = startOfWeek(utcNumbersAsLocal, { weekStartsOn: 1 });
-  // Map back to 08:00 UTC (Midnight PST) of that Monday
+  
   return new Date(Date.UTC(sw.getFullYear(), sw.getMonth(), sw.getDate(), 8, 0, 0, 0));
 };
 
@@ -87,7 +81,7 @@ export const isFuture = (date: Date | string | null | undefined): boolean => {
 export const getTodayUTC = (): Date => {
   const todayStr = getTodayPSTString();
   const [y, m, d] = todayStr.split('-').map(Number);
-  // Return Midnight PST (08:00 UTC)
+  
   return new Date(Date.UTC(y!, m! - 1, d!, 8, 0, 0, 0));
 };
 
@@ -121,9 +115,9 @@ export const formatProductDate = (
   period: 'daily' | 'weekly'
 ): string => {
   if (period === 'weekly') {
-    const weekKey = getWeekKey(date); // e.g., "2026-W01"
+    const weekKey = getWeekKey(date); 
     if (!weekKey) return '';
-    // Extract year and week from the key format "YYYY-WXX"
+    
     const [year, weekPart] = weekKey.split('-W');
     const num = parseInt(weekPart || '0', 10);
     return `Week ${num}, ${year}`;
@@ -143,7 +137,7 @@ export const parsePSTDate = (dateStr: string | null | undefined): Date => {
   if (parts.length !== 3) return new Date(NaN);
   const [y, m, d] = parts.map(Number);
   if (isNaN(y!) || isNaN(m!) || isNaN(d!)) return new Date(NaN);
-  // Return Midnight PST (08:00 UTC)
+  
   return new Date(Date.UTC(y!, m! - 1, d!, 8, 0, 0, 0));
 };
 

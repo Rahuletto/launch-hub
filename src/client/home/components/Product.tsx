@@ -50,7 +50,7 @@ export const ProductCard = ({ product }: ProductCardProps) => {
         <img
           src={product.logo}
           alt={product.title}
-          className="w-[4em] h-[4em] rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
+          className="w-[4em] h-[4em] rounded-lg border border-border-secondary object-cover flex-shrink-0"
         />
         <div className="min-w-0 flex-1 flex flex-col gap-0.5">
           <h3 className="text-sm font-bold truncate group-hover:text-accent transition-colors">
@@ -162,7 +162,7 @@ export const ProductGridCard = ({ product }: ProductCardProps) => {
         <img
           src={product.logo}
           alt={product.title}
-          className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0"
+          className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg border border-border-secondary object-cover flex-shrink-0"
         />
         <div className="flex-1 min-w-0">
           <h3 className="text-base font-bold line-clamp-1 group-hover:text-accent transition-colors leading-tight truncate">

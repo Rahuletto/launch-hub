@@ -98,7 +98,7 @@ router.post(
 
       const post = await createPost({ title });
 
-      // Force this user to be the installer in Subreddit Settings
+      
       if (username) {
         await getSubredditSettings(subredditName, username, true);
       }

@@ -61,7 +61,7 @@ export const ModProductCard = ({
         <img
           src={product.logo}
           alt={product.title}
-          className="w-[4em] h-[4em] rounded-lg object-cover flex-shrink-0 bg-bg-tertiary border border-border-secondary"
+          className="w-[4em] h-[4em] rounded-lg object-cover flex-shrink-0 border border-border-secondary"
         />
 
         <div className="flex-1 min-w-0 flex flex-col gap-1 pr-20">

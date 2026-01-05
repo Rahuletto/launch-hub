@@ -16,11 +16,11 @@ import { Product } from '../../shared/types/Product';
 import { FiTriangle } from 'react-icons/fi';
 import { Icon } from '../home/components/Icons';
 
-// Simple product card for splash (no interactivity needed)
+
 const SplashProductCard = ({ product }: { product: Product }) => (
   <div className="flex flex-row gap-2 mx-0.5 sm:mx-3 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary p-2 cursor-pointer">
     <div className="flex items-start gap-2 sm:gap-4 flex-1 min-w-0">
-      <img src={product.logo} alt={product.title} className="w-[4em] h-[4em] rounded-lg border border-border-secondary object-cover bg-bg-tertiary flex-shrink-0" />
+      <img src={product.logo} alt={product.title} className="w-[4em] h-[4em] rounded-lg border border-border-secondary object-cover flex-shrink-0" />
       <div className="min-w-0 flex-1 flex flex-col gap-0.5">
         <h3 className="text-sm font-bold truncate group-hover:text-accent transition-colors">{product.title}</h3>
         <p className="text-sm text-text-tertiary sm:truncate max-sm:line-clamp-2 max-sm:whitespace-normal">{product.description}</p>
@@ -139,15 +139,15 @@ const SplashContent = () => {
   );
 };
 
-// Wrapper that waits for app data before showing DatePickerProvider
+
 const DatePickerWrapper = ({ children }: { children: React.ReactNode }) => {
   const launchPeriod = useLaunchPeriod();
 
-  // Use a key to force re-mount when launchPeriod changes from null to actual value
-  // This ensures the correct initial viewMode is set (daily if available, otherwise weekly)
+  
+  
   const initialViewMode = launchPeriod === 'daily' ? 'daily' : 'weekly';
 
-  // Key changes when launchPeriod becomes available, causing a re-mount with correct initialViewMode
+  
   const providerKey = launchPeriod ?? 'loading';
 
   return (

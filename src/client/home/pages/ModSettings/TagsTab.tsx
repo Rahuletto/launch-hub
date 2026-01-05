@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { HiPlus, HiChevronDown } from 'react-icons/hi';
+import { HiPlus, HiChevronDown, HiRefresh } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
 import { BsHash } from 'react-icons/bs';
 import { useApp, useTags } from '../../context/AppContext';
@@ -13,7 +13,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const { refetchSettings } = useApp();
   const showToast = useShowToast();
   const { all: allTags } = useTags();
-  // Use unified ProductContext instead of separate fetch
+  
   const { allProducts, launchedProducts } = useAllProducts();
   const { refresh } = useProducts();
 
@@ -31,12 +31,32 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
   const [mergeSuggestion, setMergeSuggestion] = useState<string | null>(null);
   const [mergeSuggestionInto, setMergeSuggestionInto] = useState('');
   const [merging, setMerging] = useState(false);
+  const [isReloading, setIsReloading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setInitialLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleReload = async () => {
+    setIsReloading(true);
+    try {
+      await refetchSettings();
+      await refresh();
+      showToast('Tags Refreshed', 'success');
+    } catch (err) {
+      setError('Failed to refresh tags');
+    } finally {
+      setIsReloading(false);
+    }
+  };
 
   useEffect(() => {
     setAvailableTags(allTags);
   }, [allTags]);
 
-  // Use ALL products (including scheduled) for suggestions - user might have set tags on future launches
+  
   const otherSubtags = useMemo(() => {
     const officialSet = new Set(availableTags.map((t) => t.toLowerCase()));
     const suggestions = new Map<string, number>();
@@ -54,7 +74,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       .sort((a, b) => b.count - a.count);
   }, [allProducts, availableTags]);
 
-  // Use launched products for counting (visible items)
+  
   const getTagCount = (tag: string) => {
     return launchedProducts.filter((p) => p.tags?.includes(tag)).length;
   };
@@ -308,10 +328,26 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     }
   };
 
+  if (initialLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Tags</h2>
+        <button
+          onClick={handleReload}
+          disabled={isReloading}
+          className="p-2 hover:bg-bg-hover rounded-lg cursor-pointer"
+          title="Refresh tags"
+        >
+          <HiRefresh className={`w-5 h-5 ${isReloading ? 'animate-spin' : ''}`} />
+        </button>
       </div>
 
       <div className="flex gap-2">
@@ -457,13 +493,6 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                           </span>
                         )}
                       </div>
-
-                      <button
-                        onClick={() => onViewListings(subtag.name)}
-                        className="px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap"
-                      >
-                        {subtag.count} {subtag.count === 1 ? 'Listing' : 'Listings'}
-                      </button>
 
                       <div className="flex items-center gap-0.5">
                         <button
