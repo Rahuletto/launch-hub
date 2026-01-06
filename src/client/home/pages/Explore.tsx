@@ -65,14 +65,22 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
 
   useEffect(() => {
     if (initialCategory) {
-      setCategoryFilter(initialCategory);
+      // Check if category is in official list, otherwise use 'Others'
+      const isOfficialCategory = allCategories.some(
+        (c) => c.toLowerCase() === initialCategory.toLowerCase()
+      );
+      setCategoryFilter(isOfficialCategory ? initialCategory : 'Others');
       setActiveTab('launches');
     }
     if (initialTag) {
-      setTagFilter(initialTag);
+      // Check if tag is in official list, otherwise use 'Others'
+      const isOfficialTag = allTags.some(
+        (t) => t.toLowerCase() === initialTag.toLowerCase()
+      );
+      setTagFilter(isOfficialTag ? initialTag : 'Others');
       setActiveTab('launches');
     }
-  }, [initialCategory, initialTag]);
+  }, [initialCategory, initialTag, allCategories, allTags]);
 
   const launchPeriod = useLaunchPeriod();
   const currentWeekProducts = useMemo(

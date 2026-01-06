@@ -136,6 +136,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
 
       setAvailableTags((prev) => prev.filter((t) => t !== tag));
       await refetchSettings();
+      await refresh();
       onSettingsChange();
       showToast('Tag Deleted', 'success');
     } catch (err) {
