@@ -136,24 +136,36 @@ export const AppProvider = ({ children }: AppProviderProps) => {
 
   const refetchSettings = async () => {
     try {
-      const settingsRes = await fetch('/api/post-settings');
+      const [settingsRes, subredditSettingsRes] = await Promise.all([
+        fetch('/api/post-settings'),
+        fetch('/api/settings'),
+      ]);
+
+      let postSettings: PostSettingsResponse | null = null;
+      let subredditSettings: SubredditSettings | null = null;
+
       if (settingsRes.ok) {
-        const postSettings: PostSettingsResponse = await settingsRes.json();
+        postSettings = await settingsRes.json();
+      }
+      if (subredditSettingsRes.ok) {
+        subredditSettings = await subredditSettingsRes.json();
+      }
+
+      if (postSettings || subredditSettings) {
         setData((prev) =>
           prev
             ? {
               ...prev,
-              launchPeriod: postSettings.launchPeriod,
-              postTitle: postSettings.title,
-              effectiveCategories: postSettings.effectiveCategories,
-              effectiveTags: postSettings.effectiveTags,
-              allCategories:
-                postSettings.allCategories?.length > 0
-                  ? postSettings.allCategories
-                  : prev.allCategories,
-              allTags: postSettings.allTags?.length > 0 ? postSettings.allTags : prev.allTags,
-              enabledCategories: postSettings.enabledCategories,
-              enabledTags: postSettings.enabledTags,
+              launchPeriod: postSettings?.launchPeriod ?? prev.launchPeriod,
+              postTitle: postSettings?.title ?? prev.postTitle,
+              effectiveCategories: postSettings?.effectiveCategories ?? prev.effectiveCategories,
+              effectiveTags: postSettings?.effectiveTags ?? prev.effectiveTags,
+              // Use subredditSettings as authoritative source for categories/tags
+              allCategories: subredditSettings?.categories ?? postSettings?.allCategories ?? prev.allCategories,
+              allTags: subredditSettings?.tags ?? postSettings?.allTags ?? prev.allTags,
+              enabledCategories: postSettings?.enabledCategories ?? prev.enabledCategories,
+              enabledTags: postSettings?.enabledTags ?? prev.enabledTags,
+              rules: subredditSettings?.rules ?? prev.rules,
             }
             : null
         );

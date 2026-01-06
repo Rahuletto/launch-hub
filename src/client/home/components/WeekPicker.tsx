@@ -462,7 +462,7 @@ export const WeekPicker = () => {
                     {w.label}
                   </button>
                   {getWeekKey(selectedDate) === w.key && (
-                    <span className="w-10 h-[3px] bg-text-primary rounded-full mt-0.5" />
+                    <span className="w-10 h-[3px] bg-text-primary rounded-full mt-[0.5px]" />
                   )}
                 </div>
               ))}
@@ -481,7 +481,7 @@ export const WeekPicker = () => {
                     {m.month} {m.year}
                   </button>
                   {getMonthKey(selectedDate) === m.key && (
-                    <span className="w-10 h-[3px] bg-text-primary rounded-full mt-0.5" />
+                    <span className="w-10 h-[3px] bg-text-primary rounded-full mt-[0.5px]" />
                   )}
                 </div>
               ))}

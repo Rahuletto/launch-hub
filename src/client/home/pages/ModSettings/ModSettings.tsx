@@ -353,6 +353,19 @@ export const ModSettings = () => {
     }
   };
 
+  // Callback to refresh local settings when categories/tags change
+  const handleSettingsChange = async () => {
+    try {
+      const res = await fetch('/api/settings');
+      if (res.ok) {
+        const data = await res.json();
+        setSettings(data);
+        setEditedCategories(data.categories);
+        setEditedTags(data.tags);
+      }
+    } catch (err) { }
+  };
+
   const handleDeleteProduct = async (product: ProductData) => {
     setDeleteConfirmProduct(product);
   };
@@ -813,6 +826,7 @@ export const ModSettings = () => {
               setActiveTab('manage-listings');
               void fetchModProducts();
             }}
+            onSettingsChange={handleSettingsChange}
           />
         )}
 
@@ -826,6 +840,7 @@ export const ModSettings = () => {
               setActiveTab('manage-listings');
               void fetchModProducts();
             }}
+            onSettingsChange={handleSettingsChange}
           />
         )}
 

@@ -16,10 +16,12 @@ export type TabProps = {
 
 export type CategoriesTabProps = TabProps & {
   onViewListings: (category: string) => void;
+  onSettingsChange: () => void;
 };
 
 export type TagsTabProps = TabProps & {
   onViewListings: (tag: string) => void;
+  onSettingsChange: () => void;
 };
 
 export type ReviewsTabProps = TabProps & {

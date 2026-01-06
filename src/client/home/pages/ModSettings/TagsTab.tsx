@@ -9,7 +9,7 @@ import { Icon } from '../../components/Icons';
 import { TagsTabProps } from './types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
-export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
+export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabProps) => {
   const { refetchSettings } = useApp();
   const showToast = useShowToast();
   const { all: allTags } = useTags();
@@ -44,6 +44,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
     try {
       await refetchSettings();
       await refresh();
+      onSettingsChange();
       showToast('Tags Refreshed', 'success');
     } catch (err) {
       setError('Failed to refresh tags');
@@ -104,6 +105,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       setAvailableTags((prev) => [...prev, trimmed]);
       setNewTag('');
       await refetchSettings();
+      onSettingsChange();
       showToast('Tag Added', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add tag');
@@ -134,6 +136,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
 
       setAvailableTags((prev) => prev.filter((t) => t !== tag));
       await refetchSettings();
+      onSettingsChange();
       showToast('Tag Deleted', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete tag');
@@ -172,6 +175,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
       // Wait for both settings and products to update BEFORE updating local state
       // This prevents the race condition where old name briefly appears in suggestions
       await Promise.all([refetchSettings(), refresh()]);
+      onSettingsChange();
       
       // Now update local state
       setAvailableTags((prev) => prev.map((t) => (t === editingTag ? editValue.trim() : t)));
@@ -208,6 +212,8 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
 
       setAvailableTags((prev) => prev.filter((t) => t !== mergeTarget));
       await refetchSettings();
+      await refresh();
+      onSettingsChange();
       showToast('Tag Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge tag');
@@ -234,6 +240,7 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
 
       setAvailableTags((prev) => [...prev, subtag]);
       await refetchSettings();
+      onSettingsChange();
       showToast('Tag Added as Official', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add tag');
@@ -446,24 +453,34 @@ export const TagsTab = ({ setError, onViewListings }: TagsTabProps) => {
                   </button>
                   <button
                     onClick={() => handleStartMerge(tag)}
-                    className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                    disabled={merging && mergeTarget === tag}
+                    className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning disabled:opacity-50"
                     title="Merge"
                   >
-                    <BiGitMerge className="w-4 h-4" />
+                    {merging && mergeTarget === tag ? (
+                      <div className="w-4 h-4 border-2 border-warning/30 border-t-warning rounded-full animate-spin" />
+                    ) : (
+                      <BiGitMerge className="w-4 h-4" />
+                    )}
                   </button>
                   <button
                     onClick={() => handleDeleteClick(tag)}
-                    className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error"
+                    disabled={deleting && deleteConfirmTag === tag}
+                    className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
                     title="Delete"
                   >
-                    <Icon name="delete" variant="outline" className="w-4 h-4" />
+                    {deleting && deleteConfirmTag === tag ? (
+                      <div className="w-4 h-4 border-2 border-error/30 border-t-error rounded-full animate-spin" />
+                    ) : (
+                      <Icon name="delete" variant="outline" className="w-4 h-4" />
+                    )}
                   </button>
                 </div>
               </div>
             ))}
 
-            {/* Show spinner during loading, suggestions only when idle */}
-            {loading ? (
+            {/* Show spinner during loading, merging, or deleting, suggestions only when idle */}
+            {loading || merging || deleting ? (
               <div className="mt-6 flex items-center justify-center py-8">
                 <svg className="animate-spin h-5 w-5 text-accent" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />

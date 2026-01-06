@@ -25,11 +25,16 @@ type SubmitProps = {
 export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   const navigate = useNavigate();
   const user = useUser();
-  const { data } = useApp();
+  const { data, refetchSettings } = useApp();
   const { refresh } = useProducts();
   const showToast = useShowToast();
-  const { effective: effectiveCategories, all: allCategories } = useCategories();
-  const { effective: effectiveTags } = useTags();
+  const { all: allCategories } = useCategories();
+  const { all: allTags } = useTags();
+
+  // Refresh settings when Submit opens to get latest categories/tags
+  useEffect(() => {
+    void refetchSettings();
+  }, []);
 
   const isMod = data?.isMod ?? false;
   const isAdmin = data?.isAdmin ?? false;
@@ -83,8 +88,8 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
         const res = await fetch('/api/products');
         if (res.ok) {
           const products = await res.json();
-          const predefinedCategories = new Set(effectiveCategories.map((c) => c.toLowerCase()));
-          const predefinedTags = new Set(effectiveTags.map((t) => t.toLowerCase()));
+          const predefinedCategories = new Set(allCategories.map((c) => c.toLowerCase()));
+          const predefinedTags = new Set(allTags.map((t) => t.toLowerCase()));
 
           
           const customGenres = new Set<string>();
@@ -107,7 +112,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       } catch (err) { }
     };
     void fetchCustomSuggestions();
-  }, [effectiveCategories, effectiveTags]);
+  }, [allCategories, allTags]);
 
   useEffect(() => {
     if (!editProductId) return;
@@ -163,11 +168,9 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
     void fetchProduct();
   }, [editProductId, canManage]);
 
-  const categories = [
-    ...(effectiveCategories.length > 0 ? effectiveCategories : allCategories),
-    'Other',
-  ];
-  const availableTags = effectiveTags.length > 0 ? effectiveTags : [];
+  // Use allCategories and allTags directly (same as Explore page)
+  const categories = [...allCategories, 'Other'];
+  const availableTags = allTags;
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>

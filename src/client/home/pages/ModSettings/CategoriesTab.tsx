@@ -9,7 +9,7 @@ import { CategoriesTabProps } from './types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { isGeneralCategory } from '../../utils/categoryUtils';
 
-export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) => {
+export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: CategoriesTabProps) => {
   const { refetchSettings } = useApp();
   const showToast = useShowToast();
   const { all: allCategories } = useCategories();
@@ -43,6 +43,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
     try {
       await refetchSettings();
       await refresh();
+      onSettingsChange();
       showToast('Categories Refreshed', 'success');
     } catch (err) {
       setError('Failed to refresh categories');
@@ -110,6 +111,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       setAvailableCategories((prev) => [...prev, trimmed]);
       setNewCategory('');
       await refetchSettings();
+      onSettingsChange();
       showToast('Category Added', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add category');
@@ -150,6 +152,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       setAvailableCategories((prev) => prev.filter((c) => c !== category));
       await refetchSettings();
       await refresh();
+      onSettingsChange();
       showToast('Category Deleted', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete category');
@@ -188,6 +191,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       // Wait for both settings and products to update BEFORE updating local state
       // This prevents the race condition where old name briefly appears in suggestions
       await Promise.all([refetchSettings(), refresh()]);
+      onSettingsChange();
       
       // Now update local state (this will cause otherSubcategories to recalculate)
       setAvailableCategories((prev) =>
@@ -227,6 +231,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
       setAvailableCategories((prev) => prev.filter((c) => c !== mergeTarget));
       await refetchSettings();
       await refresh();
+      onSettingsChange();
       showToast('Category Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge category');
@@ -253,6 +258,7 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
 
       setAvailableCategories((prev) => [...prev, subcategory]);
       await refetchSettings();
+      onSettingsChange();
       showToast('Category Added as Official', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add category');
@@ -457,17 +463,27 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
                       </button>
                       <button
                         onClick={() => handleStartMerge(cat)}
-                        className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                        disabled={merging && mergeTarget === cat}
+                        className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning disabled:opacity-50"
                         title="Merge"
                       >
-                        <BiGitMerge className="w-4 h-4" />
+                        {merging && mergeTarget === cat ? (
+                          <div className="w-4 h-4 border-2 border-warning/30 border-t-warning rounded-full animate-spin" />
+                        ) : (
+                          <BiGitMerge className="w-4 h-4" />
+                        )}
                       </button>
                       <button
                         onClick={() => handleDeleteClick(cat)}
-                        className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error"
+                        disabled={deleting && deleteConfirmCategory === cat}
+                        className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
                         title="Delete"
                       >
-                        <Icon name="delete" variant="outline" className="w-4 h-4" />
+                        {deleting && deleteConfirmCategory === cat ? (
+                          <div className="w-4 h-4 border-2 border-error/30 border-t-error rounded-full animate-spin" />
+                        ) : (
+                          <Icon name="delete" variant="outline" className="w-4 h-4" />
+                        )}
                       </button>
                     </>
                   )}
@@ -475,8 +491,8 @@ export const CategoriesTab = ({ setError, onViewListings }: CategoriesTabProps) 
               </div>
             ))}
 
-            {/* Show spinner during loading, suggestions only when idle */}
-            {loading ? (
+            {/* Show spinner during loading, merging, or deleting, suggestions only when idle */}
+            {loading || merging || deleting ? (
               <div className="mt-6 flex items-center justify-center py-8">
                 <svg className="animate-spin h-5 w-5 text-accent" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
