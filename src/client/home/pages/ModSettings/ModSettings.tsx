@@ -49,7 +49,7 @@ export const ModSettings = () => {
   const navigate = useNavigate();
   const openSubmitModal = useOpenSubmitModal();
   const showToast = useShowToast();
-  const { data } = useApp();
+  const { data, refetchSettings } = useApp();
   const launchPeriod = useLaunchPeriod();
   const { removeProduct: removeFromContext, updateProductData } = useProducts();
 
@@ -265,6 +265,7 @@ export const ModSettings = () => {
     listingTagFilter,
     listingSort,
     settings?.categories,
+    settings?.tags,
   ]);
 
   const displayedLaunchedProducts = launchedProducts.slice(
@@ -353,17 +354,26 @@ export const ModSettings = () => {
     }
   };
 
-  // Callback to refresh local settings when categories/tags change
+  // Callback to refresh local settings AND products when categories/tags change
   const handleSettingsChange = async () => {
     try {
-      const res = await fetch('/api/settings');
-      if (res.ok) {
-        const data = await res.json();
-        setSettings(data);
-        setEditedCategories(data.categories);
-        setEditedTags(data.tags);
-      }
-    } catch (err) { }
+      // Refresh global AppContext, local settings, and products
+      await Promise.all([
+        refetchSettings(),
+        fetchModProducts(),
+        (async () => {
+          const res = await fetch('/api/settings');
+          if (res.ok) {
+            const data = await res.json();
+            setSettings(data);
+            setEditedCategories(data.categories || []);
+            setEditedTags(data.tags || []);
+          }
+        })(),
+      ]);
+    } catch (err) {
+      console.error('Failed to sync settings:', err);
+    }
   };
 
   const handleDeleteProduct = async (product: ProductData) => {
@@ -1190,7 +1200,7 @@ export const ModSettings = () => {
                   <HiChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" />
                 </div>
                 <button
-                  onClick={fetchModProducts}
+                  onClick={handleSettingsChange}
                   disabled={loadingProducts}
                   className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer"
                 >
@@ -1286,7 +1296,7 @@ export const ModSettings = () => {
                   />
                 </div>
                 <button
-                  onClick={fetchModProducts}
+                  onClick={handleSettingsChange}
                   disabled={loadingProducts}
                   className="p-1.5 hover:bg-bg-hover rounded-lg cursor-pointer flex-shrink-0"
                 >

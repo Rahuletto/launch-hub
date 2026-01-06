@@ -28,8 +28,8 @@ export const ModProductCard = ({
   const openProductModal = useOpenProductModal();
   const launchPeriod = useLaunchPeriod();
   const navigate = useNavigate();
-  const { effective: officialCategories } = useCategories();
-  const { effective: officialTags } = useTags();
+  const { all: officialCategories } = useCategories();
+  const { all: officialTags } = useTags();
 
   const isKnown = isKnownCategory(product.genre, officialCategories);
 

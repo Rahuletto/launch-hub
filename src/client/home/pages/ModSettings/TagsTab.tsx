@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { HiPlus, HiChevronDown, HiRefresh } from 'react-icons/hi';
+import { HiPlus, HiRefresh, HiChevronDown } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
 import { BsHash } from 'react-icons/bs';
 import { useApp, useTags } from '../../context/AppContext';
@@ -17,7 +17,6 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
   const { allProducts, launchedProducts } = useAllProducts();
   const { refresh } = useProducts();
 
-  const [availableTags, setAvailableTags] = useState<string[]>(allTags);
   const [newTag, setNewTag] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
   const [editingTag, setEditingTag] = useState<string | null>(null);
@@ -33,6 +32,10 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
   const [merging, setMerging] = useState(false);
   const [isReloading, setIsReloading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [isOperationInProgress, setIsOperationInProgress] = useState(false);
+
+  // Derived loading state for full-tab overlay
+  const isAnyLoading = initialLoading || isReloading || isOperationInProgress;
 
   useEffect(() => {
     const timer = setTimeout(() => setInitialLoading(false), 500);
@@ -42,9 +45,8 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
   const handleReload = async () => {
     setIsReloading(true);
     try {
-      await refetchSettings();
-      await refresh();
-      onSettingsChange();
+      await Promise.all([refetchSettings(), refresh()]);
+      await onSettingsChange();
       showToast('Tags Refreshed', 'success');
     } catch (err) {
       setError('Failed to refresh tags');
@@ -53,13 +55,19 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
     }
   };
 
-  useEffect(() => {
-    setAvailableTags(allTags);
+  // Deduplicate tags to prevent duplicates after merge
+  const uniqueTags = useMemo(() => {
+    const seen = new Set<string>();
+    return allTags.filter((t) => {
+      const lower = t.toLowerCase();
+      if (seen.has(lower)) return false;
+      seen.add(lower);
+      return true;
+    });
   }, [allTags]);
 
-  
   const otherSubtags = useMemo(() => {
-    const officialSet = new Set(availableTags.map((t) => t.toLowerCase()));
+    const officialSet = new Set(uniqueTags.map((t) => t.toLowerCase()));
     const suggestions = new Map<string, number>();
 
     for (const product of allProducts) {
@@ -73,9 +81,8 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
     return Array.from(suggestions.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
-  }, [allProducts, availableTags]);
+  }, [allProducts, uniqueTags]);
 
-  
   const getTagCount = (tag: string) => {
     return launchedProducts.filter((p) => p.tags?.includes(tag)).length;
   };
@@ -84,12 +91,13 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
     const trimmed = newTag.trim();
     if (!trimmed) return;
 
-    if (availableTags.includes(trimmed)) {
+    if (allTags.includes(trimmed)) {
       setError('Tag already exists');
       return;
     }
 
     setLoading('new');
+    setIsOperationInProgress(true);
     try {
       const res = await fetch('/api/post-settings/add-tag', {
         method: 'POST',
@@ -102,15 +110,15 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         throw new Error(err.message || 'Failed to add tag');
       }
 
-      setAvailableTags((prev) => [...prev, trimmed]);
+      await Promise.all([refetchSettings(), refresh()]);
+      await onSettingsChange();
       setNewTag('');
-      await refetchSettings();
-      onSettingsChange();
       showToast('Tag Added', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add tag');
     } finally {
       setLoading(null);
+      setIsOperationInProgress(false);
     }
   };
 
@@ -121,8 +129,22 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
   const handleDelete = async () => {
     if (!deleteConfirmTag) return;
     const tag = deleteConfirmTag;
+    
     setDeleting(true);
+    setIsOperationInProgress(true);
     try {
+      // 1. Thoroughly clean products first to remove this tag
+      const productsToUpdate = allProducts.filter((p) => p.tags?.includes(tag));
+      for (const product of productsToUpdate) {
+        const updatedTags = (product.tags || []).filter((t) => t !== tag);
+        await fetch(`/api/products/${product.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tags: updatedTags }),
+        });
+      }
+
+      // 2. Delete official record
       const res = await fetch('/api/settings/delete-tag', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -134,15 +156,15 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         throw new Error(err.message || 'Failed to delete tag');
       }
 
-      setAvailableTags((prev) => prev.filter((t) => t !== tag));
-      await refetchSettings();
-      await refresh();
-      onSettingsChange();
-      showToast('Tag Deleted', 'success');
+      await Promise.all([refetchSettings(), refresh()]);
+      await onSettingsChange();
+
+      showToast('Tag Deleted Completely', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete tag');
     } finally {
       setDeleting(false);
+      setIsOperationInProgress(false);
       setDeleteConfirmTag(null);
     }
   };
@@ -173,14 +195,14 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         throw new Error(err.message || 'Failed to rename tag');
       }
 
-      // Wait for both settings and products to update BEFORE updating local state
-      // This prevents the race condition where old name briefly appears in suggestions
-      await Promise.all([refetchSettings(), refresh()]);
-      onSettingsChange();
-      
-      // Now update local state
-      setAvailableTags((prev) => prev.map((t) => (t === editingTag ? editValue.trim() : t)));
-      showToast('Changes Saved', 'success');
+      setIsOperationInProgress(true);
+      try {
+        await Promise.all([refetchSettings(), refresh()]);
+        await onSettingsChange();
+        showToast('Changes Saved', 'success');
+      } finally {
+        setIsOperationInProgress(false);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename tag');
     } finally {
@@ -211,11 +233,14 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         throw new Error(err.message || 'Failed to merge tag');
       }
 
-      setAvailableTags((prev) => prev.filter((t) => t !== mergeTarget));
-      await refetchSettings();
-      await refresh();
-      onSettingsChange();
-      showToast('Tag Merged', 'success');
+      setIsOperationInProgress(true);
+      try {
+        await Promise.all([refetchSettings(), refresh()]);
+        await onSettingsChange();
+        showToast('Tag Merged', 'success');
+      } finally {
+        setIsOperationInProgress(false);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge tag');
     } finally {
@@ -239,12 +264,16 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         throw new Error(err.message || 'Failed to add tag');
       }
 
-      setAvailableTags((prev) => [...prev, subtag]);
-      await refetchSettings();
-      onSettingsChange();
-      showToast('Tag Added as Official', 'success');
+      setIsOperationInProgress(true);
+      try {
+        await Promise.all([refetchSettings(), refresh()]);
+        await onSettingsChange();
+        showToast('Tag Added as Official', 'success');
+      } finally {
+        setIsOperationInProgress(false);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add tag');
+      setError(err instanceof Error ? err.message : 'Failed to add official tag');
     } finally {
       setLoading(null);
     }
@@ -258,6 +287,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
       return;
     }
 
+    setIsOperationInProgress(true);
     try {
       const lowerSuggestion = editingSuggestion.toLowerCase();
       const productsToUpdate = allProducts.filter((p) =>
@@ -274,11 +304,12 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         });
       }
 
-      await refresh();
+      await Promise.all([refresh(), onSettingsChange()]);
       showToast('Subtag Renamed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename subtag');
     } finally {
+      setIsOperationInProgress(false);
       setLoading(null);
       setEditingSuggestion(null);
       setEditSuggestionValue('');
@@ -286,7 +317,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
   };
 
   const handleDeleteSubtag = async (subtag: string) => {
-    setLoading(subtag);
+    setIsOperationInProgress(true);
     try {
       const productsToUpdate = allProducts.filter((p) => p.tags?.includes(subtag));
       for (const product of productsToUpdate) {
@@ -298,11 +329,12 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         });
       }
 
-      await refresh();
+      await Promise.all([refresh(), onSettingsChange()]);
       showToast('Subtag Removed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete subtag');
     } finally {
+      setIsOperationInProgress(false);
       setLoading(null);
     }
   };
@@ -310,6 +342,8 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
   const handleConfirmSubtagMerge = async () => {
     if (!mergeSuggestion || !mergeSuggestionInto) return;
 
+    setMerging(true);
+    setIsOperationInProgress(true);
     try {
       const lowerSuggestion = mergeSuggestion.toLowerCase();
       const productsToUpdate = allProducts.filter((p) =>
@@ -329,27 +363,22 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         });
       }
 
-      await refresh();
+      await Promise.all([refresh(), onSettingsChange()]);
       showToast('Subtag Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge subtag');
     } finally {
+      setMerging(false);
+      setIsOperationInProgress(false);
       setLoading(null);
       setMergeSuggestion(null);
       setMergeSuggestionInto('');
     }
   };
 
-  if (initialLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
-      </div>
-    );
-  }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 relative">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Tags</h2>
         <button
@@ -382,17 +411,22 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
       </div>
 
       <div className="flex flex-col">
-        {availableTags.length === 0 && otherSubtags.length === 0 ? (
+        {isAnyLoading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
+          </div>
+        ) : uniqueTags.length === 0 && otherSubtags.length === 0 ? (
           <div className="p-4 text-center text-text-tertiary text-sm">
             No tags yet. Add one above.
           </div>
         ) : (
           <>
-            {availableTags.map((tag, index) => (
+            {uniqueTags.map((tag, index) => (
               <div
                 key={tag}
-                className={`flex items-center justify-between py-2 px-3 ${index !== availableTags.length - 1 ? 'border-b border-border-secondary' : ''
-                  }`}
+                className={`flex items-center justify-between py-2 px-3 ${
+                  index !== allTags.length - 1 ? 'border-b border-border-secondary' : ''
+                }`}
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <BsHash className="w-4 h-4 text-text-tertiary flex-shrink-0" />
@@ -480,15 +514,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
               </div>
             ))}
 
-            {/* Show spinner during loading, merging, or deleting, suggestions only when idle */}
-            {loading || merging || deleting ? (
-              <div className="mt-6 flex items-center justify-center py-8">
-                <svg className="animate-spin h-5 w-5 text-accent" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
-              </div>
-            ) : otherSubtags.length > 0 && (
+            {otherSubtags.length > 0 && (
               <div className="mt-6">
                 <div className="mb-3">
                   <h3 className="text-base font-semibold">Suggestion</h3>
@@ -541,8 +567,8 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
                         <button
                           onClick={() => handleAddSubtagAsOfficial(subtag.name)}
                           disabled={loading === subtag.name}
-                          className="p-1.5 hover:bg-accent/10 rounded cursor-pointer text-text-muted hover:text-accent disabled:opacity-50"
-                          title="Add as Official Tag"
+                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-text-primary disabled:opacity-50"
+                          title="Add as Official"
                         >
                           <HiPlus className="w-4 h-4" />
                         </button>
@@ -551,7 +577,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
                             setMergeSuggestion(subtag.name);
                             setMergeSuggestionInto('');
                           }}
-                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-text-primary"
                           title="Merge into Official"
                         >
                           <BiGitMerge className="w-4 h-4" />
@@ -559,8 +585,8 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
                         <button
                           onClick={() => handleDeleteSubtag(subtag.name)}
                           disabled={loading === subtag.name}
-                          className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
-                          title="Delete"
+                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-text-primary disabled:opacity-50"
+                          title="Delete permanently"
                         >
                           <Icon name="delete" variant="outline" className="w-4 h-4" />
                         </button>
@@ -589,7 +615,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
                 className="w-full px-3 py-2 border border-border-primary rounded-lg bg-bg-primary appearance-none pr-8 cursor-pointer disabled:opacity-50"
               >
                 <option value="">Select tag...</option>
-                {availableTags
+                {allTags
                   .filter((t) => t !== mergeTarget)
                   .map((t) => (
                     <option key={t} value={t}>
@@ -641,7 +667,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
                 className="w-full px-3 py-2 border border-border-primary rounded-lg bg-bg-primary appearance-none pr-8 cursor-pointer disabled:opacity-50"
               >
                 <option value="">Select tag...</option>
-                {availableTags.map((t) => (
+                {allTags.map((t) => (
                   <option key={t} value={t}>
                     {t}
                   </option>
@@ -684,7 +710,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
         message={
           <div className="flex flex-col gap-3">
             <p>
-              Are you sure you want to delete <strong>"{deleteConfirmTag}"</strong>?
+              Are you sure you want to delete <strong>{deleteConfirmTag}</strong>?
             </p>
             <p className="text-text-tertiary text-xs">
               Launches using this tag will keep it as a custom tag under "Others".

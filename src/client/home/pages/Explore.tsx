@@ -8,7 +8,7 @@ import { ProductCard, ProductGridCard } from '../components/Product';
 import { ProductCardSkeletonList } from '../components/ProductCardSkeleton';
 import { Icon } from '../components/Icons';
 import { toDateString, getTodayPSTString, getCurrentWeekStart, getPSTWeekEnd } from '../utils/pst';
-import { isKnownCategory } from '../utils/categoryUtils';
+import { isKnownCategory, isGeneralCategory } from '../utils/categoryUtils';
 
 type ExploreTab = 'home' | 'categories' | 'launches';
 
@@ -57,7 +57,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   const [displayMode, setDisplayMode] = useState<'list' | 'grid'>('list');
   const [displayCount, setDisplayCount] = useState(24);
 
-  const displayCategories = allCategories;
+  const displayCategories = useMemo(() => allCategories.filter(c => !isGeneralCategory(c)), [allCategories]);
   const displayTags = allTags;
 
   const carouselRef = useRef<HTMLDivElement>(null);

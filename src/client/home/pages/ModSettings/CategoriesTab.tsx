@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { HiPlus, HiChevronDown, HiRefresh } from 'react-icons/hi';
+import { HiPlus, HiRefresh, HiChevronDown } from 'react-icons/hi';
 import { BiGitMerge } from 'react-icons/bi';
 import { useApp, useCategories } from '../../context/AppContext';
 import { useAllProducts, useProducts } from '../../context/ProductContext';
@@ -16,7 +16,6 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
   const { allProducts, launchedProducts } = useAllProducts();
   const { refresh } = useProducts();
 
-  const [availableCategories, setAvailableCategories] = useState<string[]>(allCategories);
   const [newCategory, setNewCategory] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
@@ -32,6 +31,10 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
   const [merging, setMerging] = useState(false);
   const [isReloading, setIsReloading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [isOperationInProgress, setIsOperationInProgress] = useState(false);
+
+  // Derived loading state for full-tab overlay
+  const isAnyLoading = initialLoading || isReloading || isOperationInProgress;
 
   useEffect(() => {
     const timer = setTimeout(() => setInitialLoading(false), 500);
@@ -41,9 +44,8 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
   const handleReload = async () => {
     setIsReloading(true);
     try {
-      await refetchSettings();
-      await refresh();
-      onSettingsChange();
+      await Promise.all([refetchSettings(), refresh()]);
+      await onSettingsChange();
       showToast('Categories Refreshed', 'success');
     } catch (err) {
       setError('Failed to refresh categories');
@@ -52,13 +54,21 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
     }
   };
 
-  useEffect(() => {
-    // Just use the official categories as-is (no forced General injection)
-    setAvailableCategories(allCategories);
+  // Deduplicate categories to prevent duplicates after merge
+  const uniqueCategories = useMemo(() => {
+    const seen = new Set<string>();
+    return allCategories.filter((c) => {
+      const lower = c.toLowerCase();
+      if (seen.has(lower)) return false;
+      seen.add(lower);
+      return true;
+    });
   }, [allCategories]);
 
   const otherSubcategories = useMemo(() => {
-    const officialSet = new Set(availableCategories.map((c) => c.toLowerCase()));
+    const officialSet = new Set(
+      uniqueCategories.filter((c) => !isGeneralCategory(c)).map((c) => c.toLowerCase())
+    );
     const suggestions = new Map<string, number>();
 
     for (const product of allProducts) {
@@ -67,21 +77,17 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
       }
     }
 
-    // Convert to array and sort - General always at the top if present
     const result = Array.from(suggestions.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => {
-        // General always first
         if (isGeneralCategory(a.name)) return -1;
         if (isGeneralCategory(b.name)) return 1;
-        // Then sort by count descending
         return b.count - a.count;
       });
 
     return result;
-  }, [allProducts, availableCategories]);
+  }, [allProducts, uniqueCategories]);
 
-  
   const getCategoryCount = (category: string) => {
     return launchedProducts.filter((p) => p.genre === category).length;
   };
@@ -90,12 +96,13 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
     const trimmed = newCategory.trim();
     if (!trimmed) return;
 
-    if (availableCategories.includes(trimmed)) {
+    if (allCategories.includes(trimmed)) {
       setError('Category already exists');
       return;
     }
 
     setLoading('new');
+    setIsOperationInProgress(true);
     try {
       const res = await fetch('/api/post-settings/add-category', {
         method: 'POST',
@@ -108,15 +115,15 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
         throw new Error(err.message || 'Failed to add category');
       }
 
-      setAvailableCategories((prev) => [...prev, trimmed]);
+      await Promise.all([refetchSettings(), refresh()]);
+      await onSettingsChange();
       setNewCategory('');
-      await refetchSettings();
-      onSettingsChange();
       showToast('Category Added', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add category');
     } finally {
       setLoading(null);
+      setIsOperationInProgress(false);
     }
   };
 
@@ -128,7 +135,6 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
     if (!deleteConfirmCategory) return;
     const category = deleteConfirmCategory;
     
-    // Prevent deleting "General"
     if (category.toLowerCase() === 'general') {
       setError('"General" cannot be deleted as it is the default category');
       setDeleteConfirmCategory(null);
@@ -136,8 +142,19 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
     }
     
     setDeleting(true);
+    setIsOperationInProgress(true);
     try {
-      // Reassign products to "General" before deleting the category
+      // 1. Cleanup all products first to avoid category moving to 'Others'
+      const productsToUpdate = allProducts.filter((p) => p.genre === category);
+      for (const product of productsToUpdate) {
+        await fetch(`/api/products/${product.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ genre: 'General' }),
+        });
+      }
+
+      // 2. Delete official category record
       const res = await fetch('/api/settings/delete-category', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -149,15 +166,15 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
         throw new Error(err.message || 'Failed to delete category');
       }
 
-      setAvailableCategories((prev) => prev.filter((c) => c !== category));
-      await refetchSettings();
-      await refresh();
-      onSettingsChange();
-      showToast('Category Deleted', 'success');
+      await Promise.all([refetchSettings(), refresh()]);
+      await onSettingsChange();
+
+      showToast('Category Deleted Completely', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete category');
     } finally {
       setDeleting(false);
+      setIsOperationInProgress(false);
       setDeleteConfirmCategory(null);
     }
   };
@@ -188,16 +205,14 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
         throw new Error(err.message || 'Failed to rename category');
       }
 
-      // Wait for both settings and products to update BEFORE updating local state
-      // This prevents the race condition where old name briefly appears in suggestions
-      await Promise.all([refetchSettings(), refresh()]);
-      onSettingsChange();
-      
-      // Now update local state (this will cause otherSubcategories to recalculate)
-      setAvailableCategories((prev) =>
-        prev.map((c) => (c === editingCategory ? editValue.trim() : c))
-      );
-      showToast('Changes Saved', 'success');
+      setIsOperationInProgress(true);
+      try {
+        await Promise.all([refetchSettings(), refresh()]);
+        await onSettingsChange();
+        showToast('Changes Saved', 'success');
+      } finally {
+        setIsOperationInProgress(false);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename category');
     } finally {
@@ -228,11 +243,14 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
         throw new Error(err.message || 'Failed to merge category');
       }
 
-      setAvailableCategories((prev) => prev.filter((c) => c !== mergeTarget));
-      await refetchSettings();
-      await refresh();
-      onSettingsChange();
-      showToast('Category Merged', 'success');
+      setIsOperationInProgress(true);
+      try {
+        await Promise.all([refetchSettings(), refresh()]);
+        await onSettingsChange();
+        showToast('Category Merged', 'success');
+      } finally {
+        setIsOperationInProgress(false);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge category');
     } finally {
@@ -256,12 +274,16 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
         throw new Error(err.message || 'Failed to add category');
       }
 
-      setAvailableCategories((prev) => [...prev, subcategory]);
-      await refetchSettings();
-      onSettingsChange();
-      showToast('Category Added as Official', 'success');
+      setIsOperationInProgress(true);
+      try {
+        await Promise.all([refetchSettings(), refresh()]);
+        await onSettingsChange();
+        showToast('Category Added as Official', 'success');
+      } finally {
+        setIsOperationInProgress(false);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add category');
+      setError(err instanceof Error ? err.message : 'Failed to add official category');
     } finally {
       setLoading(null);
     }
@@ -275,6 +297,7 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
       return;
     }
 
+    setIsOperationInProgress(true);
     try {
       const lowerSuggestion = editingSuggestion.toLowerCase();
       const productsToUpdate = allProducts.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
@@ -286,11 +309,12 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
         });
       }
 
-      await refresh();
+      await Promise.all([refresh(), onSettingsChange()]);
       showToast('Subcategory Renamed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to rename subcategory');
     } finally {
+      setIsOperationInProgress(false);
       setLoading(null);
       setEditingSuggestion(null);
       setEditSuggestionValue('');
@@ -298,7 +322,7 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
   };
 
   const handleDeleteSubcategory = async (subcategory: string) => {
-    setLoading(subcategory);
+    setIsOperationInProgress(true);
     try {
       const productsToUpdate = allProducts.filter((p) => p.genre === subcategory);
       for (const product of productsToUpdate) {
@@ -309,11 +333,12 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
         });
       }
 
-      await refresh();
+      await Promise.all([refresh(), onSettingsChange()]);
       showToast('Subcategory Removed', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete subcategory');
     } finally {
+      setIsOperationInProgress(false);
       setLoading(null);
     }
   };
@@ -321,6 +346,8 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
   const handleConfirmSubcategoryMerge = async () => {
     if (!mergeSuggestion || !mergeSuggestionInto) return;
 
+    setMerging(true);
+    setIsOperationInProgress(true);
     try {
       const lowerSuggestion = mergeSuggestion.toLowerCase();
       const productsToUpdate = allProducts.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
@@ -332,27 +359,22 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
         });
       }
 
-      await refresh();
+      await Promise.all([refresh(), onSettingsChange()]);
       showToast('Subcategory Merged', 'success');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to merge subcategory');
     } finally {
+      setMerging(false);
+      setIsOperationInProgress(false);
       setLoading(null);
       setMergeSuggestion(null);
       setMergeSuggestionInto('');
     }
   };
 
-  if (initialLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
-      </div>
-    );
-  }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 relative">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Categories</h2>
         <button
@@ -385,17 +407,22 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
       </div>
 
       <div className="flex flex-col">
-        {availableCategories.length === 0 && otherSubcategories.length === 0 ? (
+        {isAnyLoading ? (
+          <div className="flex justify-center py-12">
+            <div className="animate-spin w-6 h-6 border-2 border-accent border-t-transparent rounded-full" />
+          </div>
+        ) : uniqueCategories.length === 0 && otherSubcategories.length === 0 ? (
           <div className="p-4 text-center text-text-tertiary text-sm">
             No categories yet. Add one above.
           </div>
         ) : (
           <>
-            {availableCategories.map((cat, index) => (
+            {uniqueCategories.filter(c => !isGeneralCategory(c)).map((cat, index) => (
               <div
                 key={cat}
-                className={`flex items-center justify-between py-2 px-3 ${index !== availableCategories.length - 1 ? 'border-b border-border-secondary' : ''
-                  }`}
+                className={`flex items-center justify-between py-2 px-3 ${
+                  index !== allCategories.length - 1 ? 'border-b border-border-secondary' : ''
+                }`}
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <Icon
@@ -491,16 +518,8 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
               </div>
             ))}
 
-            {/* Show spinner during loading, merging, or deleting, suggestions only when idle */}
-            {loading || merging || deleting ? (
-              <div className="mt-6 flex items-center justify-center py-8">
-                <svg className="animate-spin h-5 w-5 text-accent" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
-              </div>
-            ) : otherSubcategories.length > 0 && (
-              <div className="mt-6">
+            {otherSubcategories.length > 0 && (
+               <div className="mt-6">
                 <div className="mb-3">
                   <h3 className="text-base font-semibold">Suggestion</h3>
                   <p className="text-sm text-text-tertiary">
@@ -514,8 +533,8 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
                     <div
                       key={subcategory.name}
                       className={`flex items-center justify-between py-2 px-3 ${index !== otherSubcategories.length - 1
-                        ? 'border-b border-border-secondary'
-                        : ''
+                          ? 'border-b border-border-secondary'
+                          : ''
                         } bg-bg-primary`}
                     >
                       <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -549,10 +568,10 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
                           </div>
                         ) : (
                           <span className="text-sm truncate text-text-primary flex items-center gap-2">
-                            Others - {subcategory.name}
+                            {subcategory.name}
                             {isGeneralCategory(subcategory.name) && (
-                              <span className="text-xs bg-accent/10 text-accent px-1.5 py-0.5 rounded">
-                                Default
+                              <span className="text-[10px] bg-accent/10 text-accent px-1.5 py-0.5 rounded font-normal">
+                                DEFAULT
                               </span>
                             )}
                           </span>
@@ -560,14 +579,13 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
                       </div>
 
                       <div className="flex items-center gap-0.5">
-                        {/* Hide all action buttons for General - it must stay in Others as fallback */}
                         {!isGeneralCategory(subcategory.name) && (
                           <>
                             <button
                               onClick={() => handleAddSubcategoryAsOfficial(subcategory.name)}
                               disabled={loading === subcategory.name}
-                              className="p-1.5 hover:bg-accent/10 rounded cursor-pointer text-text-muted hover:text-accent disabled:opacity-50"
-                              title="Add as Official Category"
+                              className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-text-primary disabled:opacity-50"
+                              title="Add as Official"
                             >
                               <HiPlus className="w-4 h-4" />
                             </button>
@@ -576,7 +594,7 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
                                 setMergeSuggestion(subcategory.name);
                                 setMergeSuggestionInto('');
                               }}
-                              className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning"
+                              className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-text-primary"
                               title="Merge into Official"
                             >
                               <BiGitMerge className="w-4 h-4" />
@@ -584,8 +602,8 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
                             <button
                               onClick={() => handleDeleteSubcategory(subcategory.name)}
                               disabled={loading === subcategory.name}
-                              className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
-                              title="Delete"
+                              className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-text-primary disabled:opacity-50"
+                              title="Delete permanently"
                             >
                               <Icon name="delete" variant="outline" className="w-4 h-4" />
                             </button>
@@ -616,11 +634,11 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
                 className="w-full px-3 py-2 border border-border-primary rounded-lg bg-bg-primary appearance-none pr-8 cursor-pointer disabled:opacity-50"
               >
                 <option value="">Select category...</option>
-                {availableCategories
-                  .filter((c) => c !== mergeTarget)
-                  .map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+                {allCategories
+                  .filter((cat) => cat !== mergeTarget)
+                  .map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
                     </option>
                   ))}
               </select>
@@ -664,13 +682,13 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
               <select
                 value={mergeSuggestionInto}
                 onChange={(e) => setMergeSuggestionInto(e.target.value)}
-                disabled={merging}
+                disabled={merging || loading === mergeSuggestion}
                 className="w-full px-3 py-2 border border-border-primary rounded-lg bg-bg-primary appearance-none pr-8 cursor-pointer disabled:opacity-50"
               >
                 <option value="">Select category...</option>
-                {availableCategories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
+                {allCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
                   </option>
                 ))}
               </select>
@@ -713,12 +731,11 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
             <p>
               Are you sure you want to delete <strong>"{deleteConfirmCategory}"</strong>?
             </p>
-            <p className="text-text-tertiary text-xs">
-              Launches using this category will be moved to "Others - General".
+            <p className="text-text-secondary text-sm">
+              All launches in this category will be reassigned to <strong>"General"</strong>.
             </p>
-            <div className="bg-warning/10 border border-warning/30 rounded-lg p-3 text-warning text-xs">
-              <strong>Tip:</strong> Consider using "Merge Into..." instead to reassign launches to
-              an existing category.
+            <div className="bg-error/5 border border-error/20 rounded-lg p-3 text-error text-xs">
+              <strong>Warning:</strong> This will also remove the category from the official list.
             </div>
           </div>
         }
