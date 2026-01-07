@@ -5,11 +5,11 @@ const SETTINGS_KEY_PREFIX = 'settings:';
 
 const getSettingsKey = (subredditName: string): string => `${SETTINGS_KEY_PREFIX}${subredditName}`;
 
-const BOT_NAME = 'prodhunt';
+const BOT_NAME = 'launch-hub';
 
 const getDefaultSettings = (subredditName: string, installer?: string): SubredditSettings => {
   const cleanInstaller =
-    installer?.toLowerCase() === BOT_NAME.toLowerCase() ? null : installer ?? null;
+    installer?.toLowerCase() === BOT_NAME.toLowerCase() ? null : (installer ?? null);
 
   return {
     subredditName,
@@ -39,7 +39,6 @@ export const getSubredditSettings = async (
 
   const stored = JSON.parse(settingsJson) as Partial<SubredditSettings>;
 
-  
   const currentInstaller = stored.installer;
   const isBotInstaller = currentInstaller?.toLowerCase() === BOT_NAME.toLowerCase();
   const humanInstaller = installer?.toLowerCase() === BOT_NAME.toLowerCase() ? null : installer;
@@ -142,7 +141,6 @@ export const removeSubredditAdmin = async (
 ): Promise<SubredditSettings> => {
   const settings = await getSubredditSettings(subredditName);
 
-  
   const updatedAdmins = settings.admins.filter(
     (admin) => admin.toLowerCase() !== username.toLowerCase()
   );
