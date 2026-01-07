@@ -473,12 +473,12 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
 
                 <button
                   onClick={() => onViewListings(tag)}
-                  className="px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap"
+                  className={`px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap ${editingTag === tag ? 'hidden sm:block' : ''}`}
                 >
                   {getTagCount(tag)} {getTagCount(tag) === 1 ? 'Listing' : 'Listings'}
                 </button>
 
-                <div className="flex items-center gap-0.5">
+                <div className={`flex items-center gap-0.5 ${editingTag === tag ? 'hidden sm:flex' : ''}`}>
                   <button
                     onClick={() => handleStartEdit(tag)}
                     className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-accent"

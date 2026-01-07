@@ -250,6 +250,7 @@ export const ModSettings = () => {
       .sort((a, b) => {
         if (listingSort === 'upvotes') return b.upvotes - a.upvotes;
         if (listingSort === 'az') return a.title.localeCompare(b.title);
+        // Sort by launchDate for 'newest' to show recently launched products first
         const aLaunch = a.launchDate
           ? toDateString(a.launchDate)
           : '0000-00-00';
@@ -1360,7 +1361,7 @@ export const ModSettings = () => {
                   className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                 >
                   <option value="upvotes">Upvotes</option>
-                  <option value="newest">Recent</option>
+                  <option value="newest">Launch Date</option>
                   <option value="az">A–Z</option>
                 </select>
                 <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />

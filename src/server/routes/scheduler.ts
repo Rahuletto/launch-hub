@@ -6,30 +6,46 @@ import { ProductData } from '../../shared/types/api';
 
 const router = Router();
 
-const PST_OFFSET = -8;
+// PST is UTC-8, using fixed offset for consistency with client-side logic
+const PST_OFFSET_MS = 8 * 3600000;
 
+/**
+ * Get current time in PST by subtracting 8 hours from UTC.
+ * This matches the client-side pst.ts implementation.
+ */
 const getPSTNow = (): Date => {
   const now = new Date();
-  const utc = now.getTime() - now.getTimezoneOffset() * 60000;
-  return new Date(utc + 3600000 * PST_OFFSET);
+  return new Date(now.getTime() - PST_OFFSET_MS);
 };
 
-const getTodayRange = (): { start: Date; end: Date } => {
-  const now = getPSTNow();
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setHours(23, 59, 59, 999);
-  return { start, end };
+/**
+ * Convert a date to a PST date string (YYYY-MM-DD).
+ * Uses UTC methods on PST-adjusted date for consistency.
+ */
+const toDateString = (date: Date): string => {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
 };
 
+/**
+ * Get today's date in PST as a string (YYYY-MM-DD).
+ */
+const getTodayPSTString = (): string => {
+  return toDateString(getPSTNow());
+};
+
+/**
+ * Check if a product is launching today (in PST).
+ * Compares launch date string to today's PST date string.
+ */
 const isLaunchingToday = (product: ProductData): boolean => {
-  const { start, end } = getTodayRange();
+  if (!product.launchDate) return false;
+
+  const todayStr = getTodayPSTString();
   const launchDate = new Date(product.launchDate);
-  launchDate.setHours(0, 0, 0, 0);
-  start.setHours(0, 0, 0, 0);
-  end.setHours(23, 59, 59, 999);
-  return launchDate >= start && launchDate <= end;
+  const launchPST = new Date(launchDate.getTime() - PST_OFFSET_MS);
+  const launchStr = toDateString(launchPST);
+
+  return launchStr === todayStr;
 };
 
 const isScheduledForToday = (product: ProductData): boolean => {

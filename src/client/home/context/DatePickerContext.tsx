@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, ReactNode, useMemo } from 'react';
-import { getPSTWeekStart, getMonthStart, getWeekKey, getMonthKey, getDateKey, getWeekNumber } from '../utils/pst';
+import { getPSTWeekStart, getMonthStart, getWeekKey, getMonthKey, getDateKey, getWeekNumber, getTodayUTC } from '../utils/pst';
 
 type ViewMode = 'daily' | 'weekly' | 'monthly';
 type DisplayMode = 'list' | 'grid';
@@ -36,7 +36,7 @@ type DatePickerProviderProps = { children: ReactNode; initialViewMode?: ViewMode
 export const DatePickerProvider = ({ children, initialViewMode = 'weekly' }: DatePickerProviderProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>(initialViewMode);
   const [displayMode, setDisplayMode] = useState<DisplayMode>('list');
-  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate(), 8, 0, 0, 0)));
+  const [selectedDate, setSelectedDate] = useState<Date>(() => getTodayUTC());
 
   const dateRange = useMemo<DateRange>(() => {
     switch (viewMode) {

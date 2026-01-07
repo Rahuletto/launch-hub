@@ -14,6 +14,7 @@ import {
   getMonthKey,
   toPST,
   getTodayPSTString,
+  getTodayUTC,
 } from '../utils/pst';
 import { differenceInDays, differenceInMonths, isValid } from 'date-fns';
 
@@ -225,7 +226,7 @@ export const WeekPicker = () => {
   const { earliestLaunchDate } = useProducts();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const today = useMemo(() => new Date(), []);
+  const today = useMemo(() => getTodayUTC(), []);
 
   const weeks = useMemo(() => {
     const res = generateWeeks(today, earliestLaunchDate);

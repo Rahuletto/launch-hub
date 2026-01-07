@@ -473,12 +473,12 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
 
                 <button
                   onClick={() => onViewListings(cat)}
-                  className="px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap"
+                  className={`px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap ${editingCategory === cat ? 'hidden sm:block' : ''}`}
                 >
                   {getCategoryCount(cat)} {getCategoryCount(cat) === 1 ? 'Listing' : 'Listings'}
                 </button>
 
-                <div className="flex items-center gap-0.5">
+                <div className={`flex items-center gap-0.5 ${editingCategory === cat ? 'hidden sm:flex' : ''}`}>
                   {cat.toLowerCase() !== 'general' && (
                     <>
                       <button

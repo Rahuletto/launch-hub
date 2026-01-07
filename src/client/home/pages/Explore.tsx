@@ -58,8 +58,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
   const [displayCount, setDisplayCount] = useState(24);
 
   const displayCategories = useMemo(() => allCategories.filter(c => !isGeneralCategory(c)), [allCategories]);
-  const displayTags = allTags;
-
+ 
   const carouselRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -160,9 +159,12 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
     } else if (sort === 'az') {
       list = [...list].sort((a, b) => a.title.localeCompare(b.title));
     } else {
-      list = [...list].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+      // Sort by launchDate for 'newest' to show recently launched products first
+      list = [...list].sort((a, b) => {
+        const aLaunch = a.launchDate ? toDateString(a.launchDate) : '0000-00-00';
+        const bLaunch = b.launchDate ? toDateString(b.launchDate) : '0000-00-00';
+        return bLaunch.localeCompare(aLaunch);
+      });
     }
 
     return list;
@@ -486,7 +488,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                           className="text-sm focus:outline-none bg-transparent cursor-pointer w-full appearance-none pr-6"
                         >
                           <option value="upvotes">Upvotes</option>
-                          <option value="newest">Recent</option>
+                          <option value="newest">Launch Date</option>
                           <option value="az">A–Z</option>
                         </select>
                         <HiChevronDown className="w-4 h-4 text-text-muted absolute right-2 pointer-events-none" />
@@ -639,7 +641,7 @@ export const Explore = ({ initialCategory, initialTag, initialTab }: ExploreProp
                       className="text-sm focus:outline-none bg-transparent cursor-pointer w-full"
                     >
                       <option value="upvotes">Upvotes</option>
-                      <option value="newest">Recent</option>
+                      <option value="newest">Launch Date</option>
                       <option value="az">A–Z</option>
                     </select>
                   </div>

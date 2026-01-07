@@ -1,5 +1,5 @@
 import DatePicker from 'react-datepicker';
-import { getWeek, isSameWeek } from 'date-fns';
+import { getWeek, isSameWeek, isSameDay } from 'date-fns';
 import 'react-datepicker/dist/react-datepicker.css';
 import {
   getPSTWeekStart,
@@ -70,11 +70,19 @@ export const LaunchDatePicker = ({
           showWeekNumbers={isWeekly}
           calendarStartDay={1}
           minDate={minDate ?? getTodayUTC()}
+          timeZone="America/Los_Angeles"
           dayClassName={(date) => {
-            if (!isWeekly || !value) return '';
-            return isSameWeek(date, value, { weekStartsOn: 1 })
-              ? 'react-datepicker__day--selected'
-              : '';
+            const classes: string[] = [];
+            // Mark today in PST
+            const todayPST = getTodayUTC();
+            if (isSameDay(date, todayPST)) {
+              classes.push('pst-today');
+            }
+            // Weekly selection
+            if (isWeekly && value && isSameWeek(date, value, { weekStartsOn: 1 })) {
+              classes.push('react-datepicker__day--selected');
+            }
+            return classes.join(' ');
           }}
           dateFormat={isWeekly ? "'W'w" : 'MMMM d, yyyy'}
           placeholderText={isWeekly ? 'Select a week' : 'Select a date'}
@@ -185,6 +193,19 @@ export const LaunchDatePicker = ({
         .launch-datepicker-calendar .react-datepicker__day--keyboard-selected {
           background: var(--color-accent) !important;
           color: var(--color-text-primary) !important;
+        }
+
+        /* Hide the default local-time today indicator */
+        .launch-datepicker-calendar .react-datepicker__day--today:not(.pst-today) {
+          background: transparent !important;
+          font-weight: normal !important;
+        }
+
+        /* Style PST-based today */
+        .launch-datepicker-calendar .pst-today {
+          background: var(--color-accent) !important;
+          color: white !important;
+          font-weight: 600 !important;
         }
 
         ${isWeekly
