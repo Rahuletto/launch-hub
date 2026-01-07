@@ -113,8 +113,8 @@ const SplashContent = () => {
           <div className="flex flex-col items-center gap-1 text-center">
             <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">Discover New Launches</h1>
             <p className="text-base text-text-secondary">
-              Explore the latest launches in your niche.<br />
-              Support the best with your upvote.
+              Discover and support the latest launches.<br />
+              Explore resources curated for the community.
             </p>
           </div>
           <div className="flex flex-col items-center gap-4 w-full">
