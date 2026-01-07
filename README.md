@@ -1,15 +1,15 @@
-Launchhub provides a dedicated space within the subreddit for launching products and services relevant to the community. It also doubles as a go-to resource directory for the community. It helps reduce promption spam while still providing a venue to introduce relevant products and services that add real value for community members.
+Launch Hub provides a dedicated space within the subreddit for launching products and services relevant to the community. It also doubles as a go-to resource hub for the community. It helps reduce promption spam while still providing a venue to introduce relevant products and services that add real value for community members.
 
 ![Launchhub - Hero Image.png](https://preview.redd.it/tzt27t16zhag1.png?width=2154&format=png&auto=webp&s=2daeab44fc1626651135e343baac395a7d41feb7)
 
-### Why use Launchhub?
+### Why use Launch Hub?
 
-- **Give your community a curated launch-hub**
-  Members get a dedicated launch-hub tailored to your niche, where only relavant tools, products and services are launched.
+- **Give your community a curated launchpad**
+  Members get a dedicated launchpad tailored to your niche, where only relavant tools, products and services are launched.
 - **Create a long-term resource for your community**
-  Over time, the launch-hub evolves into a go-to resource - a directory of tools, products, and services that are relevant to your subreddit.
+  Over time, the launchpad evolves into a go-to resource hub - a directory of tools, products, and services that are relevant to your subreddit.
 - **Reduce promotional SPAM without banning useful promotion**
-  Launch-hub isolates promotion into a dedicated space, preventing promotional posts from hijacking the main feed and overwhelming the community.
+  Launch Hub isolates promotion into a dedicated space, preventing promotional posts from hijacking the main feed and overwhelming the community.
 - **Minimal moderation overhead with full-control**
   Moderators retain full control while delegating day-to-day management to trusted and active members as Launch Hub Admins - without needing to to grant subreddit mod permissions.
 
@@ -30,7 +30,7 @@ Launchhub provides a dedicated space within the subreddit for launching products
 
 **For Launch Hub Admins and Subreddit Moderators**
 
-- 🙋‍♂️ Add Launch-hub Admins (non-mods)
+- 🙋‍♂️ Add Launch Hub Admins (non-mods)
 - 🚩 Community-driven moderation (Reports)
 - 🗃️ Easy listing and launch management
 
@@ -40,15 +40,15 @@ Launchhub provides a dedicated space within the subreddit for launching products
 
 **Install & Setup (by Subreddit Moderators)**
 
-Detailed Guide: \*\*\*\*https://links.cebe.fyi/community-launch-hub/guide
+Detailed Guide: https://links.cebe.fyi/launch-hub/guide
 
 1. Go to Mod Tools → Community Apps → Browse Apps
-2. Search for Launch Hub and click Add to community.
+2. Search for Launch-Hub and click Add to community.
 3. Once the app is installed, go to the subreddit page and then click on other options (…) on the top right.
-4. Click on ‘🤖 Create a Launch-Hub’ option
+4. Click on ‘🤖 Create Launch Hub Post’ option
 5. Give a Post Title and select launch window: Daily / Weekly
 
-The launch-hub post will be created in your subreddit. Announce it to the members to invite participation.
+The community launchpad post will be created in your subreddit. Announce it to the members to invite participation.
 
 **Launching a Product or Service**
 
@@ -58,9 +58,9 @@ The launch-hub post will be created in your subreddit. Announce it to the member
 Launch can be rescheduled anytime before lauch date
 Launch details can be edited anytime before and after launch
 
-**Launch Hub Admins & Moderators**
+**Launch Hub Admins & Subreddit Moderators**
 
-Each subreddit launch-hub has its own Launch Hub Admins:
+Each subreddit’s launch-hub has its own Admins:
 
 - Subreddit moderators are Admins by default
 - Moderators can add trusted and active members as Admins
@@ -82,9 +82,9 @@ Each subreddit launch-hub has its own Launch Hub Admins:
 
 ## Best Practices
 
-- **Announce the Launch Hub**
-  Let members know where and how to launch products in the launch-hub.
-- **Centralize promotions using the Launch Hub**
+- **Announce the Launch Hub to memebers**
+  Let members know where and how to launch products, services and resources in the Launch Hub.
+- **Centralize promotions using Launch Hub**
   Adjust subreddit rules so promotions are done through the Launch Hub, helping keep the main feed clean and relevant.
 - **Use categories consistently**
   Well-defined categories improve discovery and keep the launch directory clean.
@@ -97,14 +97,14 @@ Each subreddit launch-hub has its own Launch Hub Admins:
 
 ## FAQ
 
-- **Q: Who can install Launch Hub?**
+- **Q: Who can install Launch Hub in a subreddit?**
   A: Only subreddit moderators can install and configure the app.
 - **Q: Who can launch products or services?**
   A: Any subreddit member can submit a launch, subject to the launch rules set by the Admins.
 - **Q: How are launches ranked?**
   A: Launches are ranked by the number of upvotes received during the active launch window.
 - **Q: What is the timezone for the voting window?**
-  A: For daily launchpads, the voting window opens at 00:01 (12:01 AM) Pacific Standard Time (PST, UTC-8) on the selected launch date and closes at 00:01 the following day. For weekly launchpads, voting opens at 00:01 on Monday of the selected launch week and closes at 00:01 on the following Monday,
+  A: For daily launch hubs, the voting window opens at 00:00 (12:00 AM) Pacific Standard Time (PST, UTC-8) on the selected launch date and closes at 23:59 (11:59PM) the same day. For weekly launch hubs, voting opens at 00:00 on Monday of the selected launch week and closes at 23:59 on the following Sunday.
 - **Q: Is moderation pre-approval required?**
   A: No. Launches are post-moderated for now. Admins can edit or remove launches instantly if needed. Admins can also message the owner directly from the app for any changes or clarifications.
 - **Q: Can members launch the same product multiple times?**
@@ -122,4 +122,4 @@ Each subreddit launch-hub has its own Launch Hub Admins:
 
 ## Feedback & Support
 
-Have feedback, ideas, or issues? Feel free to message r/cebe-fyi or visit r/community-tier-list or fill the feedback form: https://tally.so/r/wMWGG0
+Have feedback, ideas, or issues? Feel free to message r/cebe-fyi or visit r/launch-hub or fill the feedback form: https://tally.so/r/wMWGG0
