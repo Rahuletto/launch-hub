@@ -26,13 +26,13 @@ router.get('/api/settings', async (_req, res): Promise<void> => {
     const { postId } = context;
     const settings = await getSubredditSettings(subredditName, username);
     const rules = await getEffectiveRules(subredditName);
-    
+
     let currentPostInstaller: string | null = null;
     if (postId) {
       const postSettings = await getPostSettingsOrDefault(postId, subredditName);
       currentPostInstaller = postSettings.createdBy;
     }
-    
+
     res.json({ ...settings, effectiveRules: rules, currentPostInstaller });
   } catch (error) {
     res.status(500).json({
@@ -137,10 +137,10 @@ router.post('/api/admins', async (req, res): Promise<void> => {
     try {
       await reddit.modMail.createConversation({
         to: adminUsername,
-        subject: `You have been granted admin access to Community-Launchpad on r/${subredditName}`,
+        subject: `You have been granted admin access to Launch Hub on r/${subredditName}`,
         body: `Hi u/${adminUsername},
 
-You have been granted admin access to Community-Launchpad on r/${subredditName} by u/${username}
+You have been granted admin access to Launch Hub on r/${subredditName} by u/${username}
 
 As an admin, you can:
 - Review and approve submissions
@@ -149,9 +149,9 @@ As an admin, you can:
 - Manage categories and tags 
 - Manage admins and rules
 
-Visit the post in subreddit and click on the menu icon (☰) in the app to start managing launchpad.
+Visit the post in subreddit and click on the menu icon (☰) in the app to start managing launch-hub.
 
-_Community-Launchpad team_`,
+_Community-Launch Hub team_`,
         isAuthorHidden: false,
         subredditName: subredditName,
       });
@@ -162,10 +162,10 @@ _Community-Launchpad team_`,
       try {
         await reddit.sendPrivateMessage({
           to: adminUsername,
-          subject: `You have been granted admin access to Community-Launchpad on r/${subredditName}`,
+          subject: `You have been granted admin access to Launch Hub on r/${subredditName}`,
           text: `Hi u/${adminUsername},
 
-You have been granted admin access to Community-Launchpad on r/${subredditName} by u/${username}
+You have been granted admin access to Launch Hub on r/${subredditName} by u/${username}
 
 As an admin, you can:
 - Review and approve submissions
@@ -174,9 +174,9 @@ As an admin, you can:
 - Manage categories and tags 
 - Manage admins and rules
 
-Visit the post in subreddit and click on the menu icon (☰) in the app to start managing launchpad.
+Visit the post in subreddit and click on the menu icon (☰) in the app to start managing launch-hub.
 
-_Community-Launchpad team_`,
+_Community-Launch Hub team_`,
         });
       } catch (pmError) {}
     }

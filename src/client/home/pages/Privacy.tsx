@@ -10,7 +10,7 @@ export const Privacy = () => {
         </p>
 
         <p className="mb-3">
-          This Privacy Policy describes how Community-Launchpad application ("we," "us," or "the
+          This Privacy Policy describes how Launch Hub application ("we," "us," or "the
           App") handles data. By using the App, you agree to the collection and use of information
           as described below.
         </p>

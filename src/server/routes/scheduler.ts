@@ -116,7 +116,7 @@ router.post('/internal/scheduler/daily-modmail-summary', async (_req, res): Prom
 
     const pad = (n: number) => n.toString().padStart(2, '0');
 
-    const messageBody = `Daily summary of Community Launchpad in r/${subredditName} subreddit
+    const messageBody = `Daily summary of Launch Hub in r/${subredditName} subreddit
  - Live Today / This Week: ${pad(launchedTodayCount)} / ${pad(launchedThisWeekCount)}
  - New Launches scheduled: ${pad(scheduledTodayCount)}
  - Flagged items pending review: ${pad(flaggedCount)}`;
@@ -148,7 +148,7 @@ router.post('/internal/scheduler/daily-modmail-summary', async (_req, res): Prom
       try {
         await reddit.sendPrivateMessage({
           to: adminUsername,
-          subject: `[Daily Summary] Community Launchpad - r/${subredditName}`,
+          subject: `[Daily Summary] Launch Hub - r/${subredditName}`,
           text: messageBody,
         });
 

@@ -2,7 +2,7 @@
 
 **App Version:** v0.0 | **Effective Date:** January 1, 2026
 
-Welcome to Community-Launchpad application (the “App”). By installing, accessing, or using the App within Reddit, you agree to be bound by these Terms of Use (“Terms”). If you do not agree, please do not use the App.
+Welcome to Launch Hub application (the “App”). By installing, accessing, or using the App within Reddit, you agree to be bound by these Terms of Use (“Terms”). If you do not agree, please do not use the App.
 
 ### 1. Relationship to Reddit
 

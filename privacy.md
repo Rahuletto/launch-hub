@@ -2,11 +2,11 @@
 
 **App Version:** v0.0 | **Effective Date:** January 1, 2026
 
-This Privacy Policy describes how Community-Launchpad application ("we," "us," or "the App") handles data. By using the App, you agree to the collection and use of information as described below.
+This Privacy Policy describes how Launch Hub application ("we," "us," or "the App") handles data. By using the App, you agree to the collection and use of information as described below.
 
 ### 1. Information We Collect
 
-Launchpad is designed to be privacy-minimal. We only collect the data necessary to provide a functional launching platform:
+Launch Hub is designed to be privacy-minimal. We only collect the data necessary to provide a functional launching platform:
 
 - **Reddit Usernames:** We record your Reddit username when you launch an item or cast an vote.
 - **Launch Content:** Any text, links, or images you include in a launch.

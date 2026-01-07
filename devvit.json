@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "launch-hub",
+  "name": "prodhunt",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -38,7 +38,8 @@
   "menu": {
     "items": [
       {
-        "label": "Create a Community Launchpad",
+        "label": "Create Launch Hub",
+        "description": "Create a community launchpad",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"

@@ -32,7 +32,7 @@ export const getPostSettingsOrDefault = async (
   const defaultSettings: PostSettings = {
     postId,
     subredditName,
-    title: 'launchpad',
+    title: 'launch-hub',
     launchPeriod: 'weekly',
     enabledCategories: [...subredditSettings.categories],
     enabledTags: [...subredditSettings.tags],

@@ -195,11 +195,11 @@ The moderation team on r/${subredditName} has reviewed your product submission a
 
 ${reviewNotes ? `**Requested Changes:**\n${reviewNotes}` : 'Please review your submission and make the necessary updates.'}
 
-You can edit your product by visiting the Launchpad app on r/${subredditName} and going to your account page.
+You can edit your product by visiting the Launch Hub app on r/${subredditName} and going to your account page.
 
 If you have any questions, please reach out to the moderation team.
 
-_Community-Launchpad Team_`,
+_Community-Launch Hub Team_`,
         });
       } catch (msgError) {}
     }
@@ -261,7 +261,7 @@ router.post('/api/mod/products/:id/message', async (req, res): Promise<void> => 
 
 ${message}
 
-_Community-Launchpad Team_`,
+_Community-Launch Hub Team_`,
     });
 
     res.json({ status: 'success', message: 'Message sent successfully' });

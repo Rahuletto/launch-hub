@@ -35,7 +35,7 @@ router.post(
         showForm: {
           name: 'postCreateForm',
           form: {
-            title: 'Create a Community Launchpad',
+            title: 'Create a Launch Hub',
             description: 'Configure the post title and voting window',
             fields: [
               {
@@ -43,9 +43,9 @@ router.post(
                 name: 'title',
                 label: 'Post Title',
                 helpText:
-                  'Examples: Community Launchpad | Launchpad: Tools for Creators or Parenting Essentials | Weekly Project Showcase',
+                  'Examples: Launch Hub | Launch Hub: Tools for Creators or Parenting Essentials | Weekly Project Showcase',
                 required: true,
-                defaultValue: 'launchpad',
+                defaultValue: 'launch-hub',
               },
               {
                 type: 'select',
@@ -98,7 +98,6 @@ router.post(
 
       const post = await createPost({ title });
 
-      
       if (username) {
         await getSubredditSettings(subredditName, username, true);
       }
@@ -137,7 +136,7 @@ router.post(
       if (!postId || !subredditName) {
         res.status(400).json({
           showToast:
-            'Post context is required. Please access this menu from within a launchpad post.',
+            'Post context is required. Please access this menu from within a launch-hub post.',
         });
         return;
       }
