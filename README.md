@@ -40,8 +40,6 @@ Launch Hub provides a dedicated space within the subreddit for launching product
 
 **Install & Setup (by Subreddit Moderators)**
 
-Detailed Guide: https://links.cebe.fyi/launch-hub/guide
-
 1. Go to Mod Tools → Community Apps → Browse Apps
 2. Search for Launch-Hub and click Add to community.
 3. Once the app is installed, go to the subreddit page and then click on other options (…) on the top right.
@@ -111,12 +109,6 @@ Each subreddit’s launch-hub has its own Admins:
   A: Technically yes, but repeated launches may negatively impact credibility of the product within the community. More additional anti-spam safeguards and moderation controls are planned in upcoming updates.
 - **Q: Who can report launches, and how are reports handled?**
   A: Any member can report a launch. Reports are visible only to Launch Hub Admins, who can review the issue and take appropriate action, including editing or removing the launch.
-
----
-
-**Terms of Use:** https://links.cebe.fyi/launch-hub/terms
-
-**Privacy Policy:** https://links.cebe.fyi/launch-hub/privacy-policy
 
 ---
 
