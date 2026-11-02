@@ -15,7 +15,7 @@ router.post('/internal/on-app-install', async (_req, res): Promise<void> => {
       status: 'success',
       message: `Post created in subreddit ${context.subredditName} with id ${post.id}`,
     });
-  } catch (error) {
+  } catch {
     res.status(400).json({ status: 'error', message: 'Failed to create post' });
   }
 });
@@ -66,7 +66,7 @@ router.post(
           },
         },
       });
-    } catch (error) {
+    } catch {
       res.status(400).json({ showToast: 'Failed to load form' });
     }
   }
@@ -116,7 +116,7 @@ router.post(
       res.json({
         navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
       });
-    } catch (error) {
+    } catch {
       res.json({ showToast: 'Failed to create post' });
     }
   }
@@ -168,7 +168,7 @@ router.post(
           },
         },
       });
-    } catch (error) {
+    } catch {
       res.status(400).json({ showToast: 'Failed to load form' });
     }
   }
@@ -219,7 +219,7 @@ router.post(
       );
 
       res.json({ showToast: 'Post settings saved successfully!' });
-    } catch (error) {
+    } catch {
       res.json({ showToast: 'Failed to save post settings' });
     }
   }

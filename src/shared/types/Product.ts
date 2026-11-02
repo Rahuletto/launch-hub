@@ -1,7 +1,6 @@
 import { ProductData, ProductStatus, Report } from './api';
 
 declare const fetch: typeof globalThis.fetch;
-declare const console: typeof globalThis.console;
 
 export class Product {
   public readonly id: string;
@@ -87,11 +86,11 @@ export class Product {
       this.upvotedBy = [...data.upvotedBy];
       this.onUpdate?.(this);
       return true;
-    } catch (error) {
+    } catch {
       this.upvotes = previousUpvotes;
       this.upvotedBy = previousUpvotedBy;
       this.onUpdate?.(this);
-      
+
       return false;
     }
   }
@@ -125,11 +124,11 @@ export class Product {
       this.upvotedBy = [...data.upvotedBy];
       this.onUpdate?.(this);
       return true;
-    } catch (error) {
+    } catch {
       this.upvotes = previousUpvotes;
       this.upvotedBy = previousUpvotedBy;
       this.onUpdate?.(this);
-      
+
       return false;
     }
   }

@@ -155,22 +155,25 @@ export const AppProvider = ({ children }: AppProviderProps) => {
         setData((prev) =>
           prev
             ? {
-              ...prev,
-              launchPeriod: postSettings?.launchPeriod ?? prev.launchPeriod,
-              postTitle: postSettings?.title ?? prev.postTitle,
-              effectiveCategories: postSettings?.effectiveCategories ?? prev.effectiveCategories,
-              effectiveTags: postSettings?.effectiveTags ?? prev.effectiveTags,
-              // Use subredditSettings as authoritative source for categories/tags
-              allCategories: subredditSettings?.categories ?? postSettings?.allCategories ?? prev.allCategories,
-              allTags: subredditSettings?.tags ?? postSettings?.allTags ?? prev.allTags,
-              enabledCategories: postSettings?.enabledCategories ?? prev.enabledCategories,
-              enabledTags: postSettings?.enabledTags ?? prev.enabledTags,
-              rules: subredditSettings?.rules ?? prev.rules,
-            }
+                ...prev,
+                launchPeriod: postSettings?.launchPeriod ?? prev.launchPeriod,
+                postTitle: postSettings?.title ?? prev.postTitle,
+                effectiveCategories: postSettings?.effectiveCategories ?? prev.effectiveCategories,
+                effectiveTags: postSettings?.effectiveTags ?? prev.effectiveTags,
+                // Use subredditSettings as authoritative source for categories/tags
+                allCategories:
+                  subredditSettings?.categories ??
+                  postSettings?.allCategories ??
+                  prev.allCategories,
+                allTags: subredditSettings?.tags ?? postSettings?.allTags ?? prev.allTags,
+                enabledCategories: postSettings?.enabledCategories ?? prev.enabledCategories,
+                enabledTags: postSettings?.enabledTags ?? prev.enabledTags,
+                rules: subredditSettings?.rules ?? prev.rules,
+              }
             : null
         );
       }
-    } catch (err) { }
+    } catch {}
   };
 
   return (
