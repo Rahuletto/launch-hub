@@ -9,7 +9,11 @@ import { CategoriesTabProps } from './types';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { isGeneralCategory } from '../../utils/categoryUtils';
 
-export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: CategoriesTabProps) => {
+export const CategoriesTab = ({
+  setError,
+  onViewListings,
+  onSettingsChange,
+}: CategoriesTabProps) => {
   const { refetchSettings } = useApp();
   const showToast = useShowToast();
   const { all: allCategories } = useCategories();
@@ -47,7 +51,7 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
       await Promise.all([refetchSettings(), refresh()]);
       await onSettingsChange();
       showToast('Categories Refreshed', 'success');
-    } catch (err) {
+    } catch {
       setError('Failed to refresh categories');
     } finally {
       setIsReloading(false);
@@ -134,13 +138,13 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
   const handleDelete = async () => {
     if (!deleteConfirmCategory) return;
     const category = deleteConfirmCategory;
-    
+
     if (category.toLowerCase() === 'general') {
       setError('"General" cannot be deleted as it is the default category');
       setDeleteConfirmCategory(null);
       return;
     }
-    
+
     setDeleting(true);
     setIsOperationInProgress(true);
     try {
@@ -300,7 +304,9 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
     setIsOperationInProgress(true);
     try {
       const lowerSuggestion = editingSuggestion.toLowerCase();
-      const productsToUpdate = allProducts.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
+      const productsToUpdate = allProducts.filter(
+        (p) => p.genre?.toLowerCase() === lowerSuggestion
+      );
       for (const product of productsToUpdate) {
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
@@ -350,7 +356,9 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
     setIsOperationInProgress(true);
     try {
       const lowerSuggestion = mergeSuggestion.toLowerCase();
-      const productsToUpdate = allProducts.filter((p) => p.genre?.toLowerCase() === lowerSuggestion);
+      const productsToUpdate = allProducts.filter(
+        (p) => p.genre?.toLowerCase() === lowerSuggestion
+      );
       for (const product of productsToUpdate) {
         await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
@@ -371,7 +379,6 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
       setMergeSuggestionInto('');
     }
   };
-
 
   return (
     <div className="flex flex-col gap-4 relative">
@@ -417,109 +424,125 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
           </div>
         ) : (
           <>
-            {uniqueCategories.filter(c => !isGeneralCategory(c)).map((cat, index) => (
-              <div
-                key={cat}
-                className={`flex items-center justify-between py-2 px-3 ${
-                  index !== allCategories.length - 1 ? 'border-b border-border-secondary' : ''
-                }`}
-              >
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <Icon
-                    name="view-grid"
-                    variant="outline"
-                    className="w-4 h-4 text-text-tertiary flex-shrink-0"
-                  />
-                  {editingCategory === cat ? (
-                    <div className="flex items-center gap-2 flex-1">
-                      <input
-                        type="text"
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && !loading && handleSaveEdit()}
-                        className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none disabled:opacity-50"
-                        autoFocus
-                        disabled={loading === cat}
-                      />
-                      <button
-                        onClick={handleSaveEdit}
-                        disabled={loading === cat}
-                        className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer disabled:opacity-70 flex items-center gap-1"
-                      >
-                        {loading === cat ? (
-                          <>
-                            <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                            </svg>
-                            Saving
-                          </>
-                        ) : (
-                          'Save'
-                        )}
-                      </button>
-                      <button
-                        onClick={() => setEditingCategory(null)}
-                        disabled={loading === cat}
-                        className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer disabled:opacity-50"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="text-sm truncate text-text-primary">{cat}</span>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => onViewListings(cat)}
-                  className={`px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap ${editingCategory === cat ? 'hidden sm:block' : ''}`}
+            {uniqueCategories
+              .filter((c) => !isGeneralCategory(c))
+              .map((cat, index) => (
+                <div
+                  key={cat}
+                  className={`flex items-center justify-between py-2 px-3 ${
+                    index !== allCategories.length - 1 ? 'border-b border-border-secondary' : ''
+                  }`}
                 >
-                  {getCategoryCount(cat)} {getCategoryCount(cat) === 1 ? 'Listing' : 'Listings'}
-                </button>
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <Icon
+                      name="view-grid"
+                      variant="outline"
+                      className="w-4 h-4 text-text-tertiary flex-shrink-0"
+                    />
+                    {editingCategory === cat ? (
+                      <div className="flex items-center gap-2 flex-1">
+                        <input
+                          type="text"
+                          value={editValue}
+                          onChange={(e) => setEditValue(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && !loading && handleSaveEdit()}
+                          className="flex-1 px-2 py-1 text-sm border border-accent rounded focus:outline-none disabled:opacity-50"
+                          autoFocus
+                          disabled={loading === cat}
+                        />
+                        <button
+                          onClick={handleSaveEdit}
+                          disabled={loading === cat}
+                          className="text-xs px-2 py-1 bg-accent text-white rounded cursor-pointer disabled:opacity-70 flex items-center gap-1"
+                        >
+                          {loading === cat ? (
+                            <>
+                              <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
+                                <circle
+                                  className="opacity-25"
+                                  cx="12"
+                                  cy="12"
+                                  r="10"
+                                  stroke="currentColor"
+                                  strokeWidth="4"
+                                  fill="none"
+                                />
+                                <path
+                                  className="opacity-75"
+                                  fill="currentColor"
+                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                />
+                              </svg>
+                              Saving
+                            </>
+                          ) : (
+                            'Save'
+                          )}
+                        </button>
+                        <button
+                          onClick={() => setEditingCategory(null)}
+                          disabled={loading === cat}
+                          className="text-xs px-2 py-1 bg-bg-tertiary rounded cursor-pointer disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-sm truncate text-text-primary">{cat}</span>
+                    )}
+                  </div>
 
-                <div className={`flex items-center gap-0.5 ${editingCategory === cat ? 'hidden sm:flex' : ''}`}>
-                  {cat.toLowerCase() !== 'general' && (
-                    <>
-                      <button
-                        onClick={() => handleStartEdit(cat)}
-                        className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-accent"
-                        title="Edit"
-                      >
-                        <Icon name="edit" variant="outline" className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleStartMerge(cat)}
-                        disabled={merging && mergeTarget === cat}
-                        className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning disabled:opacity-50"
-                        title="Merge"
-                      >
-                        {merging && mergeTarget === cat ? (
-                          <div className="w-4 h-4 border-2 border-warning/30 border-t-warning rounded-full animate-spin" />
-                        ) : (
-                          <BiGitMerge className="w-4 h-4" />
-                        )}
-                      </button>
-                      <button
-                        onClick={() => handleDeleteClick(cat)}
-                        disabled={deleting && deleteConfirmCategory === cat}
-                        className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
-                        title="Delete"
-                      >
-                        {deleting && deleteConfirmCategory === cat ? (
-                          <div className="w-4 h-4 border-2 border-error/30 border-t-error rounded-full animate-spin" />
-                        ) : (
-                          <Icon name="delete" variant="outline" className="w-4 h-4" />
-                        )}
-                      </button>
-                    </>
-                  )}
+                  <button
+                    onClick={() => onViewListings(cat)}
+                    className={`px-3 text-sm text-text-secondary hover:text-accent hover:underline cursor-pointer whitespace-nowrap ${editingCategory === cat ? 'hidden sm:block' : ''}`}
+                  >
+                    {getCategoryCount(cat)} {getCategoryCount(cat) === 1 ? 'Listing' : 'Listings'}
+                  </button>
+
+                  <div
+                    className={`flex items-center gap-0.5 ${editingCategory === cat ? 'hidden sm:flex' : ''}`}
+                  >
+                    {cat.toLowerCase() !== 'general' && (
+                      <>
+                        <button
+                          onClick={() => handleStartEdit(cat)}
+                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-accent"
+                          title="Edit"
+                        >
+                          <Icon name="edit" variant="outline" className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleStartMerge(cat)}
+                          disabled={merging && mergeTarget === cat}
+                          className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-warning disabled:opacity-50"
+                          title="Merge"
+                        >
+                          {merging && mergeTarget === cat ? (
+                            <div className="w-4 h-4 border-2 border-warning/30 border-t-warning rounded-full animate-spin" />
+                          ) : (
+                            <BiGitMerge className="w-4 h-4" />
+                          )}
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClick(cat)}
+                          disabled={deleting && deleteConfirmCategory === cat}
+                          className="p-1.5 hover:bg-error/10 rounded cursor-pointer text-text-muted hover:text-error disabled:opacity-50"
+                          title="Delete"
+                        >
+                          {deleting && deleteConfirmCategory === cat ? (
+                            <div className="w-4 h-4 border-2 border-error/30 border-t-error rounded-full animate-spin" />
+                          ) : (
+                            <Icon name="delete" variant="outline" className="w-4 h-4" />
+                          )}
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
 
             {otherSubcategories.length > 0 && (
-               <div className="mt-6">
+              <div className="mt-6">
                 <div className="mb-3">
                   <h3 className="text-base font-semibold">Suggestion</h3>
                   <p className="text-sm text-text-tertiary">
@@ -532,10 +555,11 @@ export const CategoriesTab = ({ setError, onViewListings, onSettingsChange }: Ca
                   {otherSubcategories.map((subcategory, index) => (
                     <div
                       key={subcategory.name}
-                      className={`flex items-center justify-between py-2 px-3 ${index !== otherSubcategories.length - 1
+                      className={`flex items-center justify-between py-2 px-3 ${
+                        index !== otherSubcategories.length - 1
                           ? 'border-b border-border-secondary'
                           : ''
-                        } bg-bg-primary`}
+                      } bg-bg-primary`}
                     >
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         <Icon

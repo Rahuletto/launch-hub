@@ -1,6 +1,6 @@
 import '../index.css';
-import { context, requestExpandedMode } from '@devvit/web/client';
-import React, { StrictMode, useState, useEffect } from 'react';
+import { requestExpandedMode } from '@devvit/web/client';
+import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { FaChevronRight as FaArrowRight } from 'react-icons/fa6';
 import { AppProvider, useLaunchPeriod } from '../home/context/AppContext';
@@ -11,19 +11,31 @@ import { ModalProvider } from '../home/context/ModalContext';
 import { Header } from '../home/components/Header';
 import { WeekPicker } from '../home/components/WeekPicker';
 import { ProductCardSkeleton } from '../home/components/ProductCardSkeleton';
-import { filterLaunchedProducts, toDateString, getTodayPSTString, getWeekKey, getPSTWeekStart, getPSTWeekEnd } from '../home/utils/pst';
+import {
+  filterLaunchedProducts,
+  toDateString,
+  getTodayPSTString,
+  getWeekKey,
+} from '../home/utils/pst';
 import { Product } from '../../shared/types/Product';
 import { FiTriangle } from 'react-icons/fi';
 import { Icon } from '../home/components/Icons';
 
-
 const SplashProductCard = ({ product }: { product: Product }) => (
   <div className="flex flex-row gap-2 mx-0.5 sm:mx-3 sm:gap-4 justify-between group hover:bg-bg-hover/20 border-b border-border-secondary p-2 cursor-pointer">
     <div className="flex items-start gap-2 sm:gap-4 flex-1 min-w-0">
-      <img src={product.logo} alt={product.title} className="w-[4em] h-[4em] rounded-lg border border-border-secondary object-cover flex-shrink-0" />
+      <img
+        src={product.logo}
+        alt={product.title}
+        className="w-[4em] h-[4em] rounded-lg border border-border-secondary object-cover flex-shrink-0"
+      />
       <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-        <h3 className="text-sm font-bold truncate group-hover:text-accent transition-colors">{product.title}</h3>
-        <p className="text-sm text-text-tertiary sm:truncate max-sm:line-clamp-2 max-sm:whitespace-normal">{product.description}</p>
+        <h3 className="text-sm font-bold truncate group-hover:text-accent transition-colors">
+          {product.title}
+        </h3>
+        <p className="text-sm text-text-tertiary sm:truncate max-sm:line-clamp-2 max-sm:whitespace-normal">
+          {product.description}
+        </p>
         <div className="flex items-center gap-1.5 overflow-hidden">
           {product.genre && (
             <span className="py-0.5 text-xs flex items-center justify-center text-text-muted gap-1 whitespace-nowrap">
@@ -32,10 +44,17 @@ const SplashProductCard = ({ product }: { product: Product }) => (
             </span>
           )}
           {product.tags?.slice(0, 2).map((tag) => (
-            <span key={tag} className="text-xs text-text-muted transition-colors truncate max-w-[80px] flex-shrink-0">#{tag}</span>
+            <span
+              key={tag}
+              className="text-xs text-text-muted transition-colors truncate max-w-[80px] flex-shrink-0"
+            >
+              #{tag}
+            </span>
           ))}
           {product.tags && product.tags.length > 2 && (
-            <span className="text-xs text-text-tertiary flex-shrink-0">+{product.tags.length - 2}</span>
+            <span className="text-xs text-text-tertiary flex-shrink-0">
+              +{product.tags.length - 2}
+            </span>
           )}
         </div>
       </div>
@@ -48,25 +67,25 @@ const SplashProductCard = ({ product }: { product: Product }) => (
 );
 
 const SplashContent = () => {
-  const launchPeriod = useLaunchPeriod();
   const { viewMode } = useDatePicker();
   const { products, loading } = useProducts();
 
   // Filter products based on current period
   const displayProducts = React.useMemo(() => {
     const launched = filterLaunchedProducts(products);
-    const currentWeekStart = getPSTWeekStart(new Date());
-    const currentWeekEnd = getPSTWeekEnd(currentWeekStart);
     const todayStr = getTodayPSTString();
 
-    return launched.filter((p) => {
-      if (!p.launchDate) return false;
-      const launchStr = toDateString(p.launchDate);
-      if (viewMode === 'daily') return launchStr === todayStr;
-      const weekKey = getWeekKey(p.launchDate);
-      const currentWeekKey = getWeekKey(new Date());
-      return weekKey === currentWeekKey;
-    }).sort((a, b) => b.upvotes - a.upvotes).slice(0, 3);
+    return launched
+      .filter((p) => {
+        if (!p.launchDate) return false;
+        const launchStr = toDateString(p.launchDate);
+        if (viewMode === 'daily') return launchStr === todayStr;
+        const weekKey = getWeekKey(p.launchDate);
+        const currentWeekKey = getWeekKey(new Date());
+        return weekKey === currentWeekKey;
+      })
+      .sort((a, b) => b.upvotes - a.upvotes)
+      .slice(0, 3);
   }, [products, viewMode]);
 
   const handleStartVoting = (e: React.MouseEvent) => {
@@ -107,13 +126,19 @@ const SplashContent = () => {
       <div
         onClick={handleStartVoting}
         className="absolute inset-0 flex flex-col justify-end items-center h-screen pointer-events-auto cursor-pointer"
-        style={{ background: 'linear-gradient(to bottom, transparent 0%, transparent 10%, rgba(255,255,255,0.4) 30%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.95) 70%, white 100%)' }}
+        style={{
+          background:
+            'linear-gradient(to bottom, transparent 0%, transparent 10%, rgba(255,255,255,0.4) 30%, rgba(255,255,255,0.8) 50%, rgba(255,255,255,0.95) 70%, white 100%)',
+        }}
       >
         <div className="flex flex-col items-center gap-4 pb-8 px-6 w-full max-w-xl pointer-events-auto">
           <div className="flex flex-col items-center gap-1 text-center">
-            <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">Discover New Launches</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-text-primary">
+              Discover New Launches
+            </h1>
             <p className="text-base text-text-secondary">
-              Discover and support the latest launches.<br />
+              Discover and support the latest launches.
+              <br />
               Explore resources curated for the community.
             </p>
           </div>
@@ -140,15 +165,11 @@ const SplashContent = () => {
   );
 };
 
-
 const DatePickerWrapper = ({ children }: { children: React.ReactNode }) => {
   const launchPeriod = useLaunchPeriod();
 
-  
-  
   const initialViewMode = launchPeriod === 'daily' ? 'daily' : 'weekly';
 
-  
   const providerKey = launchPeriod ?? 'loading';
 
   return (
@@ -174,4 +195,8 @@ export const Splash = () => {
   );
 };
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Splash /></StrictMode>);
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Splash />
+  </StrictMode>
+);

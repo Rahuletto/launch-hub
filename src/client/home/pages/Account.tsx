@@ -45,7 +45,7 @@ export const Account = ({ username }: AccountProps) => {
           const data = await res.json();
           setProducts(data);
         }
-      } catch (error) {
+      } catch {
       } finally {
         setLoading(false);
       }
@@ -63,14 +63,13 @@ export const Account = ({ username }: AccountProps) => {
             const data = await res.json();
             setProducts(data);
           }
-        } catch (error) { }
+        } catch {}
       };
       void refetchProducts();
     });
     return unsubscribe;
   }, [subscribeToProductUpdates, username]);
 
-  
   const launchedCount = products.filter((p) => !isFuture(p.launchDate)).length;
   const scheduledCount = products.filter((p) => p.launchDate && isFuture(p.launchDate)).length;
   const underReviewCount = products.filter(
@@ -262,7 +261,11 @@ export const Account = ({ username }: AccountProps) => {
                   ) : undefined
                 }
                 bottomRightContent={
-                  <StatusBadge status={product.status} launchDate={product.launchDate} reviewNotes={product.reviewNotes} />
+                  <StatusBadge
+                    status={product.status}
+                    launchDate={product.launchDate}
+                    reviewNotes={product.reviewNotes}
+                  />
                 }
               />
             ))}

@@ -12,7 +12,7 @@ export const showToast = (message: string, type: ToastType = 'success') => {
         appearance,
       });
     }
-  } catch (error) {}
+  } catch {}
 };
 
 export const useShowToast = () => showToast;

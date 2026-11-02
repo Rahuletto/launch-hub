@@ -71,13 +71,12 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
 
   const skipRulesStep = isEdit;
 
-  
   const totalSteps = includeScheduleStep ? 4 : 2;
   const lastStepIndex = totalSteps - 1;
 
   const getLogicalStep = (uiStep: number): number => {
     if (skipRulesStep) {
-      return uiStep + 1; 
+      return uiStep + 1;
     }
     return uiStep;
   };
@@ -91,7 +90,6 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           const predefinedCategories = new Set(allCategories.map((c) => c.toLowerCase()));
           const predefinedTags = new Set(allTags.map((t) => t.toLowerCase()));
 
-          
           const customGenres = new Set<string>();
           const customTags = new Set<string>();
 
@@ -109,7 +107,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           setCustomCategorySuggestions(Array.from(customGenres).slice(0, 10));
           setCustomTagSuggestions(Array.from(customTags).slice(0, 15));
         }
-      } catch (err) { }
+      } catch {}
     };
     void fetchCustomSuggestions();
   }, [allCategories, allTags]);
@@ -123,13 +121,11 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
         if (res.ok) {
           const product = await res.json();
 
-          
           const predefinedCategoryNames = new Set(
             categories.filter((c) => c !== 'Other').map((c) => c.toLowerCase())
           );
           const isPredefinedGenre = predefinedCategoryNames.has(product.genre?.toLowerCase());
 
-          
           const predefinedTagNames = new Set(availableTags.map((t) => t.toLowerCase()));
           const officialTags: string[] = [];
           const customTags: string[] = [];
@@ -159,11 +155,10 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           setFormData(data);
           setInitialData(data);
 
-          
           setStep(0);
           setRulesAccepted(true);
         }
-      } catch (err) { }
+      } catch {}
     };
     void fetchProduct();
   }, [editProductId, canManage]);
@@ -185,35 +180,29 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       if (isSelected) {
         return { ...prev, tags: prev.tags.filter((t) => t !== tag) };
       }
-      
+
       return { ...prev, tags: [...prev.tags, tag] };
     });
   };
 
   const handleOtherTagsChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    
+
     const maxOtherTags = 3;
 
-    
     const parts = value.split(',');
 
-    
     const limitedParts = parts.slice(0, Math.max(maxOtherTags, 1));
 
-    
     if (parts.length > maxOtherTags && maxOtherTags > 0) {
-      
       const lastPart = parts[parts.length - 1] ?? '';
       if (lastPart.trim() === '') {
-        
         const validatedParts = parts.slice(0, maxOtherTags).map((part) => part.slice(0, 20));
         setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
         return;
       }
     }
 
-    
     const validatedParts = limitedParts.map((part) => part.slice(0, 20));
     setFormData((prev) => ({ ...prev, otherTags: validatedParts.join(',') }));
   };
@@ -233,7 +222,6 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
-    
     if (step !== lastStepIndex) {
       return;
     }
@@ -259,9 +247,10 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
       const genre =
         formData.genre === 'Other' && formData.otherGenre ? formData.otherGenre : formData.genre;
 
-      const launchDateISO = includeScheduleStep && formData.launchDate
-        ? parsePSTDate(formData.launchDate).toISOString()
-        : undefined;
+      const launchDateISO =
+        includeScheduleStep && formData.launchDate
+          ? parsePSTDate(formData.launchDate).toISOString()
+          : undefined;
 
       const payload = {
         title: formData.title,
@@ -316,7 +305,7 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
   };
 
   const isValidUrl = (url: string): boolean => {
-    if (!url.trim()) return false; 
+    if (!url.trim()) return false;
     const urlPattern = /^https?:\/\/[\w-]+(\.[\w-]+)+(\/[\w-./?%&=]*)?$/i;
     return urlPattern.test(url);
   };
@@ -418,8 +407,9 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 onChange={handleChange}
                 maxLength={LIMITS.title}
                 required
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${formData.title.length > LIMITS.title ? 'border-error' : 'border-border-primary'
-                  }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${
+                  formData.title.length > LIMITS.title ? 'border-error' : 'border-border-primary'
+                }`}
                 placeholder="Launch name"
               />
             </div>
@@ -443,10 +433,11 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 onChange={handleChange}
                 maxLength={LIMITS.description}
                 required
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${formData.description.length > LIMITS.description
-                  ? 'border-error'
-                  : 'border-border-primary'
-                  }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${
+                  formData.description.length > LIMITS.description
+                    ? 'border-error'
+                    : 'border-border-primary'
+                }`}
                 placeholder="Brief tagline for your launch"
               />
             </div>
@@ -462,8 +453,9 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 value={formData.link}
                 onChange={handleChange}
                 required
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${formData.link && !productLinkValid ? 'border-error' : 'border-border-primary'
-                  }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${
+                  formData.link && !productLinkValid ? 'border-error' : 'border-border-primary'
+                }`}
                 placeholder="https://example.com"
               />
               {formData.link && !productLinkValid && (
@@ -498,8 +490,9 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 onChange={handleChange}
                 maxLength={LIMITS.readme}
                 rows={4}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${formData.readme.length > LIMITS.readme ? 'border-error' : 'border-border-primary'
-                  }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent ${
+                  formData.readme.length > LIMITS.readme ? 'border-error' : 'border-border-primary'
+                }`}
                 placeholder="Tell us more about your launch..."
               />
             </div>
@@ -583,10 +576,10 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                     {customCategorySuggestions.filter((cat) =>
                       cat.toLowerCase().includes(formData.otherGenre.toLowerCase().trim())
                     ).length === 0 && (
-                        <div className="px-4 py-2 text-sm text-text-muted italic">
-                          No matching categories
-                        </div>
-                      )}
+                      <div className="px-4 py-2 text-sm text-text-muted italic">
+                        No matching categories
+                      </div>
+                    )}
                   </div>
                 )}
                 {/* Suggestions when input is empty */}
@@ -620,10 +613,11 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                       key={tag}
                       type="button"
                       onClick={() => handleTagToggle(tag)}
-                      className={`px-2.5 py-1 rounded-full text-xs transition-colors ${isSelected
-                        ? 'bg-accent text-white cursor-pointer'
-                        : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover cursor-pointer'
-                        }`}
+                      className={`px-2.5 py-1 rounded-full text-xs transition-colors ${
+                        isSelected
+                          ? 'bg-accent text-white cursor-pointer'
+                          : 'bg-bg-tertiary text-text-secondary hover:bg-bg-hover cursor-pointer'
+                      }`}
                     >
                       {isSelected && <HiCheck className="inline w-4 h-4 mr-1" />}
                       {tag}
@@ -636,11 +630,15 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label htmlFor="otherTags" className="text-sm font-semibold">
-                  Other Tags <span className=" font-medium text-xs text-text-tertiary">(separated by commas)</span>
+                  Other Tags{' '}
+                  <span className=" font-medium text-xs text-text-tertiary">
+                    (separated by commas)
+                  </span>
                 </label>
                 <span
-                  className={`text-xs ${getCustomTagCount() >= 3 ? 'text-warning' : 'text-text-tertiary'
-                    }`}
+                  className={`text-xs ${
+                    getCustomTagCount() >= 3 ? 'text-warning' : 'text-text-tertiary'
+                  }`}
                 >
                   {getCustomTagCount()}/3 custom tags
                 </span>
@@ -652,10 +650,11 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                 value={formData.otherTags}
                 onChange={handleOtherTagsChange}
                 disabled={isCustomTagLimitReached && formData.otherTags.trim() === ''}
-                className={`w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary ${isCustomTagLimitReached && formData.otherTags.trim() === ''
-                  ? 'opacity-50 cursor-not-allowed'
-                  : ''
-                  }`}
+                className={`w-full px-4 py-2 border border-border-primary rounded-lg focus:outline-none focus:ring-2 focus:ring-accent bg-bg-primary ${
+                  isCustomTagLimitReached && formData.otherTags.trim() === ''
+                    ? 'opacity-50 cursor-not-allowed'
+                    : ''
+                }`}
                 placeholder={
                   isCustomTagLimitReached ? 'Custom tag limit reached' : 'AI, Automation, No-code'
                 }
@@ -679,10 +678,11 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
                             }));
                           }
                         }}
-                        className={`px-2 py-0.5 text-xs rounded-full transition-colors ${isCustomTagLimitReached
-                          ? 'bg-bg-tertiary text-text-muted cursor-not-allowed opacity-50'
-                          : 'bg-bg-tertiary text-text-secondary hover:bg-accent/10 hover:text-accent cursor-pointer'
-                          }`}
+                        className={`px-2 py-0.5 text-xs rounded-full transition-colors ${
+                          isCustomTagLimitReached
+                            ? 'bg-bg-tertiary text-text-muted cursor-not-allowed opacity-50'
+                            : 'bg-bg-tertiary text-text-secondary hover:bg-accent/10 hover:text-accent cursor-pointer'
+                        }`}
                       >
                         {tag.length > 25 ? tag.slice(0, 22) + '...' : tag}
                       </button>
@@ -766,8 +766,9 @@ export const Submit = ({ editProductId, onSuccess }: SubmitProps) => {
           {Array.from({ length: totalSteps }).map((_, i) => (
             <div
               key={i}
-              className={`h-1 sm:h-1.5 flex-1 rounded-full transition-colors ${i <= step ? 'bg-accent' : 'bg-bg-tertiary'
-                }`}
+              className={`h-1 sm:h-1.5 flex-1 rounded-full transition-colors ${
+                i <= step ? 'bg-accent' : 'bg-bg-tertiary'
+              }`}
             />
           ))}
         </div>

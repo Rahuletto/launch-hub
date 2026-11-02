@@ -156,7 +156,7 @@ _Community-Launch Hub team_`,
         subredditName: subredditName,
       });
       notificationSent = true;
-    } catch (modmailError) {}
+    } catch {}
 
     if (!notificationSent) {
       try {
@@ -178,7 +178,7 @@ Visit the post in subreddit and click on the menu icon (☰) in the app to start
 
 _Community-Launch Hub team_`,
         });
-      } catch (pmError) {}
+      } catch {}
     }
 
     res.json(settings);

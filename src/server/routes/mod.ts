@@ -201,7 +201,7 @@ If you have any questions, please reach out to the moderation team.
 
 _Community-Launch Hub Team_`,
         });
-      } catch (msgError) {}
+      } catch {}
     }
 
     res.json(updatedProduct);

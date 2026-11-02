@@ -9,8 +9,7 @@ export const checkIsModerator = async (
     const mods = subreddit.getModerators();
     const modsListing = await mods.all();
     return modsListing.some((mod) => mod.username === username);
-  } catch (error) {
-    
+  } catch {
     return false;
   }
 };

@@ -13,7 +13,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
   const { refetchSettings } = useApp();
   const showToast = useShowToast();
   const { all: allTags } = useTags();
-  
+
   const { allProducts, launchedProducts } = useAllProducts();
   const { refresh } = useProducts();
 
@@ -48,7 +48,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
       await Promise.all([refetchSettings(), refresh()]);
       await onSettingsChange();
       showToast('Tags Refreshed', 'success');
-    } catch (err) {
+    } catch {
       setError('Failed to refresh tags');
     } finally {
       setIsReloading(false);
@@ -129,7 +129,7 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
   const handleDelete = async () => {
     if (!deleteConfirmTag) return;
     const tag = deleteConfirmTag;
-    
+
     setDeleting(true);
     setIsOperationInProgress(true);
     try {
@@ -376,7 +376,6 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
     }
   };
 
-
   return (
     <div className="flex flex-col gap-4 relative">
       <div className="flex items-center justify-between">
@@ -449,8 +448,20 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
                         {loading === tag ? (
                           <>
                             <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
-                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                              <circle
+                                className="opacity-25"
+                                cx="12"
+                                cy="12"
+                                r="10"
+                                stroke="currentColor"
+                                strokeWidth="4"
+                                fill="none"
+                              />
+                              <path
+                                className="opacity-75"
+                                fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                              />
                             </svg>
                             Saving
                           </>
@@ -478,7 +489,9 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
                   {getTagCount(tag)} {getTagCount(tag) === 1 ? 'Listing' : 'Listings'}
                 </button>
 
-                <div className={`flex items-center gap-0.5 ${editingTag === tag ? 'hidden sm:flex' : ''}`}>
+                <div
+                  className={`flex items-center gap-0.5 ${editingTag === tag ? 'hidden sm:flex' : ''}`}
+                >
                   <button
                     onClick={() => handleStartEdit(tag)}
                     className="p-1.5 hover:bg-bg-hover rounded cursor-pointer text-text-muted hover:text-accent"
@@ -528,8 +541,9 @@ export const TagsTab = ({ setError, onViewListings, onSettingsChange }: TagsTabP
                   {otherSubtags.map((subtag, index) => (
                     <div
                       key={subtag.name}
-                      className={`flex items-center justify-between py-2 px-3 ${index !== otherSubtags.length - 1 ? 'border-b border-border-secondary' : ''
-                        } bg-bg-primary`}
+                      className={`flex items-center justify-between py-2 px-3 ${
+                        index !== otherSubtags.length - 1 ? 'border-b border-border-secondary' : ''
+                      } bg-bg-primary`}
                     >
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         <BsHash className="w-4 h-4 text-text-tertiary flex-shrink-0" />
